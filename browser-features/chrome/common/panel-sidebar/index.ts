@@ -25,6 +25,7 @@ import {
   watchPanelLiveStates,
 } from "./utils/panel-live-state.ts";
 import { STARTUP_PRELOAD_DELAY_MS } from "./utils/panel-lifecycle.ts";
+import { installPanelRailApi } from "./utils/panel-rail-api.ts";
 
 //TODO: refactor needed
 
@@ -60,6 +61,7 @@ export default class PanelSidebar extends NoraComponentBase {
     PanelSidebarAddModal.getInstance();
     PanelSidebarFloating.getInstance();
     new PanelSidebarHover(ctx);
+    installPanelRailApi((panelId) => ctx.openPanel(panelId));
 
     // Kept chat panels load in one ordinary window per session: more windows
     // would double memory use and notifications.

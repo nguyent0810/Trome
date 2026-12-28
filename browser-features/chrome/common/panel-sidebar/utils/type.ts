@@ -119,3 +119,20 @@ export type StaticPanelTranslate = (
   key: string,
   options: { defaultValue: string },
 ) => string;
+
+/**
+ * One web panel of the social rail, as pages such as New Tab see it through
+ * the window's `floorpPanelSidebarSnapshot()`.
+ */
+export type PanelRailEntry = {
+  id: string;
+  url: string;
+  /** Page title while loaded, else "". */
+  title: string;
+  /** Container name, "" without one. */
+  container: string;
+  loaded: boolean;
+  keepAlive: boolean;
+  unreadCount: number;
+  unreadDot: boolean;
+};
