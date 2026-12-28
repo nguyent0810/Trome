@@ -31,8 +31,31 @@ declare const Services: {
     clearUserPref(name: string): void;
     getStringPref(name: string, fallback: string): string;
     setStringPref(name: string, value: string): void;
+    getDefaultBranch(root: string): {
+      getStringPref(name: string, fallback: string): string;
+      setStringPref(name: string, value: string): void;
+    };
   };
 };
+
+/**
+ * Run `body` as if the browser shipped no default for `name`. Trome ships a
+ * default tab auto unload config, so "nothing saved yet" also needs the
+ * default branch blanked to reach the legacy migration path.
+ */
+async function withoutDefault(
+  name: string,
+  body: () => Promise<void>,
+): Promise<void> {
+  const defaults = Services.prefs.getDefaultBranch("");
+  const original = defaults.getStringPref(name, "");
+  defaults.setStringPref(name, "");
+  try {
+    await body();
+  } finally {
+    defaults.setStringPref(name, original);
+  }
+}
 
 /** Builds settings for a test with the given overrides. */
 function makeSettings(
@@ -374,11 +397,11 @@ export async function runAllTests(): Promise<void> {
     },
     {
       name: "legacy pref supplies patterns",
-      fn: testLegacyFallback,
+      fn: () => withoutDefault(TAB_AUTO_UNLOAD_PREF, testLegacyFallback),
     },
     {
       name: "disabled legacy pref does not supply patterns",
-      fn: testDisabledLegacyFallback,
+      fn: () => withoutDefault(TAB_AUTO_UNLOAD_PREF, testDisabledLegacyFallback),
     },
     {
       name: "settings save and reload",

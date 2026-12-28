@@ -51,6 +51,7 @@
  * good-state distributions.
  */
 
+import { withHorizontalTabs } from "./horizontal-tabs.ts";
 import {
   assert,
   runTests,
@@ -723,5 +724,6 @@ export async function runAllTests(): Promise<void> {
     },
     { name: "design × theme matrix is color-consistent", fn: testDesignMatrix },
   ];
-  await runTests("color-consistency.test.ts", tests);
+  await withHorizontalTabs(() => runTests("color-consistency.test.ts", tests));
 }
+

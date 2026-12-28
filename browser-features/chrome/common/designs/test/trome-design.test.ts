@@ -141,6 +141,17 @@ async function testClutterRemovedOnceNotHidden(): Promise<void> {
 
 const DEFAULT_THEME = "default-theme@mozilla.org";
 
+/** The background actually visible behind `el`: its own or an ancestor's. */
+function paintedBackground(el: Element): string {
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    const color = style(node).backgroundColor;
+    if (color && color !== "rgba(0, 0, 0, 0)" && color !== "transparent") {
+      return color;
+    }
+  }
+  return "rgba(0, 0, 0, 0)";
+}
+
 /** Enable a built-in theme and wait for the window to switch to it. */
 async function useTheme(id: string): Promise<void> {
   const addon = await AddonManager.getAddonByID(id);
@@ -168,10 +179,12 @@ async function testBuiltInThemesUseTromeSurface(): Promise<void> {
         );
         const navBar = document.getElementById("nav-bar");
         assert(navBar, "nav-bar exists");
+        // With vertical tabs the nav-bar is transparent and the surface is
+        // painted by an ancestor (the toolbox), so check what is visible.
         await waitFor(
-          () => style(navBar).backgroundColor === surface,
-          `${id}: nav-bar uses the Trome surface ${surface}, got ${
-            style(navBar).backgroundColor
+          () => paintedBackground(navBar) === surface,
+          `${id}: nav-bar shows the Trome surface ${surface}, got ${
+            paintedBackground(navBar)
           }`,
         );
       }

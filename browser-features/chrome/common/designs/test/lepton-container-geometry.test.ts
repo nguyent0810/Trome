@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @colocated-env browser
 
+import { withHorizontalTabs } from "./horizontal-tabs.ts";
 import leptonChromeCSS from "@nora/skin/lepton/css/leptonChrome.css?raw";
 import { LEPTON_COMPAT_CSS } from "../utils/lepton-compat-152.css.ts";
 import {
@@ -193,7 +194,7 @@ async function testAliasScopeAndPreferenceGates(): Promise<void> {
 }
 
 export async function runAllTests(): Promise<void> {
-  await runTests("lepton-container-geometry", [
+  await withHorizontalTabs(() => runTests("lepton-container-geometry", [
     {
       name: "vendor container underline keeps native-token geometry",
       fn: testAlternativeLineGeometry,
@@ -202,5 +203,5 @@ export async function runAllTests(): Promise<void> {
       name: "non-container, Photon and titlebar paths stay outside alias scope",
       fn: testAliasScopeAndPreferenceGates,
     },
-  ]);
+  ]));
 }
