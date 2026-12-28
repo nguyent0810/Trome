@@ -1,11 +1,11 @@
 import type { MouseEvent } from "react";
 import { PinIcon } from "lucide-react";
 import type { PinnedSite, TopSite } from "./index.tsx";
+import { TileIcon } from "../TromeHome/TileIcon.tsx";
 
-declare const Services: { env: { get(name: string): string } } | undefined;
-
-const allowRemoteFavicon = typeof Services === "undefined" ||
-  Services.env.get("MOZ_DISABLE_NONLOCAL_CONNECTIONS") !== "1";
+// Only local icons (Places data: URLs, chrome:): a new tab never fetches
+// favicons from the network.
+const LOCAL_ICON = /^(?:data:image\/|chrome:|moz-icon:|blob:)/;
 
 const TRUNCATE_TITLE_MAX = 18;
 function truncateTopSiteTitle(
@@ -14,6 +14,26 @@ function truncateTopSiteTitle(
 ): string {
   if (!title) return "";
   return title.length <= max ? title : title.slice(0, max - 1) + "…";
+}
+
+function localIcon(site: TopSite | PinnedSite): string {
+  const candidates = [
+    (site as TopSite).favicon,
+    (site as TopSite).smallFavicon,
+  ];
+  return candidates.find((c): c is string => !!c && LOCAL_ICON.test(c)) ?? "";
+}
+
+function initial(site: TopSite | PinnedSite): string {
+  const text = site.title ||
+    (() => {
+      try {
+        return new URL(site.url).hostname.replace(/^www\./, "");
+      } catch {
+        return site.url;
+      }
+    })();
+  return (text || "?").charAt(0).toUpperCase();
 }
 
 interface TopSiteTileProps {
@@ -27,65 +47,27 @@ interface TopSiteTileProps {
 }
 
 export function TopSiteTile(
-  { site, isPinned, isFirefoxMode, onContextMenu }: TopSiteTileProps,
+  { site, isPinned, onContextMenu }: TopSiteTileProps,
 ) {
-  const isPinnedSite = isPinned;
-  const faviconUrl = (site as TopSite).favicon ||
-    (site as TopSite).smallFavicon ||
-    (allowRemoteFavicon
-      ? `https://www.google.com/s2/favicons?domain=${
-        new URL(site.url).hostname
-      }&sz=64`
-      : undefined);
+  const faviconUrl = localIcon(site);
 
   return (
     <a
       key={site.url}
       href={site.url}
-      className={`group flex flex-col items-center p-2 rounded-lg transition-all duration-200 hover:bg-gray-100/20 ${
-        isFirefoxMode ? "w-20 md:w-24" : "w-16"
-      }`}
+      className="trome-tile group flex flex-col items-center gap-1.5 px-1 py-2 w-20"
       onContextMenu={(e) => onContextMenu(e, site)}
+      title={site.title}
     >
-      <div
-        className={`relative mb-2 ${
-          isFirefoxMode ? "w-10 h-10 md:w-12 md:h-12" : "w-8 h-8"
-        }`}
-      >
-        <div
-          className={`rounded-lg overflow-hidden bg-gray-700 flex items-center justify-center transform transition-transform group-hover:scale-110 ${
-            isFirefoxMode ? "w-10 h-10 md:w-12 md:h-12" : "w-8 h-8"
-          }`}
-        >
-          {faviconUrl
-            ? (
-              <img
-                src={faviconUrl}
-                alt={site.title}
-                className={`${
-                  isFirefoxMode ? "w-6 h-6 md:w-8 md:h-8" : "w-6 h-6"
-                } object-contain`}
-              />
-            )
-            : (
-              <span className="text-lg font-semibold text-gray-300">
-                {(site.title || "?")[0]}
-              </span>
-            )}
-        </div>
-        {isPinnedSite && (
-          <div className="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2">
-            <div className="w-5 h-5 rounded-full bg-gray-700 flex items-center justify-center">
-              <PinIcon className="w-3 h-3 text-white" />
-            </div>
+      <div className="relative">
+        <TileIcon icon={faviconUrl} label={initial(site)} />
+        {isPinned && (
+          <div className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full trome-surface flex items-center justify-center">
+            <PinIcon className="w-3 h-3 trome-muted" />
           </div>
         )}
       </div>
-      <span
-        className="text-center text-gray-200 leading-tight max-w-full inline-block overflow-hidden text-ellipsis text-shadow-lg/20 group-hover:text-white transition-colors"
-        title={site.title}
-        style={{ fontSize: isFirefoxMode ? "12px" : "11px" }}
-      >
+      <span className="text-xs text-center leading-tight max-w-full truncate">
         {truncateTopSiteTitle(site.title)}
       </span>
     </a>

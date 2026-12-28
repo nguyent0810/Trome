@@ -11,6 +11,7 @@ interface ComponentsState {
   topSites: boolean;
   clock: boolean;
   searchBar: boolean;
+  socialApps: boolean;
   firefoxLayout: boolean;
 }
 
@@ -28,6 +29,7 @@ export function ComponentsProvider(
     topSites: true,
     clock: true,
     searchBar: true,
+    socialApps: true,
     firefoxLayout: false,
   });
   const [isInitialized, setIsInitialized] = useState(false);

@@ -338,10 +338,14 @@ export function TopSites({ isFirefoxMode = false }: { isFirefoxMode?: boolean })
           onCancel={() => setShowAddModal(false)}
         />
       )}
-      <div
-        className={`bg-gray-800/50 p-3 rounded-lg inline-block backdrop-blur-sm`}
+      <section
+        className={`trome-surface p-4 ${isFirefoxMode ? "inline-block" : "w-full"}`}
+        aria-labelledby="trome-topsites"
       >
-        <div className="flex flex-wrap gap-x-0.5">
+        <h2 id="trome-topsites" className="text-sm font-semibold px-1 mb-2">
+          {t("topSites.title")}
+        </h2>
+        <div className="flex flex-wrap gap-1">
           {pinnedSites.map((site) => (
             <TopSiteTile
               key={site.url}
@@ -364,27 +368,18 @@ export function TopSites({ isFirefoxMode = false }: { isFirefoxMode?: boolean })
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className={`group flex flex-col items-center p-2 rounded-lg border border-dashed border-gray-400/50 text-gray-300 hover:text-white hover:bg-gray-100/20 transition-all ${
-              isFirefoxMode ? "w-20 md:w-24" : "w-16"
-            }`}
+            className="trome-tile group flex flex-col items-center gap-1.5 px-1 py-2 w-20 trome-muted"
             title={t("topSites.addSite")}
           >
-            <div
-              className={`rounded-lg flex items-center justify-center bg-gray-700 group-hover:scale-110 transform transition-transform mb-1 ${
-                isFirefoxMode ? "w-10 h-10 md:w-12 md:h-12" : "w-8 h-8"
-              }`}
-            >
+            <div className="trome-icon flex items-center justify-center w-12 h-12 border-dashed">
               <span className="text-2xl leading-none">＋</span>
             </div>
-            <span
-              className="text-center leading-tight line-clamp-2 text-shadow-lg/20 group-hover:text-white transition-colors"
-              style={{ fontSize: isFirefoxMode ? "12px" : "10px" }}
-            >
+            <span className="text-xs text-center leading-tight max-w-full truncate">
               {t("topSites.addSite")}
             </span>
           </button>
         </div>
-      </div>
+      </section>
       {contextMenu && (
         <div
           ref={contextMenuRef}

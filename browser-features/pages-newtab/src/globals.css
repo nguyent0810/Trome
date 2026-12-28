@@ -2,3 +2,134 @@
 @plugin "daisyui" {
   themes: light --default, dark --prefersdark;
 }
+
+/* ---- Trome Home ------------------------------------------------------- */
+/* Neutral surfaces; the Trome gradient is for accents only. No
+   backdrop-filter, transitions <= 150ms, reduced motion respected. */
+:root {
+  --trome-accent-from: #0ea5a4;
+  --trome-accent-to: #4f46e5;
+  --trome-accent: linear-gradient(135deg, var(--trome-accent-from), var(--trome-accent-to));
+  /* Brand gradient above is for large decorative accents only. Small text,
+     badges and focus rings use these AA-contrast stops (>= 4.5:1). */
+  --trome-accent-strong: linear-gradient(135deg, #0f766e, #4338ca);
+  --trome-accent-text-from: #0f766e;
+  --trome-accent-text-to: #4338ca;
+  --trome-focus: #0f766e;
+  --trome-radius: 10px;
+  --trome-bg: #f5f6f8;
+  --trome-surface: #ffffff;
+  --trome-surface-hover: #f1f3f6;
+  --trome-border: rgba(15, 23, 42, 0.08);
+  --trome-text: #0f172a;
+  --trome-muted: #64748b;
+  --trome-glow-a: rgba(14, 165, 164, 0.1);
+  --trome-glow-b: rgba(79, 70, 229, 0.08);
+  --trome-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --trome-bg: #0f1115;
+    --trome-surface: #181b22;
+    --trome-surface-hover: #20242d;
+    --trome-border: rgba(255, 255, 255, 0.07);
+    --trome-text: #e6e8ee;
+    --trome-muted: #9aa3b2;
+    --trome-accent-text-from: #2dd4bf;
+    --trome-accent-text-to: #a5b4fc;
+    --trome-focus: #2dd4bf;
+    --trome-glow-a: rgba(14, 165, 164, 0.14);
+    --trome-glow-b: rgba(79, 70, 229, 0.14);
+    --trome-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.2);
+  }
+}
+
+body {
+  background-color: var(--trome-bg);
+  background-image:
+    radial-gradient(1100px 520px at 50% -12%, var(--trome-glow-a), transparent 65%),
+    radial-gradient(800px 480px at 100% 0%, var(--trome-glow-b), transparent 60%);
+  min-height: 100vh;
+  color: var(--trome-text);
+}
+
+@layer components {
+  .trome-home {
+    color: var(--trome-text);
+  }
+
+  .trome-muted {
+    color: var(--trome-muted);
+  }
+
+  /* Over a photo background the free-standing text needs contrast. */
+  .trome-on-image .trome-hero {
+    color: #fff;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+  }
+  .trome-on-image .trome-hero .trome-muted {
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .trome-accent-text {
+    background: linear-gradient(135deg, var(--trome-accent-text-from), var(--trome-accent-text-to));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .trome-surface {
+    background: var(--trome-surface);
+    border: 1px solid var(--trome-border);
+    border-radius: var(--trome-radius);
+    box-shadow: var(--trome-shadow);
+  }
+
+  .trome-tile {
+    border-radius: var(--trome-radius);
+    transition: background-color 120ms ease, transform 120ms ease;
+  }
+  .trome-tile:hover {
+    background: var(--trome-surface-hover);
+  }
+  .trome-tile:active {
+    transform: scale(0.97);
+  }
+  .trome-tile:focus-visible,
+  .trome-search:focus-visible {
+    outline: 2px solid var(--trome-focus);
+    outline-offset: 2px;
+  }
+
+  .trome-icon {
+    border-radius: var(--trome-radius);
+    background: var(--trome-surface-hover);
+    border: 1px solid var(--trome-border);
+  }
+
+  .trome-badge {
+    background: var(--trome-accent-strong);
+    color: #fff;
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px var(--trome-surface);
+  }
+
+  .trome-search {
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+  .trome-search:hover {
+    border-color: color-mix(in srgb, var(--trome-accent-from) 45%, var(--trome-border));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trome-tile,
+    .trome-search {
+      transition: none;
+    }
+    .trome-tile:active {
+      transform: none;
+    }
+  }
+}

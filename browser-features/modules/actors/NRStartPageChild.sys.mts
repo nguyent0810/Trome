@@ -4,6 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { launchDevPorts } from "../common/dev-port-offset.ts";
+import { isTrustedStartPage } from "./NRStartPageGate.ts";
 
 /** Launch-local dev port resolver: resolves the
  * table names to the ports this launch actually uses (offset-aware). */
@@ -14,9 +15,17 @@ export class NRStartPageChild extends JSWindowActorChild {
     console.debug("NRStartPageChild created!");
     const window = this.contentWindow;
     if (
-      launchDevPort.isTrustedPort(window?.location.port, ["newtab"]) ||
-      window?.location.href.startsWith("chrome://") ||
-      window?.location.href.startsWith("about:")
+      window &&
+      isTrustedStartPage({
+        url: window.location.href,
+        isSystemPrincipal: this.document?.nodePrincipal?.isSystemPrincipal ===
+          true,
+        devLoaderAllowed: Services.prefs.getBoolPref(
+          "nora.dev.allow_http_loader",
+          false,
+        ),
+        devNewtabPort: launchDevPort.portString("newtab"),
+      })
     ) {
       console.debug(
         `NRStartPage ${launchDevPort.portString("newtab")} ! or Chrome Page!`,
@@ -33,7 +42,59 @@ export class NRStartPageChild extends JSWindowActorChild {
       Cu.exportFunction(this.FocusUrlBar.bind(this), window, {
         defineAs: "NRFocusUrlBar",
       });
+      Cu.exportFunction(this.GetSocialApps.bind(this), window, {
+        defineAs: "NRGetSocialApps",
+      });
+      Cu.exportFunction(this.OpenSocialApp.bind(this), window, {
+        defineAs: "NROpenSocialApp",
+      });
     }
+  }
+
+  /**
+   * Social rail snapshot as JSON `{ available, apps }`. With `includeIcons`
+   * every app also carries a data: favicon from Places.
+   */
+  GetSocialApps(
+    includeIcons: boolean,
+    callback: (data: string) => void = () => {},
+  ) {
+    this.request("NRStartPage:GetSocialApps", {
+      includeIcons: includeIcons === true,
+    }, callback);
+  }
+
+  /** Open a rail app in the right-hand panel; replies JSON `{ opened }`. */
+  OpenSocialApp(panelId: string, callback: (data: string) => void = () => {}) {
+    this.request("NRStartPage:OpenSocialApp", {
+      panelId: String(panelId),
+    }, callback);
+  }
+
+  /** Replies matched by id, so overlapping or late answers never cross. */
+  private pending = new Map<number, (data: string) => void>();
+  private nextRequestId = 1;
+
+  private request(
+    name: string,
+    data: Record<string, unknown>,
+    callback: (data: string) => void,
+  ): void {
+    const id = this.nextRequestId++;
+    this.pending.set(id, callback);
+    this.sendAsyncMessage(name, { ...data, id });
+  }
+
+  private settle(data: unknown): void {
+    const reply = data as { id?: unknown; payload?: unknown } | null;
+    if (typeof reply?.id !== "number") return;
+    const callback = this.pending.get(reply.id);
+    this.pending.delete(reply.id);
+    callback?.(typeof reply.payload === "string" ? reply.payload : "");
+  }
+
+  didDestroy() {
+    this.pending.clear();
   }
 
   GetCurrentTopSites(callback: (topSites: string) => void = () => {}) {
@@ -90,6 +151,11 @@ export class NRStartPageChild extends JSWindowActorChild {
       case "NRStartPage:GetRandomImageFromFolder": {
         this.resolveGetRandomImageFromFolder?.(message.data);
         this.resolveGetRandomImageFromFolder = null;
+        break;
+      }
+      case "NRStartPage:GetSocialApps":
+      case "NRStartPage:OpenSocialApp": {
+        this.settle(message.data);
         break;
       }
     }

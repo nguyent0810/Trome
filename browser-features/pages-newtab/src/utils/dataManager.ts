@@ -1,5 +1,9 @@
 import { rpc } from "@/lib/rpc/rpc.ts";
 import { callNRWithRetry } from "@/utils/nrRetry.ts";
+import {
+  migrateNewTabSettings,
+  NEWTAB_SETTINGS_VERSION,
+} from "@/utils/settingsMigration.ts";
 
 declare global {
   interface Window {
@@ -17,10 +21,14 @@ export interface PinnedSite {
 }
 
 export interface NewTabSettings {
+  /** Saved-shape version, see settingsMigration.ts. */
+  version?: number;
   components: {
     topSites: boolean;
     clock: boolean;
     searchBar?: boolean;
+    /** Trome Home row of social rail apps with unread counts. */
+    socialApps?: boolean;
     firefoxLayout?: boolean;
   };
   background: {
@@ -53,22 +61,26 @@ export interface RandomImageResult {
 }
 
 export const DEFAULT_SUGGESTED_SITES: PinnedSite[] = [
-  { url: "https://youtube.com", title: "YouTube" },
-  { url: "https://x.com", title: "X" },
-  { url: "https://www.reddit.com/", title: "Reddit" },
-  { url: "https://wikipedia.org/", title: "Wikipedia" },
-  { url: "https://instagram.com", title: "Instagram" },
+  { url: "https://www.youtube.com/", title: "YouTube" },
+  { url: "https://www.google.com/", title: "Google" },
+  { url: "https://drive.google.com/", title: "Google Drive" },
+  { url: "https://vi.wikipedia.org/", title: "Wikipedia" },
+  { url: "https://shopee.vn/", title: "Shopee" },
 ];
 
+// Trome Home defaults: its own layout, no network background, no sponsored
+// pins.
 const DEFAULT_SETTINGS: NewTabSettings = {
+  version: NEWTAB_SETTINGS_VERSION,
   components: {
     topSites: true,
     clock: true,
     searchBar: true,
-    firefoxLayout: true,
+    socialApps: true,
+    firefoxLayout: false,
   },
   background: {
-    type: "random",
+    type: "none",
     customImage: null,
     fileName: null,
     folderPath: null,
@@ -80,13 +92,7 @@ const DEFAULT_SETTINGS: NewTabSettings = {
     searchEngine: "default",
   },
   topSites: {
-    pinned: [
-      { url: "https://www.cube-soft.jp/", title: "Cubesoft (Sponsor)" },
-      {
-        url: "https://docs.floorp.app/docs/features/",
-        title: "Floorp Support",
-      },
-    ],
+    pinned: [],
     blocked: [],
   },
 };
@@ -141,7 +147,18 @@ export async function getNewTabSettings(): Promise<NewTabSettings> {
       return DEFAULT_SETTINGS;
     }
 
-    const settings = JSON.parse(result);
+    const { settings, changed } = migrateNewTabSettings(JSON.parse(result));
+    if (changed) {
+      // Persist once; later reads see the stamped version and skip this.
+      try {
+        await rpc.setStringPref(
+          "floorp.newtab.configs",
+          JSON.stringify(settings),
+        );
+      } catch (e) {
+        console.error("Failed to save migrated newtab settings:", e);
+      }
+    }
     const mergedSettings = {
       ...DEFAULT_SETTINGS,
       ...settings,
