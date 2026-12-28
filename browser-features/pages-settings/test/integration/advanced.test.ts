@@ -571,27 +571,13 @@ export async function runAdvancedTests() {
     },
   });
   tests.push({
-    name: "Release notes modes apply and reload",
+    name: "Updates page has no Floorp release-notes promotion",
     fn: async () => {
-      await route("about/updates", "input[name=release-notes-mode]");
-      for (const mode of ["disabled", "support", "blocking"]) {
-        await click(`input[name=release-notes-mode][value=${mode}]`);
-        assertEquals(
-          prefs.get("floorp.releaseNotes.mode"),
-          mode,
-          "Release notes save",
-        );
-        assertEquals(
-          prefs.get("floorp.releaseNotes.choiceConfirmed"),
-          true,
-          "Consent saved",
-        );
-        await route("about/updates", "input[name=release-notes-mode]");
-        assert(
-          element<HTMLInputElement>(`input[value=${mode}]`).checked,
-          "Release notes reload",
-        );
-      }
+      await route("about/updates", "main select");
+      assert(
+        !document.querySelector("input[name=release-notes-mode]"),
+        "Floorp release-notes choice still shown",
+      );
     },
   });
   tests.push({

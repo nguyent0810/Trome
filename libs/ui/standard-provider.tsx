@@ -17,6 +17,27 @@ const system = createSystem(
           body: { value: "var(--floorp-font)" },
           heading: { value: "var(--floorp-font)" },
         },
+        radii: {
+          l1: { value: "6px" },
+          l2: { value: "var(--trome-radius-field)" },
+          l3: { value: "var(--trome-radius-box)" },
+        },
+      },
+      // Trome accent palette. Values live in tokens.css so light/dark follow
+      // the page theme; components select it with colorPalette="trome".
+      semanticTokens: {
+        colors: {
+          trome: {
+            solid: { value: "var(--floorp-brand)" },
+            contrast: { value: "#fff" },
+            fg: { value: "var(--floorp-action)" },
+            muted: { value: "var(--trome-tint-strong)" },
+            subtle: { value: "var(--trome-tint)" },
+            emphasized: { value: "var(--trome-tint-strong)" },
+            focusRing: { value: "var(--floorp-focus)" },
+            border: { value: "var(--floorp-brand)" },
+          },
+        },
       },
     },
   }),

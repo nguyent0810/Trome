@@ -301,7 +301,7 @@
         "errorCaptureInvalid": "The captured data was rejected by validation, so no backup was written.",
         "errorTooLarge": "The backup would exceed the size limit, so it was not written.",
         "errorRestoreInProgress": "Another restore or backup operation is already running. Wait for it to finish, then try again.",
-        "errorRestartRequired": "Workspaces were turned on without restarting Floorp, or are still starting up. Wait a moment or restart Floorp, then try the restore again.",
+        "errorRestartRequired": "Workspaces were turned on without restarting Trome, or are still starting up. Wait a moment or restart Trome, then try the restore again.",
         "errorEmptyBackup": "That backup contains no tabs, so nothing was restored. Your current tabs are untouched.",
         "errorNothingToBackUp": "There are no tabs to back up right now.",
         "errorPrivateWindowUnsupported": "Private windows cannot be backed up or restored.",
@@ -404,14 +404,14 @@
         "isOfficialBuild": "(offizielle Build)",
         "browserDescription": "{{productName}} ist ein in Japan entwickelter Browser. Er basiert auf Firefox und wird unter Ablaze weiterentwickelt, um das Web zu verbessern.",
         "browser": "{{productName}}",
-        "copyright": "© 2024 {{productName}} Project. Alle Rechte vorbehalten.",
+        "copyright": "{{productName}} — based on Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} ist Open-Source-Software unter der Mozilla Public License 2.0 und wird durch das Open-Source-Projekt Firefox sowie weitere Open-Source-Software ermöglicht.",
         "openSourceLicenseNotice": "Open-Source-Lizenz",
         "versionInfo": "Version",
         "license": "Lizenz",
         "noraneko": {
             "logoAlt": "Browser Logo",
-            "description": "Noraneko is a browser as testhead of Floorp 12. Floorp is based on Firefox & Noraneko.",
+            "description": "Noraneko is a browser as testhead of Floorp 12. Trome is based on Firefox & Noraneko.",
             "communityCredit": "Made by Noraneko Community with ❤",
             "repositoryLabel": "GitHub Repository: Floorp-Projects/Floorp"
         }
@@ -608,7 +608,7 @@
         "nativeContainerFixed": "This macOS Web App keeps the container chosen when it was installed. Changing its container is not supported yet. Its current login and site data have been kept."
     },
     "floorpOS": {
-        "title": "Floorp OS",
+        "title": "Trome OS",
         "description": "Backend-Module und -Dienste von {{productName}} OS verwalten",
         "loading": "Wird geladen…",
         "statusCard": {
@@ -776,7 +776,7 @@
             "gecko-scroll-line-down": "Nach unten scrollen",
             "floorp-toggle-command-palette": "Befehlspalette ein-/ausblenden",
             "floorp-open-settings": "Einstellungen öffnen",
-            "floorp-open-hub": "Floorp-Hub öffnen",
+            "floorp-open-hub": "Trome-Hub öffnen",
             "floorp-toggle-share-mode": "Freigabemodus umschalten",
             "floorp-copy-page-url-as-markdown": "Seiten-URL als Markdown kopieren",
             "floorp-split-view-open-left": "Geteilte Ansicht links",
@@ -820,11 +820,11 @@
         "confirmReset": "Reset everything",
         "saving": "Saving context-menu changes…",
         "saveError": "The context-menu changes could not be saved. The last saved layout is still in use.",
-        "saveConflict": "These settings changed in another Floorp Hub window. The latest saved layout was reloaded; please try your change again.",
+        "saveConflict": "These settings changed in another Trome Hub window. The latest saved layout was reloaded; please try your change again.",
         "loadError": "Some saved settings could not be read. Editing is disabled to protect the existing configuration; reload the page to try again.",
         "invalidConfigError": "The saved context-menu configuration is damaged. Editing is disabled, but Reset everything can safely replace it with a clean configuration.",
-        "unsupportedConfigError": "This context-menu configuration was created by a newer Floorp version. Editing and reset are disabled to protect it.",
-        "repairConflict": "The saved configuration changed before it could be repaired. Reload Floorp Hub to inspect the latest value.",
+        "unsupportedConfigError": "This context-menu configuration was created by a newer Trome version. Editing and reset are disabled to protect it.",
+        "repairConflict": "The saved configuration changed before it could be repaired. Reload Trome Hub to inspect the latest value.",
         "loadingCatalog": "Reading available browser menus…",
         "catalogUnavailable": "Menu items are not available yet",
         "catalogErrorDescription": "The browser could not provide its context-menu catalog. You can still enable the feature or reset all settings.",
@@ -843,8 +843,8 @@
         "independentProfileOffDescription": "This context uses the shared layout for the browser menu.",
         "resetProfile": "Reset profile",
         "items": "Menu items",
-        "editingIndependent": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Floorp can safely hide in this context profile.",
-        "editingShared": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Floorp can safely hide in the shared layout.",
+        "editingIndependent": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Trome can safely hide in this context profile.",
+        "editingShared": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Trome can safely hide in the shared layout.",
         "incompleteContainer": "Firefox reported only part of this menu. Unreported saved items will be kept unchanged.",
         "capabilityHelp": "“Conditional in Firefox” means Firefox hid the item for the most recently observed right-click context. It remains available in All items so you can configure its relative order. “Order fixed” items stay in their native positions and cannot be moved or used as destinations.",
         "viewMode": "Items shown",
@@ -889,7 +889,7 @@
         },
         "source": {
             "firefox": "Firefox",
-            "floorp": "Floorp",
+            "floorp": "Trome",
             "extension": "Erweiterung",
             "unknown": "Other"
         }
@@ -978,7 +978,7 @@
         "loadError": "Could not load settings. Please reload this page."
     },
     "settingsHome": {
-        "title": "Make Floorp yours",
+        "title": "Make Trome yours",
         "description": "Adjust the look and controls to suit the way you browse.",
         "open": "Explore settings",
         "manage": "Manage your browser",
@@ -1051,7 +1051,7 @@
             "tools": "Extras",
             "downloads": "Downloads",
             "workspace": "Arbeitsbereiche",
-            "floorp": "Floorp",
+            "floorp": "Trome",
             "media": "Medien",
             "open-tabs": "Geöffnete Tabs",
             "switcher": "Wechsler",

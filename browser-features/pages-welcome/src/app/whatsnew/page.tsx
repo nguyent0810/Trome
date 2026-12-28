@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
 import { Button } from "../../../../../libs/ui/button.tsx";
-import { FloorpBrand } from "../../../../../libs/ui/brand.tsx";
+import { TromeBrand } from "../../../../../libs/ui/brand.tsx";
 import { LanguageSettings } from "../localization/LanguageSettings.tsx";
 import { FeatureStories } from "../features/FeatureStories.tsx";
 import styles from "../../welcome.module.css";
@@ -15,7 +15,7 @@ export default function WhatsNewPage() {
     const previousTitle = document.title;
     document.title = t("whatsNew.documentTitle", {
       version,
-      defaultValue: "Floorp – What's New",
+      defaultValue: "Trome – What's New",
     });
     return () => {
       document.title = previousTitle;
@@ -32,7 +32,7 @@ export default function WhatsNewPage() {
       </a>
       <header className={styles.updateHeader}>
         <div className={styles.brand}>
-          <FloorpBrand onDark />
+          <TromeBrand />
         </div>
         <div className={styles.updateTitle}>
           <h1 className="floorp-page-heading">
@@ -66,45 +66,7 @@ export default function WhatsNewPage() {
         </div>
       </main>
       <footer className={styles.updateFooter}>
-        <h2>{t("whatsNew.footer.follow")}</h2>
         <div className={styles.links}>
-          <a
-            href="https://github.com/Floorp-Projects/Floorp"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub
-          </a>
-          <a
-            href="https://twitter.com/floorp_browser"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            X (Twitter)
-          </a>
-          <a
-            href="https://floorp.app/discord"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Discord
-          </a>
-        </div>
-        <div className={styles.links}>
-          <a
-            href="https://floorp.app/terms"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("whatsNew.footer.terms")}
-          </a>
-          <a
-            href="https://floorp.app/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("whatsNew.footer.privacy")}
-          </a>
           <a
             href="https://docs.floorp.app"
             target="_blank"

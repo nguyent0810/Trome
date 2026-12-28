@@ -8,16 +8,16 @@ import {
   getNativeNames,
 } from "../app/localization/dataManager.ts";
 import { useTheme } from "./theme-provider.tsx";
-import { useSetupReleaseNotesChoice } from "./ReleaseNotesChoice.tsx";
+import { useSetupPrivacy } from "../app/privacy/SetupPrivacy.tsx";
 import { Button } from "../../../../libs/ui/button.tsx";
 import styles from "../setup.module.css";
 import type { SetupSummaryData } from "./types.ts";
-import { Languages, Monitor, Newspaper, Pencil, Search } from "lucide-react";
+import { Languages, Monitor, Pencil, Search, Shield } from "lucide-react";
 
 export function SetupSummary() {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const { choice } = useSetupReleaseNotesChoice();
+  const privacy = useSetupPrivacy();
   const [data, setData] = useState<SetupSummaryData | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -74,10 +74,12 @@ export function SetupSummary() {
       icon: Search,
     },
     {
-      label: t("setupV5.supportTitle"),
-      value: t(`setupV5.supportLabels.${choice.mode}`),
-      path: "/support",
-      icon: Newspaper,
+      label: t("privacyStep.title"),
+      value: privacy.level
+        ? t(`privacyStep.levels.${privacy.level}.label`)
+        : t("ui.loading"),
+      path: "/privacy",
+      icon: Shield,
     },
   ];
   return (

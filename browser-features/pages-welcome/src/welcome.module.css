@@ -50,10 +50,10 @@
 }
 .brand {
   padding: 24px 40px;
-  background: var(--floorp-brand-deep);
+  background: var(--floorp-surface);
   display: flex;
   align-items: center;
-  border-inline-end: 8px solid var(--floorp-brand);
+  border-inline-end: 1px solid var(--floorp-line);
 }
 .progress {
   padding: 20px 24px;
@@ -89,7 +89,7 @@
 }
 .step[aria-current="step"] {
   color: var(--floorp-ink);
-  border-color: var(--floorp-brand);
+  border-image: var(--trome-gradient) 1;
   font-weight: 700;
 }
 .main {
@@ -114,25 +114,24 @@
   inset-block-start: 0;
   inset-inline-start: calc(38% - 8px);
   inline-size: 40px;
-  block-size: 8px;
-  background: var(--floorp-brand);
+  block-size: 0;
+  background: none;
 }
 .invitation {
   padding: clamp(32px, 4vw, 64px) 40px;
-  background: var(--floorp-brand-deep);
-  color: #fff;
-  border-inline-end: 8px solid var(--floorp-brand);
-  --floorp-focus: var(--floorp-focus-dark);
+  background: var(--floorp-surface);
+  color: var(--floorp-ink);
+  border-inline-end: 1px solid var(--floorp-line);
 }
 .invitation h1 {
   white-space: pre-line;
   font-size: clamp(30px, 3.5vw, 48px);
   line-height: 1.25;
-  font-weight: 800;
+  font-weight: 700;
   max-inline-size: 12em;
 }
 .invitation p {
-  color: var(--floorp-on-purple-muted);
+  color: var(--floorp-muted);
   margin-block: 24px;
   line-height: 1.8;
 }
@@ -303,7 +302,7 @@
 }
 .content :global(h1) {
   font-size: clamp(28px, 3vw, 36px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 @media (max-width: 1000px) {
@@ -312,7 +311,7 @@
   }
   .brand {
     border-inline-end: 0;
-    border-block-end: 4px solid var(--floorp-brand);
+    border-block-end: 1px solid var(--floorp-line);
     padding: 20px;
   }
   .progress {
@@ -331,7 +330,7 @@
   .invitation {
     padding: 40px 24px;
     border-inline-end: 0;
-    border-block-end: 4px solid var(--floorp-brand);
+    border-block-end: 1px solid var(--floorp-line);
   }
   .features,
   .content {

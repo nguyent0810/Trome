@@ -22,6 +22,8 @@ import {
 import { state } from "./bridge.ts";
 const THEME = "layout.css.prefers-color-scheme.content-override";
 const MODE = "floorp.releaseNotes.mode";
+const CATEGORY = "browser.contentblocking.category";
+const GPC = "privacy.globalprivacycontrol.enabled";
 async function step(path: string, selector: string) {
   await input("nav select", path);
   await until(
@@ -32,14 +34,14 @@ async function step(path: string, selector: string) {
 }
 async function finishStep() {
   await step("/finish", "#welcome-content h2");
-  // Support also has an h2. Wait for the lazy Finish route's own actions,
+  // Privacy also has an h2. Wait for the lazy Finish route's own actions,
   // rather than accepting the previous page during its asynchronous load.
   await until(
     () => {
       const actions = [...document.querySelectorAll<HTMLButtonElement>(
         "#welcome-content button",
       )];
-      return ["Set as Default Browser", "Start using Floorp"].every((label) =>
+      return ["Set as Default Browser", "Start using Trome"].every((label) =>
         actions.some((action) => action.textContent?.trim() === label)
       );
     },
@@ -53,21 +55,22 @@ export async function runPageTests() {
     15000,
   );
   const tests: TestCase[] = [{
-    name: "Welcome brand images and fonts load without saving initial choices",
+    name: "Welcome Trome brand and fonts load without saving initial choices",
     fn: async () => {
       await until(
-        () =>
-          [...document.querySelectorAll<HTMLImageElement>("header img")].every((
-            img,
-          ) => img.complete && img.naturalWidth > 0),
-        "Brand image failed to load",
+        () => document.querySelector("header [role=img][aria-label=Trome] svg"),
+        "Trome brand missing",
       );
       assert(
-        document.querySelectorAll("header img").length > 0,
-        "Brand images missing",
+        !document.querySelector("header img[alt=Floorp]"),
+        "Floorp logo still shown",
       );
       for (
-        const [font, sample] of [["Inter", "Floorp"], ["Noto Sans JP", "設定"]]
+        const [font, sample] of [
+          ["Inter", "Trome"],
+          ["Inter", "Tiếng Việt"],
+          ["Noto Sans JP", "設定"],
+        ]
       ) {
         const loaded = await document.fonts.load(`16px "${font}"`, sample);
         assert(
@@ -241,13 +244,13 @@ export async function runPageTests() {
       }
     },
   });
-  for (const path of ["/features", "/hub", "/customize", "/support"]) {
+  for (const path of ["/features", "/hub", "/customize", "/privacy"]) {
     tests.push({
       name: `Welcome ${path} navigation renders content`,
       fn: async () => {
         await step(
           path,
-          path === "/support" ? "input[value=support]" : "#welcome-content h2",
+          path === "/privacy" ? "input[value=strict]" : "#welcome-content h2",
         );
         assert(
           element("#welcome-content").textContent!.trim().length > 100,
@@ -257,18 +260,20 @@ export async function runPageTests() {
     });
   }
   tests.push({
-    name: "Welcome support choices remain draft until completion",
+    name: "Welcome privacy level stays a draft until completion",
     fn: async () => {
-      for (const mode of ["disabled", "blocking", "support"]) {
-        await click(`input[type=radio][value=${mode}]`);
+      for (const level of ["standard", "strict"]) {
+        await click(`input[type=radio][value=${level}]`);
         await step("/customize", "#setup-engine");
-        await step("/support", "input[value=support]");
-        assert(
-          element<HTMLInputElement>(`input[value=${mode}]`).checked,
-          "Draft selection lost",
+        await step("/privacy", "input[value=strict]");
+        await until(
+          () => element<HTMLInputElement>(`input[value=${level}]`).checked,
+          `${level} selection lost`,
         );
-        assert(!prefs.has(MODE), "Support preference saved before completion");
+        assert(!prefs.has(CATEGORY), "Privacy saved before completion");
+        assert(!prefs.has(GPC), "GPC saved before completion");
       }
+      assert(!prefs.has(MODE), "Release notes saved before completion");
     },
   });
   tests.push({
@@ -293,13 +298,26 @@ export async function runPageTests() {
     },
   });
   tests.push({
-    name:
-      "Welcome completion failure keeps page open; retry confirms preference",
+    name: "Welcome completion failure keeps page open; retry applies choices",
     fn: async () => {
       await finishStep();
+      faults.write = CATEGORY;
+      try {
+        await button("Start using Trome");
+        await until(
+          () => document.querySelector("[role=alert]"),
+          "Privacy failure missing",
+        );
+        assert(
+          !calls.some((call) => call.method === "close"),
+          "Closed after privacy save failure",
+        );
+      } finally {
+        faults.write = "";
+      }
       faults.write = MODE;
       try {
-        await button("Start using Floorp");
+        await button("Start using Trome");
         await until(
           () => document.querySelector("[role=alert]"),
           "Completion failure missing",
@@ -311,12 +329,18 @@ export async function runPageTests() {
       } finally {
         faults.write = "";
       }
-      await button("Start using Floorp");
+      await button("Start using Trome");
       await until(
         () => calls.some((call) => call.method === "close"),
         "Completion did not close",
       );
-      assertEquals(prefs.get(MODE), "support", "Support choice applied");
+      assertEquals(
+        prefs.get(MODE),
+        "disabled",
+        "Trome keeps release notes off",
+      );
+      assertEquals(prefs.get(CATEGORY), "strict", "Privacy draft applied");
+      assertEquals(prefs.get(GPC), true, "Strict turns on GPC");
       assertEquals(
         prefs.get("floorp.releaseNotes.choiceConfirmed"),
         true,

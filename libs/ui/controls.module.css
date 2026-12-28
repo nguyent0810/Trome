@@ -11,24 +11,30 @@
   min-inline-size: 44px;
   padding: 10px 20px;
   border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--floorp-brand);
+  border-radius: var(--trome-radius-field);
+  background: var(--trome-gradient-strong);
   color: #fff;
   font: inherit;
   font-weight: 600;
   line-height: 1.4;
   white-space: normal;
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
 }
 .button:hover {
-  background: var(--floorp-brand-hover);
+  box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / .1);
 }
 .button[data-variant="secondary"],
 .button[data-variant="light"] {
   background: var(--floorp-surface);
   color: var(--floorp-action);
   border-color: var(--floorp-control-border);
+}
+.button[data-variant="secondary"]:hover,
+.button[data-variant="light"]:hover,
+.button[data-variant="ghost"]:hover {
+  background: var(--floorp-subtle);
+  box-shadow: none;
 }
 .button[data-variant="ghost"],
 .button[data-variant="link"] {
@@ -60,7 +66,7 @@
   min-block-size: 44px;
   padding: 10px 12px;
   border: 1px solid var(--floorp-control-border);
-  border-radius: 6px;
+  border-radius: var(--trome-radius-field);
   background: var(--floorp-surface);
   color: var(--floorp-ink);
   font: inherit;
@@ -116,7 +122,7 @@
   opacity: .5;
 }
 .standardSwitch > .switchInput:focus-visible + [data-part="control"] {
-  outline: 2px solid var(--chakra-colors-purple-focus-ring);
+  outline: 2px solid var(--chakra-colors-trome-focus-ring);
   outline-offset: 2px;
 }
 .track {

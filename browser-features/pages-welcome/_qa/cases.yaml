@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MPL-2.0
+area: welcome
+items:
+  - id: privacy-step
+    spec: browser-features/pages-welcome/test/integration/welcome.test.ts
+    purpose: The Welcome Privacy step keeps Standard or Strict as a draft and applies Firefox tracking protection and Global Privacy Control only when setup is completed.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, navigate]
+    expect: {ready: true, loaded: true}
+    observation: Open about:welcome in the fresh profile and go to the Privacy step. Choose Strict and check browser.contentblocking.category is still standard. Return to the step and check Strict stays selected and the Finish summary reads Strict. Press "Start using Trome" and check the category is strict, privacy.trackingprotection.enabled is true and privacy.globalprivacycontrol.enabled is true. In a second fresh profile set GPC on in about:preferences, choose Standard in Welcome, finish, and check GPC is still on. Coverage gap - no QA operation reads these prefs; privacy-level.test.ts checks the write decisions and welcome.test.ts the draft flow.
+    cleanup: Quit Trome and discard both profiles.

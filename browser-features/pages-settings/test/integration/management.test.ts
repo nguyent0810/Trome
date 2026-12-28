@@ -279,7 +279,7 @@ export async function runManagementTests() {
       await pause();
       management.fail = "os";
       try {
-        await button("Enable Floorp OS");
+        await button("Enable Trome OS");
         assert(!management.osEnabled, "Failed enable changed OS state");
         await until(
           () => document.body.textContent!.includes("Injected enable failure"),
@@ -288,11 +288,11 @@ export async function runManagementTests() {
       } finally {
         management.fail = "";
       }
-      await button("Enable Floorp OS");
+      await button("Enable Trome OS");
       await until(() => management.osEnabled, "OS not enabled");
       await route("features/floorp-os", "main button");
       await pause();
-      await button("Disable Floorp OS");
+      await button("Disable Trome OS");
       await until(() => !management.osEnabled, "OS not disabled");
     },
   });

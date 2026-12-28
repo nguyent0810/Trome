@@ -1,10 +1,11 @@
+/* Trome Hub navigation: neutral rail, the gradient marks only the current page. */
 .sidebar {
-  inline-size: clamp(264px, 18vw, 288px);
+  inline-size: clamp(248px, 18vw, 272px);
   flex-shrink: 0;
-  background: var(--floorp-brand-deep);
-  color: #fff;
+  background: var(--floorp-surface);
+  color: var(--floorp-ink);
   min-block-size: 100vh;
-  --floorp-focus: var(--floorp-focus-dark);
+  border-inline-end: 1px solid var(--floorp-line);
 }
 .sidebar > nav {
   display: flex;
@@ -17,93 +18,85 @@
 }
 .header {
   position: relative;
-  padding: 32px 24px;
-  border-block-end: 1px solid rgb(215 205 234 / .3);
+  padding: 24px 20px 16px;
 }
 .sidebar .header {
   flex-shrink: 0;
-  padding-block: 30px;
-  margin-inline-end: 16px;
-  border-inline-end: 8px solid var(--floorp-brand);
-}
-/* One square step joins the narrower logo area to the navigation rail. */
-.sidebar .header::after {
-  content: "";
-  position: absolute;
-  inset-block: 0 -1px;
-  inset-inline-end: -24px;
-  inline-size: 16px;
-  background: var(--floorp-canvas);
-  border-block-end: 8px solid var(--floorp-brand);
-  pointer-events: none;
 }
 .content {
-  padding: 20px 16px 40px;
+  padding: 8px 12px 32px;
 }
 .sidebar .content {
   flex: 1;
-  border-inline-end: 8px solid var(--floorp-brand);
 }
 .group {
-  padding-block-end: 24px;
+  padding-block-end: 16px;
 }
 .label {
-  color: var(--floorp-on-purple-muted);
-  padding: 8px 12px;
+  color: var(--floorp-muted);
+  padding: 8px 12px 4px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: .02em;
 }
 .link {
   position: relative;
   display: flex;
   gap: 12px;
   align-items: center;
-  padding: 12px;
-  min-block-size: 48px;
-  padding-inline-start: 15px;
-  border-radius: 4px;
-  color: #fff;
+  padding: 8px 12px;
+  min-block-size: 40px;
+  border-radius: var(--trome-radius-field);
+  color: var(--floorp-ink);
   text-decoration: none;
   inline-size: 100%;
   text-align: start;
   line-height: 1.4;
   font-size: 14px;
   cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.link svg {
+  flex-shrink: 0;
+  color: var(--floorp-muted);
 }
 .link:hover {
-  background: rgb(215 205 234 / .1);
+  background: var(--floorp-subtle);
 }
 .link[aria-current="page"] {
-  background: rgb(215 205 234 / .12);
-  font-weight: 700;
+  background: var(--trome-tint);
+  color: var(--floorp-ink);
+  font-weight: 600;
+}
+.link[aria-current="page"] svg {
+  color: var(--floorp-action);
 }
 .link[aria-current="page"]::before {
   content: "";
   position: absolute;
   inset-inline-start: 0;
-  inset-block: 10px;
+  inset-block: 8px;
   inline-size: 3px;
-  background: #aa86ff;
+  border-radius: 3px;
+  background: var(--trome-gradient);
   pointer-events: none;
-}
-.link svg {
-  flex-shrink: 0;
 }
 .dialog {
   margin: 0;
   block-size: 100dvh;
   max-block-size: 100dvh;
-  inline-size: min(320px, 90vw);
+  inline-size: min(300px, 90vw);
   max-inline-size: 90vw;
-  padding: 16px;
-  background: var(--floorp-brand-deep);
-  color: #fff;
-  border-inline-end: 4px solid var(--floorp-brand);
-  --floorp-focus: var(--floorp-focus-dark);
+  padding: 12px;
+  background: var(--floorp-surface);
+  color: var(--floorp-ink);
+  border: 0;
+  border-inline-end: 1px solid var(--floorp-line);
+  box-shadow: var(--trome-shadow);
 }
 .dialog::backdrop {
-  background: rgb(21 19 27 / .5);
+  background: rgb(15 23 42 / .4);
 }
 .dialog > button {
-  color: #fff;
+  color: var(--floorp-ink);
 }

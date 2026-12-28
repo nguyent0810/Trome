@@ -14,7 +14,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         <NativeSelect.Root
           className={className}
           disabled={props.disabled}
-          colorPalette="purple"
+          colorPalette="trome"
           minW="0"
         >
           <NativeSelect.Field {...props} ref={ref} />
@@ -44,7 +44,7 @@ export const DropDown = forwardRef<HTMLSelectElement, DropDownProps>(
           )}
           <NativeSelect.Root
             disabled={props.disabled}
-            colorPalette="purple"
+            colorPalette="trome"
             minW="0"
           >
             <NativeSelect.Field

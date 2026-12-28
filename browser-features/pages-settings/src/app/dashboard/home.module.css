@@ -16,9 +16,9 @@
 }
 .greeting h1 {
   font-size: clamp(25px,2vw,34px);
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -.04em;
+  letter-spacing: -.02em;
   margin-bottom: 8px;
   overflow-wrap: anywhere;
 }
@@ -37,24 +37,26 @@
 .destinations {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  column-gap: 40px;
-  row-gap: 32px;
+  gap: 20px;
 }
 .destination {
   position: relative;
   display: block;
   min-width: 0;
-  padding-bottom: 24px;
+  padding: 12px 12px 20px;
   color: var(--floorp-ink);
   text-decoration: none;
+  background: var(--floorp-surface);
+  border: 1px solid var(--floorp-line);
+  border-radius: var(--trome-radius-box);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
-.destination::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 1px;
-  background: var(--floorp-line);
-  pointer-events: none;
+.destination:hover {
+  border-color: color-mix(in srgb, var(--floorp-action) 45%, var(--floorp-line));
+  box-shadow: var(--trome-shadow);
+}
+.destinationCopy {
+  padding-inline: 8px;
 }
 .destinationCopy {
   display: block;
@@ -64,21 +66,22 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  font-size: 21px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 650;
   line-height: 1.5;
   letter-spacing: -.025em;
 }
 .destination strong svg {
   flex-shrink: 0;
-  transition: transform .16s;
+  color: var(--floorp-muted);
+  transition: transform 120ms ease;
 }
 .destination small {
   display: block;
   color: var(--floorp-muted);
-  font-size: 15px;
-  line-height: 1.65;
-  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-top: 4px;
 }
 .destination:hover strong svg {
   transform: translateX(4px);
@@ -94,15 +97,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   overflow: hidden;
   pointer-events: none;
   color: var(--floorp-action);
-  background: color-mix(in srgb,var(--floorp-subtle) 55%,var(--floorp-canvas));
-  transition: background .16s;
+  border-radius: var(--trome-radius-field);
+  background: var(--floorp-subtle);
+  transition: background 120ms ease;
 }
 .destination:hover .preview {
-  background: var(--floorp-subtle);
+  background: color-mix(in srgb, var(--trome-tint) 70%, var(--floorp-subtle));
 }
 .miniBrowser {
   width: 100%;
@@ -126,7 +130,7 @@
   border-radius: 4px 4px 0 0;
 }
 .miniTabs i:first-child {
-  background: var(--floorp-brand);
+  background: var(--trome-gradient);
 }
 .swatches {
   height: 64px;
@@ -142,10 +146,10 @@
   background: var(--floorp-brand);
 }
 .swatches i:nth-child(2) {
-  background: #bba8ed;
+  background: var(--trome-teal);
 }
 .swatches i:nth-child(3) {
-  background: #343438;
+  background: var(--floorp-muted);
 }
 .workspaceStack {
   width: 100%;
@@ -163,7 +167,7 @@
 .workspaceStack .miniBrowser:last-child {
   right: 0;
   bottom: 0;
-  box-shadow: 0 4px 12px #21113f15,0 0 0 1px var(--floorp-line);
+  box-shadow: 0 4px 12px rgb(15 23 42 / .08),0 0 0 1px var(--floorp-line);
 }
 .workspaceStack .miniTabs {
   height: 20px;
@@ -177,7 +181,7 @@
   gap: 10px;
 }
 .miniSplit aside {
-  background: var(--floorp-brand);
+  background: linear-gradient(180deg, var(--trome-teal), var(--trome-indigo));
   width: 24px;
   display: grid;
   place-items: center;

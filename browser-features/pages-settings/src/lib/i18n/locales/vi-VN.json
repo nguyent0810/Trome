@@ -22,31 +22,31 @@
         "features": "Tính năng"
     },
     "pages": {
-        "home": "Nhà",
+        "home": "Trang chủ",
         "tabAndAppearance": "Thẻ & Diện mạo",
         "browserSidebar": "Thanh bên",
         "workspaces": "Không gian làm việc",
-        "backup": "Backup (Alpha)",
-        "keyboardShortcuts": "Phím tắt ",
+        "backup": "Sao lưu (Alpha)",
+        "keyboardShortcuts": "Phím tắt",
         "webApps": "Ứng dụng Web",
         "profileAndAccount": "Hồ sơ và Tài khoản",
         "aboutBrowser": "Về {{productName}}",
         "updates": "Cập nhật và thử nghiệm",
         "debug": "Gỡ lỗi",
         "mouseGesture": "Cử chỉ chuột",
-        "contextMenu": "Context Menus",
+        "contextMenu": "Menu chuột phải",
         "keyboardShortcut": "Phím tắt",
-        "performance": "Performance",
+        "performance": "Hiệu năng",
         "search": {
             "title": "Tìm kiếm cài đặt",
             "resultsFor": "Kết quả tìm kiếm cho \"{{query}}\"",
-            "searchResultsDescription": "Search results for \"{{query}}\". Only {{productName}} settings are searched; Firefox settings are not included.",
+            "searchResultsDescription": "Kết quả tìm kiếm cho \"{{query}}\". Chỉ tìm trong cài đặt của {{productName}}, không gồm cài đặt Firefox.",
             "noResults": "Không tìm thấy gì cả",
             "open": "Mở \"{{title}}\"",
-            "matchedText": "Matched Text",
-            "results": "Search Results"
+            "matchedText": "Đoạn khớp",
+            "results": "Kết quả tìm kiếm"
         },
-        "commandPalette": "Command Palette"
+        "commandPalette": "Bảng lệnh"
     },
     "home": {
         "welcome": "Xin chào, {{name}} 👋",
@@ -300,7 +300,7 @@
         "errorCaptureInvalid": "The captured data was rejected by validation, so no backup was written.",
         "errorTooLarge": "The backup would exceed the size limit, so it was not written.",
         "errorRestoreInProgress": "Another restore or backup operation is already running. Wait for it to finish, then try again.",
-        "errorRestartRequired": "Workspaces were turned on without restarting Floorp, or are still starting up. Wait a moment or restart Floorp, then try the restore again.",
+        "errorRestartRequired": "Workspaces were turned on without restarting {{productName}}, or are still starting up. Wait a moment or restart {{productName}}, then try the restore again.",
         "errorEmptyBackup": "That backup contains no tabs, so nothing was restored. Your current tabs are untouched.",
         "errorNothingToBackUp": "There are no tabs to back up right now.",
         "errorPrivateWindowUnsupported": "Private windows cannot be backed up or restored.",
@@ -399,18 +399,18 @@
         "releaseNotes": "Release Notes & More Information",
         "browserVersion": "{{productName}} version: {{browserVersion}} | Firefox version: {{firefoxVersion}}",
         "isOfficialBuild": "(Official Build)",
-        "browserDescription": "{{productName}} is a browser developed in Japan. It's built on Firefox under Ablaze to improve the web.",
+        "browserDescription": "{{productName}} là trình duyệt cá nhân xây dựng trên Floorp và Firefox: nhẹ, nhanh, dành cho những ứng dụng bạn dùng mỗi ngày.",
         "browser": "{{productName}}",
-        "copyright": "© 2024 {{productName}} Project. All rights reserved.",
+        "copyright": "{{productName}} — dựa trên Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} is open-source software available under the Mozilla Public License 2.0, made possible by the Firefox open-source project and other open-source software.",
         "openSourceLicenseNotice": "Open Source License",
         "versionInfo": "Version",
         "license": "License",
         "noraneko": {
             "logoAlt": "Browser Logo",
-            "description": "Noraneko is a browser as testhead of Floorp 12. Floorp is based on Firefox & Noraneko.",
-            "communityCredit": "Made by Noraneko Community with ❤",
-            "repositoryLabel": "GitHub Repository: Floorp-Projects/Floorp"
+            "description": "{{productName}} được xây dựng trên Floorp, Noraneko và Firefox. Cảm ơn cộng đồng mã nguồn mở của các dự án này.",
+            "communityCredit": "Cộng đồng Noraneko làm ra với ❤",
+            "repositoryLabel": "Mã nguồn gốc trên GitHub: Floorp-Projects/Floorp"
         }
     },
     "updates": {
@@ -777,7 +777,7 @@
             "gecko-scroll-line-down": "Cuộn xuống",
             "floorp-toggle-command-palette": "Toggle Command Palette",
             "floorp-open-settings": "Open Settings",
-            "floorp-open-hub": "Mở Floorp Hub",
+            "floorp-open-hub": "Mở {{productName}} Hub",
             "floorp-toggle-share-mode": "Toggle Share Mode",
             "floorp-copy-page-url-as-markdown": "Copy Page URL as Markdown",
             "floorp-split-view-open-left": "Split View Left",
@@ -821,11 +821,11 @@
         "confirmReset": "Reset everything",
         "saving": "Saving context-menu changes…",
         "saveError": "The context-menu changes could not be saved. The last saved layout is still in use.",
-        "saveConflict": "These settings changed in another Floorp Hub window. The latest saved layout was reloaded; please try your change again.",
+        "saveConflict": "These settings changed in another {{productName}} Hub window. The latest saved layout was reloaded; please try your change again.",
         "loadError": "Some saved settings could not be read. Editing is disabled to protect the existing configuration; reload the page to try again.",
         "invalidConfigError": "The saved context-menu configuration is damaged. Editing is disabled, but Reset everything can safely replace it with a clean configuration.",
-        "unsupportedConfigError": "This context-menu configuration was created by a newer Floorp version. Editing and reset are disabled to protect it.",
-        "repairConflict": "The saved configuration changed before it could be repaired. Reload Floorp Hub to inspect the latest value.",
+        "unsupportedConfigError": "This context-menu configuration was created by a newer {{productName}} version. Editing and reset are disabled to protect it.",
+        "repairConflict": "The saved configuration changed before it could be repaired. Reload {{productName}} Hub to inspect the latest value.",
         "loadingCatalog": "Reading available browser menus…",
         "catalogUnavailable": "Menu items are not available yet",
         "catalogErrorDescription": "The browser could not provide its context-menu catalog. You can still enable the feature or reset all settings.",
@@ -844,8 +844,8 @@
         "independentProfileOffDescription": "This context uses the shared layout for the browser menu.",
         "resetProfile": "Reset profile",
         "items": "Menu items",
-        "editingIndependent": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Floorp can safely hide in this context profile.",
-        "editingShared": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items Floorp can safely hide in the shared layout.",
+        "editingIndependent": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items {{productName}} can safely hide in this context profile.",
+        "editingShared": "Use the arrow buttons or Move to… to reorder items. Dragging is also available in Current context. Visibility switches apply only to items {{productName}} can safely hide in the shared layout.",
         "incompleteContainer": "Firefox reported only part of this menu. Unreported saved items will be kept unchanged.",
         "capabilityHelp": "“Conditional in Firefox” means Firefox hid the item for the most recently observed right-click context. It remains available in All items so you can configure its relative order. “Order fixed” items stay in their native positions and cannot be moved or used as destinations.",
         "viewMode": "Items shown",
@@ -890,7 +890,7 @@
         },
         "source": {
             "firefox": "Firefox",
-            "floorp": "Floorp",
+            "floorp": "{{productName}}",
             "extension": "Extension",
             "unknown": "Other"
         }
@@ -979,22 +979,22 @@
         "loadError": "Could not load settings. Please reload this page."
     },
     "settingsHome": {
-        "title": "Make Floorp yours",
-        "description": "Adjust the look and controls to suit the way you browse.",
-        "open": "Explore settings",
-        "manage": "Manage your browser",
+        "title": "Biến {{productName}} thành của bạn",
+        "description": "Chỉnh giao diện và thao tác theo đúng cách bạn duyệt web.",
+        "open": "Khám phá cài đặt",
+        "manage": "Quản lý trình duyệt",
         "descriptions": {
-            "tabAndAppearance": "Adjust themes and tab appearance",
-            "workspaces": "Switch between work and personal tabs",
-            "browserSidebar": "Open another site alongside your page",
-            "mouseGesture": "Assign actions to mouse movements",
-            "keyboardShortcuts": "Assign actions to keyboard shortcuts",
-            "performance": "Adjust memory usage"
+            "tabAndAppearance": "Chỉnh chủ đề và kiểu hiển thị thẻ",
+            "workspaces": "Tách thẻ công việc và cá nhân",
+            "browserSidebar": "Mở thêm một trang ngay cạnh trang đang xem",
+            "mouseGesture": "Gán thao tác cho cử chỉ chuột",
+            "keyboardShortcuts": "Gán thao tác cho phím tắt",
+            "performance": "Điều chỉnh mức dùng bộ nhớ"
         },
         "resources": {
-            "privacy": "About privacy",
-            "extensions": "Manage extensions",
-            "help": "Get help"
+            "privacy": "Về quyền riêng tư",
+            "extensions": "Quản lý tiện ích",
+            "help": "Trợ giúp"
         }
     },
     "workspaceRefresh": {
@@ -1052,7 +1052,7 @@
             "tools": "Tools",
             "downloads": "Tải xuống",
             "workspace": "Không gian làm việc",
-            "floorp": "Floorp",
+            "floorp": "{{productName}}",
             "media": "Media",
             "open-tabs": "Open Tabs",
             "switcher": "Switcher",

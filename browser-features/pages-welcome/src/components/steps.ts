@@ -4,6 +4,6 @@ export const welcomeSteps = [
   { path: "/features", labelKey: "navigation.featureIntroduction" },
   { path: "/hub", labelKey: "navigation.hub" },
   { path: "/customize", labelKey: "navigation.initialSettings" },
-  { path: "/support", labelKey: "navigation.support" },
+  { path: "/privacy", labelKey: "navigation.privacy" },
   { path: "/finish", labelKey: "navigation.complete" },
 ] as const;

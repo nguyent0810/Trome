@@ -7,11 +7,11 @@
     "enlarge": "Perbesar tangkapan layar {{feature}}",
     "enlargeShort": "View larger",
     "closePreview": "Tutup pratinjau",
-    "actualScreenshot": "An actual Floorp screenshot. Appearance varies with your version and settings."
+    "actualScreenshot": "An actual Trome screenshot. Appearance varies with your version and settings."
   },
   "setupV5": {
     "backupTitle": "Tab and workspace backup",
-    "backupDescription": "Floorp periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
+    "backupDescription": "Trome periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
     "backupEnable": "Back up tabs and workspaces automatically",
     "backupDetails": "Saved data includes tab URLs, titles, pinned state, containers and history, and is stored in your profile folder (workspaces/backup). Form entries and session storage are not saved. Backups older than the retention period are deleted automatically. You can change this at any time in Settings.",
     "backupOpenSettings": "Open backup settings",
@@ -26,45 +26,45 @@
       "Selamat Datang",
       "Bahasa",
       "Fitur",
-      "Floorp Hub",
+      "Trome Hub",
       "Preferences",
       "Dukungan",
       "Selesai"
     ],
     "pages": [
       {
-        "title": "Selamat datang\ndi Floorp.",
+        "title": "Selamat datang\ndi Trome.",
         "description": "Make your browser work the way you do.",
         "hint": "This guide introduces the features and helps you choose your first settings."
       },
       {
         "title": "Mulailah dengan bahasa\nyang paling Anda kuasai.",
-        "description": "Cek bahasa tampilan Floorp dan ubah bila perlu.",
+        "description": "Cek bahasa tampilan Trome dan ubah bila perlu.",
         "hint": "Bahasa yang Anda pilih akan diterapkan langsung."
       },
       {
-        "title": "Pelajari yang\nbisa Floorp lakukan.",
+        "title": "Pelajari yang\nbisa Trome lakukan.",
         "description": "Separate tasks, view pages side by side, and work faster. Explore the features that interest you.",
         "hint": "You can adjust these features in Settings later."
       },
       {
-        "title": "Your settings,\nin Floorp Hub.",
-        "description": "Adjust Floorp-specific features in one place.",
+        "title": "Your settings,\nin Trome Hub.",
+        "description": "Adjust Trome-specific features in one place.",
         "hint": "You can open it any time after setup."
       },
       {
         "title": "Make appearance\nand search your own.",
         "description": "Choose the theme and search engine you use every day.",
-        "hint": "You can change them later in Floorp Hub or Firefox Settings."
+        "hint": "You can change them later in Trome Hub or Firefox Settings."
       },
       {
-        "title": "Updates and\nsupporting Floorp.",
-        "description": "Advertising revenue supports Floorp’s development and operation. Choose how release notes open.",
+        "title": "Updates and\nsupporting Trome.",
+        "description": "Advertising revenue supports Trome’s development and operation. Choose how release notes open.",
         "hint": "You can change this later under Updates and experiments."
       },
       {
         "title": "You’re ready\nto browse.",
-        "description": "Review your choices and start using Floorp.",
+        "description": "Review your choices and start using Trome.",
         "hint": "You can still change your settings later."
       }
     ],
@@ -85,7 +85,7 @@
     ],
     "changeLater": "Pengaturan dapat diubah nanti.",
     "languageTitle": "Bahasa tampilan",
-    "languageLabel": "Bahasa tampilan Floorp",
+    "languageLabel": "Bahasa tampilan Trome",
     "languageHint": "Digunakan di menu dan pengaturan.",
     "languageNotice": "Beberapa ekstensi mungkin tidak mendukung pengubahan bahasa.",
     "languageCurrent": "Menggunakan {{language}}",
@@ -105,7 +105,7 @@
         "description": "Pintasan untuk tindakan yang sering dilakukan"
       }
     ],
-    "openHub": "Buka Floorp Hub",
+    "openHub": "Buka Trome Hub",
     "openPreferences": "Buka Pengaturan Firefox",
     "newTab": "Opens in a new tab.",
     "hubAddress": "You can also enter about:hub in the address bar.",
@@ -115,10 +115,10 @@
     "scopeTitle": "Scope when allowing advertising",
     "summaryTitle": "Review your settings",
     "change": "Ubah",
-    "defaultTitle": "Jadikan Floorp peramban harian Anda",
-    "defaultHint": "Atur agar tautan dibuka di Floorp.",
-    "getStarted": "Mulai menggunakan Floorp",
-    "finishNotice": "\"Mulai menggunakan Floorp\" akan mengonfirmasi pilihan catatan rilis Anda."
+    "defaultTitle": "Jadikan Trome peramban harian Anda",
+    "defaultHint": "Atur agar tautan dibuka di Trome.",
+    "getStarted": "Mulai menggunakan Trome",
+    "finishNotice": "\"Mulai menggunakan Trome\" akan mengonfirmasi pilihan catatan rilis Anda."
   },
   "releaseNotes": {
     "prompt": {
@@ -154,14 +154,14 @@
     "error": "Could not load or save your selection. Please reopen this page and try again."
   },
   "navigation": {
-    "support": "Support Floorp",
+    "support": "Support Trome",
     "welcome": "Selamat Datang",
     "language": "Bahasa",
     "languageSupport": "Dukungan Bahasa",
     "features": "Fitur",
     "featureIntroduction": "Pengenalan Fitur",
-    "hub": "Floorp Hub",
-    "hubIntro": "Tentang Floorp Hub",
+    "hub": "Trome Hub",
+    "hubIntro": "Tentang Trome Hub",
     "customize": "Sesuaikan",
     "initialSettings": "Pengaturan Awal",
     "complete": "Selesai",
@@ -169,25 +169,25 @@
     "next": "Selanjutnya"
   },
   "hubPage": {
-    "title": "Tentang Floorp Hub",
-    "subtitle": "Pusat pengaturan khusus Floorp.",
-    "sectionTitle": "Floorp Hub",
-    "description": "Floorp Hub adalah pusat pengaturan khusus untuk opsi spesifik Floorp. Anda dapat membukanya dengan menavigasi ke 'about:hub'. Hub ini juga dapat diakses dari bilah sisi kiri di halaman pengaturan Firefox di 'about:preferences'.",
+    "title": "Tentang Trome Hub",
+    "subtitle": "Pusat pengaturan khusus Trome.",
+    "sectionTitle": "Trome Hub",
+    "description": "Trome Hub adalah pusat pengaturan khusus untuk opsi spesifik Trome. Anda dapat membukanya dengan menavigasi ke 'about:hub'. Hub ini juga dapat diakses dari bilah sisi kiri di halaman pengaturan Firefox di 'about:preferences'.",
     "openHub": "Buka about:hub",
     "openPreferences": "Buka Pengaturan (about:preferences)",
-    "tip": "Tip: Anda juga dapat mengakses Floorp Hub dari bilah samping pengaturan Firefox.",
+    "tip": "Tip: Anda juga dapat mengakses Trome Hub dari bilah samping pengaturan Firefox.",
     "features": {
-      "dedicated": "Pusat pengaturan Floorp khusus",
+      "dedicated": "Pusat pengaturan Trome khusus",
       "accessible": "Dapat diakses dari about:hub atau pengaturan Firefox",
-      "centralized": "Semua setelan khusus Floorp di satu tempat"
+      "centralized": "Semua setelan khusus Trome di satu tempat"
     }
   },
   "customize": {
-    "title": "Sesuaikan Floorp",
-    "description": "Sesuaikan dengan kemauan Anda. Penyesuaian dapat diubah kapan pun melalui Floorp Hub atau halaman pengaturan.",
+    "title": "Sesuaikan Trome",
+    "description": "Sesuaikan dengan kemauan Anda. Penyesuaian dapat diubah kapan pun melalui Trome Hub atau halaman pengaturan.",
     "appearance": {
       "title": "Pengaturan Tampilan",
-      "description": "Anda dapat menyesuaikan tampilan Floorp sesuai keinginan Anda. Pilih tema tema atau gelap, atau jadikan tema menyesuaikan pengaturan sistem."
+      "description": "Anda dapat menyesuaikan tampilan Trome sesuai keinginan Anda. Pilih tema tema atau gelap, atau jadikan tema menyesuaikan pengaturan sistem."
     },
     "themes": {
       "light": "Terang",
@@ -206,34 +206,34 @@
       "noEnginesFound": "Tidak ada mesin pencari."
     },
     "floorpHub": {
-      "title": "Floorp Hub",
-      "description": "Floorp Hub adalah pusat pengaturan khusus untuk opsi spesifik Floorp. Anda dapat membukanya dengan menavigasi ke 'about:hub'. Hub ini juga dapat diakses dari bilah sisi kiri di halaman pengaturan Firefox di 'about:preferences'.",
+      "title": "Trome Hub",
+      "description": "Trome Hub adalah pusat pengaturan khusus untuk opsi spesifik Trome. Anda dapat membukanya dengan menavigasi ke 'about:hub'. Hub ini juga dapat diakses dari bilah sisi kiri di halaman pengaturan Firefox di 'about:preferences'.",
       "openHub": "Buka about:hub",
       "openPreferences": "Buka Pengaturan (about:preferences)"
     }
   },
   "finish": {
     "title": "Penyiapan Selesai!",
-    "subtitle": "Selamat! Anda telah selesai menyiapkan Floorp. Selamat meramban dengan aman dan nyaman!",
+    "subtitle": "Selamat! Anda telah selesai menyiapkan Trome. Selamat meramban dengan aman dan nyaman!",
     "nextSteps": {
       "title": "Langkah Selanjutnya (Tak Wajib)",
       "setDefault": "Atur sebagai Peramban Utama",
       "documentation": "Dokumentasi"
     },
-    "getStarted": "Memulai dengan Floorp",
+    "getStarted": "Memulai dengan Trome",
     "hint": "Untuk pengaturan yang lebih rinci, Anda dapat mengunjungi Pengaturan melalui tombol menu di kanan atas."
   },
   "setupGuide": {
-    "welcome": "Selamat Datang di Floorp.",
+    "welcome": "Selamat Datang di Trome.",
     "description": "Make your browser work the way you do.",
-    "introduction": "This guide introduces Floorp's features and helps you choose your first settings.",
+    "introduction": "This guide introduces Trome's features and helps you choose your first settings.",
     "start": "Start setup",
     "next": "Next, check your display language.",
     "progress": "Setup {{current}} / {{total}}",
     "title": "What this guide covers",
     "subtitle": "Explore the features and choose settings that suit you.",
     "discover": {
-      "title": "Discover Floorp's features",
+      "title": "Discover Trome's features",
       "description": "Explore ways to organize tabs and customize your browser."
     },
     "personalize": {
@@ -246,10 +246,10 @@
     }
   },
   "welcomePage": {
-    "welcome": "Selamat datang di Floorp!",
-    "description": "Floorp adalah peramban web yang cepat dan ramah pengguna yang menekankan privasi dan keamanan. Panduan ini akan memperkenalkan Anda dengan fitur-fitur dan pengaturan utama Floorp.",
+    "welcome": "Selamat datang di Trome!",
+    "description": "Trome adalah peramban web yang cepat dan ramah pengguna yang menekankan privasi dan keamanan. Panduan ini akan memperkenalkan Anda dengan fitur-fitur dan pengaturan utama Trome.",
     "readyToStart": "Jika siap, klik tombol di bawah untuk melanjutkan.",
-    "features": "Fitur Floorp",
+    "features": "Fitur Trome",
     "privacy": "Privasi",
     "privacyDesc": "Melindungi data Anda",
     "speed": "Cepat",
@@ -259,28 +259,28 @@
     "start": "Memulai"
   },
   "localizationPage": {
-    "title": "Floorp dalam bahasa Anda",
+    "title": "Trome dalam bahasa Anda",
     "subtitle": "Cek pengaturan bahasa dan ubahlah bila perlu",
     "languageSettings": "Pengaturan Bahasa",
     "languageChanged": "Bahasa Diubah!",
     "currentLanguageInfo": "Informasi Bahasa Saat Ini",
     "systemLanguage": "Bahasa Sistem",
-    "floorpLanguage": "Bahasa Floorp",
+    "floorpLanguage": "Bahasa Trome",
     "selectLanguage": "Pilih Bahasa",
     "useSystemLanguage": "Gunakan Bahasa Sistem",
     "multilingual": "Dukungan Multibahasa",
     "chooseLanguage": "Pilih dari berbagai macam bahasa",
-    "languageChangeNotice": "Mengubah bahasa akan menerapkan bahasa baru tersebut tanpa memulai ulang Floorp. Beberapa pengaya mungkin tidak mendukung perubahan bahasa."
+    "languageChangeNotice": "Mengubah bahasa akan menerapkan bahasa baru tersebut tanpa memulai ulang Trome. Beberapa pengaya mungkin tidak mendukung perubahan bahasa."
   },
   "featuresPage": {
-    "title": "Fitur Utama Floorp",
-    "subtitle": "Floorp hadir dengan banyak fitur berguna. Lihat ringkasan fiturnya!",
+    "title": "Fitur Utama Trome",
+    "subtitle": "Trome hadir dengan banyak fitur berguna. Lihat ringkasan fiturnya!",
     "panelSidebar": {
       "title": "Bilah Sisi",
       "description": "Akses fitur-fitur dari bilah samping di sisi kanan selagi meramban. Anda bisa meletakkan panel web, pencatat, pengaya, markah, dll. di bilah samping.",
       "features": [
         "Sematkan situs ke bilah sisi",
-        "Buat catatan dengan cepat menggunakan Catatan Floorp selagi meramban",
+        "Buat catatan dengan cepat menggunakan Catatan Trome selagi meramban",
         "Mendukung kontainer"
       ]
     },
@@ -316,19 +316,19 @@
   },
   "finishPage": {
     "title": "Penyiapan Selesai!",
-    "subtitle": "Selamat! Anda telah selesai menyiapkan Floorp. Selamat meramban dengan aman dan nyaman!",
+    "subtitle": "Selamat! Anda telah selesai menyiapkan Trome. Selamat meramban dengan aman dan nyaman!",
     "nextSteps": "Langkah Selanjutnya (Tak Wajib)",
     "defaultBrowser": "Atur sebagai Peramban Utama",
     "support": "Dukungan",
     "documentation": "Dokumentasi",
-    "getStarted": "Memulai dengan Floorp",
+    "getStarted": "Memulai dengan Trome",
     "hint": "Untuk pengaturan yang lebih rinci, Anda dapat mengunjungi Pengaturan melalui tombol menu di kanan atas.",
     "resourcesLabel": "Sumber-Sumber",
-    "defaultBrowserSuccess": "Floorp telah dijadikan peramban utama Anda!"
+    "defaultBrowserSuccess": "Trome telah dijadikan peramban utama Anda!"
   },
   "whatsNew": {
-    "title": "Selamat datang di Floorp {{version}}!",
-    "subtitle": "Lihat apa yang baru di Floorp!",
+    "title": "Selamat datang di Trome {{version}}!",
+    "subtitle": "Lihat apa yang baru di Trome!",
     "tags": {
       "settings": "Pengaturan",
       "productivity": "Produktivitas",
@@ -340,8 +340,7 @@
       "follow": "Ikuti",
       "terms": "Ketentuan Layanan",
       "privacy": "Kebijakan Privasi",
-      "about": "Tentang Floorp",
-      "copyright": "© {{year}} Floorp Projects. Semua hak cipta dilindungi undang-undang."
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {
@@ -481,7 +480,7 @@
     "descriptions": [
       "Check your preferred display language.",
       "Choose a theme and search engine.",
-      "Review your choices and start using Floorp."
+      "Review your choices and start using Trome."
     ],
     "replay": "Watch again"
   },
