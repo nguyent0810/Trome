@@ -3,7 +3,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { createResource, Suspense } from "solid-js";
+import { createResource, Show, Suspense } from "solid-js";
+import { panelLiveState, panelUnread } from "../utils/panel-live-state";
+import { formatBadge } from "../utils/unread-badge";
+import { containerLabel } from "../utils/social-containers";
 import { getFaviconURLForPanel } from "../utils/favicon-getter";
 import type { CPanelSidebar } from "./panel-sidebar";
 import {
@@ -26,6 +29,19 @@ export function PanelSidebarButton(props: {
     () => props.panel,
     async () => await getFaviconURLForPanel(props.panel),
   );
+
+  const isLoaded = () => panelLiveState(props.panel.id) !== null;
+  const badgeText = () => formatBadge(panelUnread(props.panel.id));
+
+  /** "(3) Messenger · Facebook", or the address until the page loads. */
+  const tooltip = () => {
+    const panel = props.panel;
+    const base = panelLiveState(panel.id)?.title || panel.url ||
+      panel.extensionId || panel.id;
+    const containerId = panel.type === "web" ? panel.userContextId ?? 0 : 0;
+    const container = containerId !== 0 ? containerLabel(containerId) : "";
+    return container ? `${base} · ${container}` : base;
+  };
 
   const handleDragStart = (e: DragEvent) => {
     e.dataTransfer?.setData("text/floorp-panel-id", props.panel.id);
@@ -105,10 +121,11 @@ export function PanelSidebarButton(props: {
         class={`${props.panel.type} panel-sidebar-panel`}
         data-checked={selectedPanelId() === props.panel.id}
         data-panel-id={props.panel.id}
+        data-loaded={props.panel.type !== "web" || isLoaded()}
         role="button"
         tabindex={0}
-        aria-label={props.panel.url || props.panel.extensionId ||
-          props.panel.id}
+        title={tooltip()}
+        aria-label={tooltip()}
         aria-expanded={selectedPanelId() === props.panel.id &&
           isPanelSidebarVisible()}
         onKeyDown={(event: KeyboardEvent) => {
@@ -131,6 +148,15 @@ export function PanelSidebarButton(props: {
         <Suspense fallback={<div>I</div>}>
           <img src={faviconURL()} width="16" height="16" />
         </Suspense>
+        <Show when={badgeText()}>
+          <span
+            class="panel-sidebar-unread-badge"
+            data-dot={panelUnread(props.panel.id).count === 0}
+            aria-hidden="true"
+          >
+            {badgeText()}
+          </span>
+        </Show>
       </div>
     </div>
   );

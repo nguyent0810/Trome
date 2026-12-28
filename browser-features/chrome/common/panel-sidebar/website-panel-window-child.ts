@@ -291,10 +291,16 @@ export class WebsitePanelWindowChild {
     const browser = this.getContentBrowser();
     this.setUpContentBrowser(browser);
 
-    globalThis.requestAnimationFrame(() => {
+    let started = false;
+    const load = () => {
+      if (started) return;
+      started = true;
       loadUriInWebPanelBrowser(browser, loadURL);
       this.setZoomLevel(browser);
-    });
+    };
+    globalThis.requestAnimationFrame(load);
+    // A panel preloaded out of view gets no animation frames.
+    globalThis.setTimeout(load, 250);
 
     Services.prefs.addObserver(PANEL_SIDEBAR_DATA_PREF_NAME, () => {
       this.setZoomLevel(browser);

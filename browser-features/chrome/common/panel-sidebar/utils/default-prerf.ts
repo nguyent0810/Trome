@@ -4,6 +4,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import type { PanelSidebarConfig, PanelSidebarData } from "./type";
+import { socialPresetPanels } from "./social-preset.ts";
+import { DEFAULT_IDLE_UNLOAD_MINUTES } from "./panel-lifecycle.ts";
 
 export const defaultEnabled = true;
 
@@ -15,10 +17,12 @@ const defaultConfig: PanelSidebarConfig = {
   webExtensionRunningEnabled: false,
   overlay: false,
   openOnHover: false,
+  idleUnloadMinutes: DEFAULT_IDLE_UNLOAD_MINUTES,
 };
 
 const defaultData: PanelSidebarData = {
   data: [
+    ...socialPresetPanels(),
     {
       id: "default-panel-bookmarks",
       url: "floorp//bookmarks",
@@ -62,28 +66,6 @@ const defaultData: PanelSidebarData = {
       zoomLevel: undefined,
       userAgent: undefined,
       extensionId: undefined,
-    },
-    {
-      id: "default-panel-translate-google-com",
-      url: "https://translate.google.com",
-      width: 0,
-      icon: undefined,
-      userContextId: undefined,
-      zoomLevel: undefined,
-      userAgent: undefined,
-      extensionId: undefined,
-      type: "web",
-    },
-    {
-      id: "default-panel-docs-floorp-app",
-      url: "https://docs.floorp.app/docs/features/",
-      width: 0,
-      icon: undefined,
-      userContextId: undefined,
-      zoomLevel: undefined,
-      userAgent: undefined,
-      extensionId: undefined,
-      type: "web",
     },
   ],
 };

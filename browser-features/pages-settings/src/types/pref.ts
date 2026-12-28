@@ -147,6 +147,7 @@ export const zPanelSidebarFormData = t.type({
   overlay: t.boolean,
   openOnHover: t.boolean,
   autoUnload: t.boolean,
+  idleUnloadMinutes: t.number,
   position_start: t.boolean,
   displayed: t.boolean,
   webExtensionRunningEnabled: t.boolean,

@@ -123,6 +123,36 @@ export function BasicSettings() {
                 onChange={(e) => setValue("autoUnload", e.target.checked)}
               />
             </div>
+            <div className="space-y-2">
+              <div className={styles.field}>
+                <label
+                  htmlFor="idle-unload-minutes"
+                  className="text-sm font-medium leading-none"
+                >
+                  {t("panelSidebar.idleUnload")}
+                </label>
+                <select
+                  id="idle-unload-minutes"
+                  value={watchAll.idleUnloadMinutes ?? 0}
+                  onChange={(e) =>
+                    setValue("idleUnloadMinutes", Number(e.target.value))}
+                  className="flex h-10 w-full rounded-md border border-base-content/30 bg-base-100 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-base-content/20"
+                >
+                  {[0, 5, 10, 30, 60].map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {minutes === 0
+                        ? t("panelSidebar.idleUnloadNever")
+                        : t("panelSidebar.idleUnloadMinutes", {
+                          count: minutes,
+                        })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className="text-sm text-base-content/70">
+                {t("panelSidebar.idleUnloadDescription")}
+              </p>
+            </div>
 
             <div className="space-y-2">
               <label className="block text-sm font-medium leading-none">

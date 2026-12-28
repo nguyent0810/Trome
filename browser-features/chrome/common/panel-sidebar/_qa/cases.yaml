@@ -56,3 +56,45 @@ items:
     expect: {initial: true, disabled: false, restored_disabled: false, enabled: true, restored_enabled: true}
     observation: Compare the live rail with floorp.panelSidebar.enabled on both external writes and clean restarts. Keep the horizontal tab strip visible and accessible throughout.
     cleanup: Quit the final browser and remove its disposable profile.
+
+  - id: social-preset
+    spec: browser-features/chrome/common/panel-sidebar/test/socialPreset.test.ts
+    purpose: A fresh profile starts with the social web panels, each in its own container, and Facebook and Messenger share one container.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: In the fresh profile, check that the rail lists Messenger, Zalo, WhatsApp, Facebook, Gmail, Slack and Telegram before the built-in panels, that floorp.panelSidebar.data gives Messenger and Facebook the same non-zero userContextId and every other social panel a different one. Delete a panel added with "Add another account" and check its container disappears from the container list. Coverage gap - no QA operation reads containers; socialPreset.test.ts checks the assignment logic.
+    cleanup: Quit Floorp and discard the profile together with the containers it created.
+
+  - id: unread-badges
+    spec: browser-features/chrome/common/panel-sidebar/test/unreadBadge.test.ts
+    purpose: A loaded web panel whose title reports unread messages shows the count on its rail button, and the badge clears when the title does.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: Add a web panel for a loopback page whose title cycles through "(3) Chat", "(12) Chat", "* chat" and "Chat". Check the rail badge reads 3, 12, a dot, then disappears within about four seconds of each change, the button tooltip shows the title and container name, and an unloaded web panel looks dimmed. Coverage gap - no QA operation reads the badge; unreadBadge.test.ts checks the title parsing.
+    cleanup: Quit Floorp, stop the loopback server and discard the profile.
+
+  - id: keep-alive-panels
+    spec: browser-features/chrome/common/panel-sidebar/test/panelLifecycle.test.ts
+    purpose: Hidden web panels unload after the configured idle time unless kept running, and kept panels used before load in the background after a restart.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: Open a panel without "Keep running in background", switch to another panel and check its browser element is removed after the idle time set in Settings; set the time to Never and check a hidden panel stays; send memory-pressure and check hidden unkept panels unload at once while the shown one stays. Open Zalo once, restart, and check its panel loads in the background with the sidebar closed. Coverage gap - no QA operation inspects panel browsers; panelLifecycle.test.ts checks the decisions.
+    cleanup: Quit Floorp and discard the profile.

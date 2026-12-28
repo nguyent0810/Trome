@@ -19,6 +19,8 @@ const translationKeys = {
   zoomOut: "panelSidebar.contextMenu.zoomOut",
   resetZoom: "panelSidebar.contextMenu.resetZoom",
   changeUA: "panelSidebar.contextMenu.changeUA",
+  addAccount: "panelSidebar.contextMenu.addAccount",
+  keepAlive: "panelSidebar.contextMenu.keepAlive",
   delete: "panelSidebar.contextMenu.delete",
 };
 
@@ -30,6 +32,8 @@ const getTranslations = () => ({
   zoomOut: i18next.t(translationKeys.zoomOut),
   resetZoom: i18next.t(translationKeys.resetZoom),
   changeUA: i18next.t(translationKeys.changeUA),
+  addAccount: i18next.t(translationKeys.addAccount),
+  keepAlive: i18next.t(translationKeys.keepAlive),
   delete: i18next.t(translationKeys.delete),
 });
 
@@ -162,6 +166,26 @@ export class SidebarContextMenuElem {
     }
   }
 
+  private handleAddAccountCommand() {
+    const gPanelSidebar = this.ctx;
+    const panelId = contextPanel()?.id;
+    if (panelId) {
+      this.safeExecuteCommand(() => {
+        gPanelSidebar.addAccount(panelId);
+      });
+    }
+  }
+
+  private handleKeepAliveCommand() {
+    const gPanelSidebar = this.ctx;
+    const panelId = contextPanel()?.id;
+    if (panelId) {
+      this.safeExecuteCommand(() => {
+        gPanelSidebar.toggleKeepAlive(panelId);
+      });
+    }
+  }
+
   private sidebarContextMenu() {
     const [texts, setTexts] = createSignal(getTranslations());
 
@@ -234,6 +258,22 @@ export class SidebarContextMenuElem {
               label={texts().changeUA}
               accesskey="R"
               onCommand={() => this.handleChangeUserAgentCommand()}
+            />
+            <xul:menuitem
+              id="keepAliveWebpanelMenu"
+              data-floorp-context-menu-key="floorp.webpanel.keep-alive"
+              type="checkbox"
+              checked={contextPanel()?.keepAlive === true || undefined}
+              label={texts().keepAlive}
+              accesskey="K"
+              onCommand={() => this.handleKeepAliveCommand()}
+            />
+            <xul:menuitem
+              id="addAccountWebpanelMenu"
+              data-floorp-context-menu-key="floorp.webpanel.add-account"
+              label={texts().addAccount}
+              accesskey="A"
+              onCommand={() => this.handleAddAccountCommand()}
             />
           </Show>
           <xul:menuseparator

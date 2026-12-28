@@ -6,21 +6,27 @@
 import * as t from "io-ts";
 
 /* io-ts codecs */
-export const zPanel = t.type({
-  id: t.string,
-  type: t.union([
-    t.literal("web"),
-    t.literal("static"),
-    t.literal("extension"),
-  ]),
-  width: t.number,
-  url: t.union([t.string, t.null, t.undefined]),
-  icon: t.union([t.string, t.null, t.undefined]),
-  userContextId: t.union([t.number, t.null, t.undefined]),
-  zoomLevel: t.union([t.number, t.null, t.undefined]),
-  userAgent: t.union([t.boolean, t.null, t.undefined]),
-  extensionId: t.union([t.string, t.null, t.undefined]),
-});
+export const zPanel = t.intersection([
+  t.type({
+    id: t.string,
+    type: t.union([
+      t.literal("web"),
+      t.literal("static"),
+      t.literal("extension"),
+    ]),
+    width: t.number,
+    url: t.union([t.string, t.null, t.undefined]),
+    icon: t.union([t.string, t.null, t.undefined]),
+    userContextId: t.union([t.number, t.null, t.undefined]),
+    zoomLevel: t.union([t.number, t.null, t.undefined]),
+    userAgent: t.union([t.boolean, t.null, t.undefined]),
+    extensionId: t.union([t.string, t.null, t.undefined]),
+  }),
+  t.partial({
+    /** Never unloaded in the background, and loaded at startup once used. */
+    keepAlive: t.boolean,
+  }),
+]);
 
 export const zPanels = t.array(zPanel);
 
@@ -44,6 +50,8 @@ export const zPanelSidebarConfig = t.intersection([
     floatingHeight: t.number,
     floatingPositionLeft: t.number,
     floatingPositionTop: t.number,
+    /** Unload hidden panels after this many minutes; 0 keeps them. */
+    idleUnloadMinutes: t.number,
   }),
 ]);
 
@@ -71,6 +79,41 @@ export type Sidebar = {
 };
 
 export type MapSidebars = [string, Sidebar][];
+
+/** Container shared by the social preset panels of one login. */
+export type SocialContainerGroup = {
+  key: string;
+  name: string;
+  icon: string;
+  color: string;
+};
+
+/** A web app of the social preset. */
+export type SocialService = {
+  /** Panel id is `social-<key>`. */
+  key: string;
+  url: string;
+  group: SocialContainerGroup["key"];
+  /** Mobile pages fit the narrow sidebar better for some services. */
+  mobileUserAgent: boolean;
+  /** Panel width in px, or 0 for the sidebar's global width. */
+  width: number;
+  /** Chat apps keep running to deliver messages. */
+  keepAlive: boolean;
+};
+
+/** Unread messages a web panel's page reports through its title. */
+export type UnreadState = {
+  count: number;
+  /** Activity without a number (Slack's "*" prefix). */
+  dot: boolean;
+};
+
+/** What the rail shows for a loaded web panel. */
+export type WebPanelLiveState = {
+  unread: UnreadState;
+  title: string;
+};
 
 export type StaticPanelTranslate = (
   key: string,

@@ -365,6 +365,8 @@
       "zoomOut": "Phóng to",
       "resetZoom": "Đặt lại thu phóng",
       "changeUA": "Switch User agent to Mobile/Desktop Version at this Webpanel",
+      "addAccount": "Thêm tài khoản khác (container mới)",
+      "keepAlive": "Giữ chạy nền (nhận tin nhắn)",
       "delete": "Delete this panel"
     }
   },

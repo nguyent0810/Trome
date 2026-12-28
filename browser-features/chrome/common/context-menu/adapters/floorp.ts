@@ -46,6 +46,16 @@ const webPanelContextMenuAdapter: ContextMenuAdapter = {
       source: "floorp",
     },
     {
+      key: "floorp.webpanel.keep-alive",
+      selectors: ['[id="keepAliveWebpanelMenu"]'],
+      source: "floorp",
+    },
+    {
+      key: "floorp.webpanel.add-account",
+      selectors: ['[id="addAccountWebpanelMenu"]'],
+      source: "floorp",
+    },
+    {
       key: "floorp.webpanel.delete",
       selectors: ['[id="deleteWebpanelMenu"]'],
       source: "floorp",

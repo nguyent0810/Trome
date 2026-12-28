@@ -375,6 +375,8 @@
       "zoomOut": "Zoom out",
       "resetZoom": "Reset zoom",
       "changeUA": "Switch User agent to Mobile/Desktop Version at this Webpanel",
+      "addAccount": "Add another account (new container)",
+      "keepAlive": "Keep running in background (receive messages)",
       "delete": "Delete this panel"
     }
   },

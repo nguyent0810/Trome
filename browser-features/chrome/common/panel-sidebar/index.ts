@@ -12,10 +12,19 @@ import { PanelSidebarAddModal } from "./components/panel-sidebar-modal";
 import { PanelSidebarFloating } from "./components/floating";
 import { PanelSidebarHover } from "./components/overlay-hover";
 import { WebPanelPopupNotifications } from "./utils/web-panel-popup-notifications";
-import { selectedPanelId } from "./data/data";
+import { isPanelSidebarEnabled, selectedPanelId } from "./data/data";
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { createEffect, onCleanup } from "solid-js";
 import { observeWebPanelRequests } from "./utils/webRequest.ts";
+import {
+  ensureSocialPresetContainers,
+  watchAccountContainers,
+} from "./utils/social-containers.ts";
+import {
+  samplePanelLiveStates,
+  watchPanelLiveStates,
+} from "./utils/panel-live-state.ts";
+import { STARTUP_PRELOAD_DELAY_MS } from "./utils/panel-lifecycle.ts";
 
 //TODO: refactor needed
 
@@ -29,6 +38,15 @@ export default class PanelSidebar extends NoraComponentBase {
 
     onCleanup(observeWebPanelRequests(window));
     migratePanelSidebarData();
+    ensureSocialPresetContainers();
+    watchAccountContainers();
+    watchPanelLiveStates();
+    // Opening or unloading a panel shows at once, not on the next sample.
+    createEffect(() => {
+      selectedPanelId();
+      const timer = setTimeout(samplePanelLiveStates, 300);
+      onCleanup(() => clearTimeout(timer));
+    });
     const popupRouter = WebPanelPopupNotifications.install();
     // Show the prompts a web panel asked for while it was in the background.
     createEffect(() => {
@@ -42,5 +60,39 @@ export default class PanelSidebar extends NoraComponentBase {
     PanelSidebarAddModal.getInstance();
     PanelSidebarFloating.getInstance();
     new PanelSidebarHover(ctx);
+
+    // Kept chat panels load in one ordinary window per session: more windows
+    // would double memory use and notifications.
+    if (claimPreloadWindow()) {
+      const timer = setTimeout(() => {
+        if (isPanelSidebarEnabled()) ctx.preloadKeptPanels();
+      }, STARTUP_PRELOAD_DELAY_MS);
+      onCleanup(() => clearTimeout(timer));
+    }
   }
+}
+
+type PreloadMarkedWindow = Window & { floorpPanelPreloadOwner?: boolean };
+
+/**
+ * True for the first ordinary window to ask while no open window holds the
+ * preload. Session restore may register several windows before any of them
+ * initialises, so this marks windows rather than counting them. Closing the
+ * owner lets the next new window take over.
+ */
+function claimPreloadWindow(): boolean {
+  const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  );
+  if (PrivateBrowsingUtils.isWindowPrivate(window)) {
+    return false;
+  }
+  for (const other of Services.wm.getEnumerator("navigator:browser")) {
+    const marked = other as unknown as PreloadMarkedWindow;
+    if (marked !== window && !marked.closed && marked.floorpPanelPreloadOwner) {
+      return false;
+    }
+  }
+  (window as PreloadMarkedWindow).floorpPanelPreloadOwner = true;
+  return true;
 }

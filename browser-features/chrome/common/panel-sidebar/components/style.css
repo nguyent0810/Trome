@@ -437,3 +437,50 @@
 #after-splitter {
   max-width: var(--panel-sidebar-splitter-width);
 }
+
+/* Unread badge: count from the page title, or a dot for activity only. */
+.panel-sidebar-panel {
+  position: relative;
+}
+
+.panel-sidebar-unread-badge {
+  position: absolute;
+  top: 1px;
+  inset-inline-end: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #e5303f;
+  color: #fff;
+  font: 700 9px/15px system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 0 0 1.5px var(--panel-sidebar-background-color, Canvas);
+}
+
+.panel-sidebar-unread-badge[data-dot="true"] {
+  min-width: 9px;
+  height: 9px;
+  padding: 0;
+  font-size: 0;
+}
+
+/* A web panel that is not loaded receives no messages: show it as asleep. */
+.panel-sidebar-panel.web[data-loaded="false"] > img {
+  opacity: 0.72;
+  filter: grayscale(0.35);
+  transition: opacity 150ms ease, filter 150ms ease;
+}
+
+.panel-sidebar-panel.web[data-loaded="false"]:hover > img {
+  opacity: 0.85;
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-sidebar-panel.web[data-loaded="false"] > img {
+    transition: none;
+  }
+}

@@ -56,6 +56,7 @@ export async function getPanelSidebarSettings(): Promise<
     overlay: config.overlay ?? false,
     openOnHover: config.openOnHover ?? false,
     autoUnload: config.autoUnload,
+    idleUnloadMinutes: config.idleUnloadMinutes ?? 0,
     position_start: config.position_start,
     globalWidth: config.globalWidth,
     displayed: config.displayed ?? false,

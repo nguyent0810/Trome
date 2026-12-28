@@ -20,12 +20,24 @@ import {
   setSelectedPanelId,
 } from "../data/data.ts";
 import type { Panel } from "../utils/type.ts";
-import { createEffect } from "solid-js";
+import { createEffect, on, onCleanup } from "solid-js";
 import { getExtensionSidebarAction } from "../extension-panels.ts";
 import { WebsitePanel } from "../website-panel-window-parent.ts";
+import { addAccountPanel } from "../utils/social-containers.ts";
+import {
+  idleUnloadMs,
+  mayUnloadInBackground,
+  OPENED_PANELS_PREF,
+  panelsToPreload,
+  parseOpenedPanels,
+  rememberOpenedPanel,
+  STARTUP_PRELOAD_STAGGER_MS,
+} from "../utils/panel-lifecycle.ts";
 
 export class CPanelSidebar {
   private panelDisposers: Map<string, () => void> = new Map();
+  private idleTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
+  private preloadTimers: Set<ReturnType<typeof setTimeout>> = new Set();
   private get parentElement() {
     return document?.getElementById("panel-sidebar-browser-box") as unknown as
       | XULElement
@@ -68,6 +80,44 @@ export class CPanelSidebar {
             )
             ?.setAttribute("data-checked", "true");
         }
+      });
+
+      // A panel that goes out of view starts its idle countdown; one that
+      // comes back cancels it.
+      let previousPanelId: string | null = null;
+      createEffect(() => {
+        const current = selectedPanelId();
+        if (previousPanelId && previousPanelId !== current) {
+          this.scheduleIdleUnload(previousPanelId);
+        }
+        if (current) {
+          this.cancelIdleUnload(current);
+        }
+        previousPanelId = current;
+      });
+
+      // Changing the idle setting re-arms every hidden panel: "Never" cancels
+      // pending unloads, a shorter delay applies to panels already hidden.
+      createEffect(
+        on(() => panelSidebarConfig().idleUnloadMinutes, () => {
+          for (const panel of panelSidebarData()) {
+            if (panel.id !== selectedPanelId()) {
+              this.scheduleIdleUnload(panel.id);
+            }
+          }
+        }, { defer: true }),
+      );
+
+      const memoryPressure = {
+        observe: () => this.unloadIdlePanelsNow(),
+      };
+      Services.obs.addObserver(memoryPressure, "memory-pressure");
+      onCleanup(() => {
+        Services.obs.removeObserver(memoryPressure, "memory-pressure");
+        for (const timer of this.idleTimers.values()) clearTimeout(timer);
+        this.idleTimers.clear();
+        for (const timer of this.preloadTimers) clearTimeout(timer);
+        this.preloadTimers.clear();
       });
     };
     if (this.owner) runWithOwner(this.owner, exec);
@@ -213,6 +263,124 @@ export class CPanelSidebar {
     this.setSidebarWidth(panel);
     this.resetBrowsersFlex();
     this.showPanel(panel);
+    if (panel.type === "web") {
+      this.rememberOpened(panel.id);
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Background lifecycle: idle unload, memory pressure, startup preload.
+  // ---------------------------------------------------------------------
+
+  public isPanelLoaded(panelId: string): boolean {
+    return !!this.getBrowserElement(panelId);
+  }
+
+  private rememberOpened(panelId: string): void {
+    const opened = parseOpenedPanels(
+      Services.prefs.getStringPref(OPENED_PANELS_PREF, "[]"),
+    );
+    if (opened.has(panelId)) {
+      return;
+    }
+    Services.prefs.setStringPref(
+      OPENED_PANELS_PREF,
+      JSON.stringify(rememberOpenedPanel(opened, panelId, panelSidebarData())),
+    );
+  }
+
+  private scheduleIdleUnload(panelId: string): void {
+    this.cancelIdleUnload(panelId);
+    const delay = idleUnloadMs(panelSidebarConfig());
+    if (
+      delay === 0 || !this.isPanelLoaded(panelId) ||
+      !mayUnloadInBackground(this.getPanelData(panelId), selectedPanelId())
+    ) {
+      return;
+    }
+    this.idleTimers.set(
+      panelId,
+      setTimeout(() => {
+        this.idleTimers.delete(panelId);
+        if (
+          idleUnloadMs(panelSidebarConfig()) > 0 &&
+          mayUnloadInBackground(this.getPanelData(panelId), selectedPanelId())
+        ) {
+          this.unloadBackgroundPanel(panelId);
+        }
+      }, delay),
+    );
+  }
+
+  private cancelIdleUnload(panelId: string): void {
+    const timer = this.idleTimers.get(panelId);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.idleTimers.delete(panelId);
+    }
+  }
+
+  /** Free memory now: unload every hidden panel that is not kept running. */
+  public unloadIdlePanelsNow(): void {
+    for (const panel of panelSidebarData()) {
+      if (
+        this.isPanelLoaded(panel.id) &&
+        mayUnloadInBackground(panel, selectedPanelId())
+      ) {
+        this.unloadBackgroundPanel(panel.id);
+      }
+    }
+  }
+
+  /** Load a panel out of view, so it receives messages before it is opened. */
+  public preloadPanel(panel: Panel): void {
+    if (this.isPanelLoaded(panel.id) || !this.parentElement) {
+      return;
+    }
+    this.renderBrowserComponent(panel);
+    if (panel.id !== selectedPanelId()) {
+      this.getBrowserElement(panel.id)?.removeAttribute("flex");
+    }
+  }
+
+  /** Load the kept panels the user has used before, one at a time. */
+  public preloadKeptPanels(): void {
+    const opened = parseOpenedPanels(
+      Services.prefs.getStringPref(OPENED_PANELS_PREF, "[]"),
+    );
+    const loaded = new Set(
+      panelSidebarData().map((p) => p.id).filter((id) =>
+        this.isPanelLoaded(id)
+      ),
+    );
+    panelsToPreload(panelSidebarData(), opened, loaded).forEach(
+      (panel, index) => {
+        const timer = setTimeout(() => {
+          this.preloadTimers.delete(timer);
+          const current = this.getPanelData(panel.id);
+          if (current?.keepAlive && !window.closed) {
+            this.preloadPanel(current);
+          }
+        }, index * STARTUP_PRELOAD_STAGGER_MS);
+        this.preloadTimers.add(timer);
+      },
+    );
+  }
+
+  public toggleKeepAlive(panelId: string): void {
+    const panel = this.getPanelData(panelId);
+    if (!panel) {
+      throw new Error(`Panel not found: ${panelId}`);
+    }
+    const keepAlive = panel.keepAlive !== true;
+    setPanelSidebarData((prev) =>
+      prev.map((p) => p.id === panelId ? { ...p, keepAlive } : p)
+    );
+    if (keepAlive) {
+      this.cancelIdleUnload(panelId);
+    } else if (panelId !== selectedPanelId()) {
+      this.scheduleIdleUnload(panelId);
+    }
   }
 
   public showPanel(panel: Panel): void {
@@ -270,6 +438,13 @@ export class CPanelSidebar {
   }
 
   public unloadPanel(panelId: string) {
+    this.unloadBackgroundPanel(panelId);
+    setSelectedPanelId(null);
+  }
+
+  /** Remove a panel's browser without changing which panel is shown. */
+  public unloadBackgroundPanel(panelId: string) {
+    this.cancelIdleUnload(panelId);
     // Cleanup Solid root for this panel if present
     const dispose = this.panelDisposers.get(panelId);
     if (dispose) {
@@ -285,8 +460,6 @@ export class CPanelSidebar {
     if (browser) {
       browser.remove();
     }
-
-    setSelectedPanelId(null);
   }
 
   public mutePanel(panelId: string) {
@@ -307,6 +480,18 @@ export class CPanelSidebar {
       case "reset":
         gWebsitePanel.resetZoomLevelPanel(panelId);
         break;
+    }
+  }
+
+  /** Open the same web app in a new container, for a second account. */
+  public addAccount(panelId: string) {
+    const panel = this.getPanelData(panelId);
+    if (!panel) {
+      throw new Error(`Panel not found: ${panelId}`);
+    }
+    const added = addAccountPanel(panel);
+    if (added) {
+      this.changePanel(added.id);
     }
   }
 
