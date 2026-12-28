@@ -2,7 +2,7 @@
 
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import * as path from "@std/path";
-import { savePrefs } from "./dev_env_manager.ts";
+import { clearStaleProfileLock, savePrefs } from "./dev_env_manager.ts";
 
 Deno.test("dev/test and stage profiles opt into profile token isolation", async () => {
   for (const allowHttpLoader of [true, false]) {
@@ -203,3 +203,37 @@ Deno.test(
     );
   },
 );
+
+Deno.test("a stale Windows profile lock is removed before launch", () => {
+  const dir = Deno.makeTempDirSync();
+  try {
+    const lock = path.join(dir, "parent.lock");
+    Deno.writeTextFileSync(lock, "");
+    assertEquals(clearStaleProfileLock(dir, "windows"), true);
+    assertEquals(existsSync(lock), false);
+    assertEquals(clearStaleProfileLock(dir, "windows"), false);
+  } finally {
+    Deno.removeSync(dir, { recursive: true });
+  }
+});
+
+Deno.test("profile locks are left alone off Windows", () => {
+  const dir = Deno.makeTempDirSync();
+  try {
+    const lock = path.join(dir, "parent.lock");
+    Deno.writeTextFileSync(lock, "");
+    assertEquals(clearStaleProfileLock(dir, "linux"), false);
+    assertEquals(existsSync(lock), true);
+  } finally {
+    Deno.removeSync(dir, { recursive: true });
+  }
+});
+
+function existsSync(file: string): boolean {
+  try {
+    Deno.statSync(file);
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -101,6 +101,33 @@ function clearStaleLaunchPrefs(profileDir: string): void {
   }
 }
 
+/**
+ * Remove a `parent.lock` left by a browser that was killed instead of quit.
+ * On Windows a stale lock makes Floorp restart itself straight after launch:
+ * the launched process exits 0 and a new one without arguments takes over,
+ * so the launcher reports "Browser Closed" and the dev servers shut down
+ * while the browser keeps running without Marionette. A running Floorp holds
+ * the file open exclusively, so removing it fails and the lock is kept.
+ * Returns whether a stale lock was removed.
+ */
+export function clearStaleProfileLock(
+  profileDir: string,
+  platform: string = Deno.build.os,
+): boolean {
+  if (platform !== "windows") return false;
+  const lockPath = path.join(profileDir, "parent.lock");
+  try {
+    Deno.removeSync(lockPath);
+    logger.info(`Removed stale profile lock ${lockPath}`);
+    return true;
+  } catch (e) {
+    if (!(e instanceof Deno.errors.NotFound)) {
+      logger.info(`Profile lock is held, keeping it: ${(e as Error).message}`);
+    }
+    return false;
+  }
+}
+
 export function savePrefs(
   profileDir: string,
   options: DevEnvProfileOptions = {},
@@ -111,6 +138,7 @@ export function savePrefs(
     Deno.writeTextFileSync(p, buildUserJs(options));
     logger.success(`user.js written to ${p}`);
     clearStaleLaunchPrefs(profileDir);
+    clearStaleProfileLock(profileDir);
     // deno-lint-ignore no-explicit-any
   } catch (e: any) {
     logger.error(`Failed to write user.js: ${e?.message ?? e}`);
