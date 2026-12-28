@@ -3,8 +3,6 @@
 name: "(CI) 🧪 Browser Integration + Runner Tests"
 
 on:
-  schedule:
-    - cron: '23 4 * * *'
   workflow_call:
     secrets:
       PAT:

@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 name: Prepare fortnightly Daylight
 on:
-  schedule:
-    - cron: '37 6 * * *'
   workflow_dispatch: {} # Timing check only
 permissions:
   contents: read

@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 name: Deliver approved Daylight prerelease
 on:
-  schedule:
-    - cron: '17 */2 * * *'
+  workflow_dispatch:
 permissions: {}
 concurrency:
   group: daylight-fortnight

@@ -4,9 +4,6 @@ name: "(CI) Locked Firefox Material Drift (Tracking Ref)"
 
 on:
   workflow_dispatch:
-  schedule:
-    # Weekly Monday 01:00 JST. Tracking-ref inspection never gates pull requests.
-    - cron: "0 16 * * 0"
 
 permissions:
   contents: read
