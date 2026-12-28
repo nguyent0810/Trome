@@ -36,6 +36,7 @@ export const zFloorpDesignConfigs = t.intersection([
           t.literal("photon"),
           t.literal("protonfix"),
           t.literal("proton"),
+          t.literal("trome"),
         ]),
         appliedUserJs: t.string,
       }),

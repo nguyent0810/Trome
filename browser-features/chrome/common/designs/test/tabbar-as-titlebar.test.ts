@@ -36,6 +36,7 @@ const DESIGNS = [
   "photon",
   "protonfix",
   "fluerial",
+  "trome",
 ] as const;
 const browser = gBrowser as TitlebarTestBrowser;
 

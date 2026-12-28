@@ -14,11 +14,13 @@ import LeptonDark from "@/app/design/images/designs/Floorp_UI_Lepton_Dark.svg";
 import PhotonDark from "@/app/design/images/designs/Floorp_UI_Photon_Dark.svg";
 import ProtonFixDark from "@/app/design/images/designs/Floorp_UI_ProtonFix_Dark.svg";
 import FluerialDark from "@/app/design/images/designs/Floorp_UI_Fluerial_Dark.svg";
+import TromeLight from "@/app/design/images/designs/Trome_UI_Light.svg";
+import TromeDark from "@/app/design/images/designs/Trome_UI_Dark.svg";
 
 export type InterfaceDesign = DesignFormData["design"];
 
 /** The recommended design, also the default for new profiles. */
-export const RECOMMENDED_INTERFACE_DESIGN: InterfaceDesign = "proton";
+export const RECOMMENDED_INTERFACE_DESIGN: InterfaceDesign = "trome";
 
 /**
  * Designs built on the Lepton CSS base, which assumes Firefox's Proton-era
@@ -49,6 +51,11 @@ export const useInterfaceDesigns = (): {
       title: string;
       image: string;
     }[] = [
+      {
+        value: "trome",
+        title: t("design.trome"),
+        image: isDark ? TromeDark : TromeLight,
+      },
       {
         value: "proton",
         title: t("design.proton"),

@@ -41,12 +41,12 @@ function withIntPrefs(prefs: [string, number][], fn: () => void): void {
 // Tests — getOldInterfaceConfig
 // ---------------------------------------------------------------------------
 
-function testInterfaceDefaultProton(): void {
+function testInterfaceDefaultTrome(): void {
   withIntPref("floorp.browser.user.interface", 0, () => {
     assertEquals(
       getOldInterfaceConfig(),
-      "proton",
-      "default (0) should return proton for fresh profiles",
+      "trome",
+      "default (0) should return trome for fresh profiles",
     );
   });
 }
@@ -201,12 +201,12 @@ function testTabbarPositionBottomWindow(): void {
 // Tests — edge cases (invalid / unknown values)
 // ---------------------------------------------------------------------------
 
-function testInterfaceInvalidValueReturnsProton(): void {
+function testInterfaceInvalidValueReturnsTrome(): void {
   withIntPref("floorp.browser.user.interface", 99, () => {
     assertEquals(
       getOldInterfaceConfig(),
-      "proton",
-      "invalid interface value should fall back to the fresh-profile default (proton)",
+      "trome",
+      "invalid interface value should fall back to the fresh-profile default (trome)",
     );
   });
 }
@@ -253,7 +253,7 @@ function testTabbarPositionInvalidValueReturnsDefault(): void {
 
 export function runAllTests(): void {
   const tests: TestCase[] = [
-    { name: "interface default → proton", fn: testInterfaceDefaultProton },
+    { name: "interface default → trome", fn: testInterfaceDefaultTrome },
     {
       name: "interface 3+0 → lepton",
       fn: testInterfaceCase3DefaultLepton,
@@ -277,8 +277,8 @@ export function runAllTests(): void {
     },
     // Edge cases
     {
-      name: "interface invalid → proton",
-      fn: testInterfaceInvalidValueReturnsProton,
+      name: "interface invalid → trome",
+      fn: testInterfaceInvalidValueReturnsTrome,
     },
     {
       name: "interface 3+invalid → lepton",

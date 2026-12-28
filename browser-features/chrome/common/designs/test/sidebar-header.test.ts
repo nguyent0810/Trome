@@ -191,6 +191,7 @@ async function testEveryDesignMirrorsOnlyTheSavedToggle(): Promise<void> {
         "protonfix",
         "proton",
         "fluerial",
+        "trome",
       ] as const
     ) {
       Services.prefs.setBoolPref(CHROME_EXTRAS_SIDEBAR_HEADER_PREF, true);

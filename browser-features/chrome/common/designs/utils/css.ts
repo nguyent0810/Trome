@@ -21,6 +21,7 @@ import leptonContentStylesRaw from "@nora/skin/lepton/css/leptonContent.css?raw"
 import leptonChromeOverlayRaw from "@nora/skin/lepton/overlay/leptonChromeOverlay.css?raw";
 import leptonContentOverlayRaw from "@nora/skin/lepton/overlay/leptonContentOverlay.css?raw";
 import fluerialStylesRaw from "@nora/skin/fluerial/css/fluerial.css?raw";
+import tromeStylesRaw from "@nora/skin/trome/css/trome.css?raw";
 import { launchDevPorts } from "#modules/common/dev-port-offset.ts";
 
 /** Launch-local dev port resolver. */
@@ -307,6 +308,16 @@ export function getCSSFromConfig(
 
     case "proton": {
       return { userjs: null };
+    }
+
+    case "trome": {
+      // Trome builds on stock Firefox (like proton) and adds one chrome-only
+      // sheet. It has no icons and no user.js, and the same raw sheet is used
+      // in dev and production (Vite inlines it), like fluerial.
+      return {
+        chromeStylesRaw: [tromeStylesRaw],
+        userjs: null,
+      };
     }
 
     default: {

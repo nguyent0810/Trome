@@ -165,9 +165,9 @@ export const getOldInterfaceConfig = () => {
       return "fluerial";
   }
 
-  // No legacy design pref: fresh profile. Default to Proton, the supported
+  // No legacy design pref: fresh profile. Default to Trome, the browser's own
   // design; the Lepton family is deprecated.
-  return "proton";
+  return "trome";
 };
 
 export const getOldTabbarStyleConfig = () => {
