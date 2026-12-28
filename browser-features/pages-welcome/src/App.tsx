@@ -8,7 +8,7 @@ import {
   ReleaseNotesPrompt,
   SetupReleaseNotesProvider,
 } from "./components/ReleaseNotesChoice.tsx";
-import { FloorpBrand } from "../../../libs/ui/brand.tsx";
+import { TromeBrand } from "../../../libs/ui/brand.tsx";
 import setup from "./setup.module.css";
 import { welcomeSteps } from "./components/steps.ts";
 
@@ -18,7 +18,7 @@ const HubIntroPage = lazy(() => import("./app/hub/page.tsx"));
 const FeaturesPage = lazy(() => import("./app/features/page.tsx"));
 const CustomizePage = lazy(() => import("./app/customize/page.tsx"));
 const FinishPage = lazy(() => import("./app/finish/page.tsx"));
-const SupportPage = lazy(() => import("./app/support/page.tsx"));
+const PrivacyPage = lazy(() => import("./app/privacy/page.tsx"));
 const WhatsNewPage = lazy(() => import("./app/whatsnew/page.tsx"));
 
 function WelcomeShell() {
@@ -36,7 +36,7 @@ function WelcomeShell() {
       </a>
       <header className={setup.header}>
         <div className={setup.brand}>
-          <FloorpBrand onDark />
+          <TromeBrand />
         </div>
         <ProgressBar />
       </header>
@@ -46,11 +46,13 @@ function WelcomeShell() {
         className={setup.layout}
       >
         <section className={setup.explanation} aria-labelledby="setup-title">
-          <h1 id="setup-title" tabIndex={-1}>
-            {t(`setupV5.pages.${step}.title`)}
-          </h1>
-          <p>{t(`setupV5.pages.${step}.description`)}</p>
-          <p>{t(`setupV5.pages.${step}.hint`)}</p>
+          <div className={setup.explanationInner}>
+            <h1 id="setup-title" tabIndex={-1}>
+              {t(`setupV5.pages.${step}.title`)}
+            </h1>
+            <p>{t(`setupV5.pages.${step}.description`)}</p>
+            <p>{t(`setupV5.pages.${step}.hint`)}</p>
+          </div>
         </section>
         <div className={setup.pane}>
           <Suspense
@@ -66,7 +68,7 @@ function WelcomeShell() {
               <Route path="/features" element={<FeaturesPage />} />
               <Route path="/hub" element={<HubIntroPage />} />
               <Route path="/customize" element={<CustomizePage />} />
-              <Route path="/support" element={<SupportPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/finish" element={<FinishPage />} />
             </Routes>
           </Suspense>

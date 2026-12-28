@@ -24,7 +24,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           asChild={asChild}
           ref={ref}
           type={type}
-          colorPalette={variant === "danger" ? "red" : "purple"}
+          colorPalette={variant === "danger" ? "red" : "trome"}
           variant={variant === "ghost"
             ? "ghost"
             : variant === "link"

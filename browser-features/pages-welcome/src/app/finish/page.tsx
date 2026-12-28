@@ -30,7 +30,7 @@ export default function FinishPage() {
     globalThis.open("about:newtab", "_blank");
     setTimeout(() => globalThis.close(), 50);
   }
-  if (!reviewed) return <Navigate to="/support" replace />;
+  if (!reviewed) return <Navigate to="/privacy" replace />;
   return (
     <div>
       <h2>{t("setupV5.summaryTitle")}</h2>
@@ -59,20 +59,6 @@ export default function FinishPage() {
           >
             {t("finishPage.support")}
             <ExternalLink size={16} aria-hidden="true" />
-          </a>
-          <a
-            href="https://github.com/Floorp-Projects/Floorp"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub<ExternalLink size={16} aria-hidden="true" />
-          </a>
-          <a
-            href="https://twitter.com/floorp_browser"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            X<ExternalLink size={16} aria-hidden="true" />
           </a>
         </div>
       </section>

@@ -12,6 +12,13 @@ export interface BrandProps {
   onDark?: boolean;
 }
 
+export interface TromeMarkProps {
+  /** Rendered width and height in CSS pixels. */
+  size?: number;
+  /** Accessible name; omit when the mark is decorative. */
+  title?: string;
+}
+
 export interface ModalProps {
   title: string;
   children: ReactNode;

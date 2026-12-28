@@ -1,20 +1,20 @@
 {
   "setupRich": {
     "selected": "Đã chọn",
-    "languageActive": "Used for menus and settings",
-    "palettePreview": "Color preview",
-    "searchDestination": "Address bar search provider",
-    "enlarge": "Enlarge the {{feature}} screenshot",
-    "enlargeShort": "View larger",
-    "closePreview": "Close preview",
-    "actualScreenshot": "An actual Floorp screenshot. Appearance varies with your version and settings."
+    "languageActive": "Dùng cho menu và trang cài đặt",
+    "palettePreview": "Xem trước màu",
+    "searchDestination": "Công cụ tìm kiếm trên thanh địa chỉ",
+    "enlarge": "Phóng to ảnh chụp {{feature}}",
+    "enlargeShort": "Xem lớn hơn",
+    "closePreview": "Đóng xem trước",
+    "actualScreenshot": "Ảnh chụp thật. Giao diện có thể khác tuỳ phiên bản và thiết lập của bạn."
   },
   "setupV5": {
-    "backupTitle": "Tab and workspace backup",
-    "backupDescription": "Floorp periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
-    "backupEnable": "Back up tabs and workspaces automatically",
-    "backupDetails": "Saved data includes tab URLs, titles, pinned state, containers and history, and is stored in your profile folder (workspaces/backup). Form entries and session storage are not saved. Backups older than the retention period are deleted automatically. You can change this at any time in Settings.",
-    "backupOpenSettings": "Open backup settings",
+    "backupTitle": "Sao lưu thẻ và không gian làm việc",
+    "backupDescription": "{{productName}} định kỳ lưu các thẻ đang mở và không gian làm việc để bạn khôi phục lại sau. Tính năng này bật sẵn.",
+    "backupEnable": "Tự động sao lưu thẻ và không gian làm việc",
+    "backupDetails": "Dữ liệu lưu gồm địa chỉ, tiêu đề, trạng thái ghim, container và lịch sử của thẻ, đặt trong thư mục hồ sơ (workspaces/backup). Nội dung biểu mẫu và session storage không được lưu. Bản sao lưu quá thời hạn giữ sẽ tự xoá. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
+    "backupOpenSettings": "Mở cài đặt sao lưu",
     "back": "Quay lại",
     "supportLabels": {
       "disabled": "Do not open automatically",
@@ -26,99 +26,99 @@
       "Chào mừng",
       "Ngôn ngữ",
       "Tính năng",
-      "Trung tâm Floorp",
-      "Cài đặt",
-      "Hỗ trợ",
-      "Finish"
+      "Trome Hub",
+      "Giao diện",
+      "Riêng tư",
+      "Hoàn tất"
     ],
     "pages": [
       {
-        "title": "Welcome\nto Floorp.",
-        "description": "Make your browser work the way you do.",
-        "hint": "This guide introduces the features and helps you choose your first settings."
+        "title": "Chào mừng\nđến với {{productName}}.",
+        "description": "Trình duyệt nhẹ, nhanh, xoay quanh những ứng dụng bạn dùng mỗi ngày.",
+        "hint": "Vài bước ngắn giúp bạn chọn thiết lập đầu tiên."
       },
       {
-        "title": "Start in the language\nyou know best.",
-        "description": "Check Floorp’s display language and change it if needed.",
-        "hint": "Your chosen language takes effect immediately."
+        "title": "Dùng ngôn ngữ\nbạn quen thuộc.",
+        "description": "Kiểm tra ngôn ngữ hiển thị của {{productName}} và đổi nếu cần.",
+        "hint": "Ngôn ngữ bạn chọn có hiệu lực ngay."
       },
       {
-        "title": "Explore what\nFloorp can do.",
-        "description": "Separate tasks, view pages side by side, and work faster. Explore the features that interest you.",
-        "hint": "You can adjust these features in Settings later."
+        "title": "Khám phá\n{{productName}} làm được gì.",
+        "description": "Tách việc theo không gian làm việc, mở trang song song và thao tác nhanh hơn. Xem những tính năng bạn quan tâm.",
+        "hint": "Bạn có thể chỉnh các tính năng này sau trong Cài đặt."
       },
       {
-        "title": "Your settings,\nin Floorp Hub.",
-        "description": "Adjust Floorp-specific features in one place.",
-        "hint": "You can open it any time after setup."
+        "title": "Mọi thiết lập\ntrong {{productName}} Hub.",
+        "description": "Chỉnh các tính năng riêng của {{productName}} ở một nơi.",
+        "hint": "Bạn có thể mở Hub bất cứ lúc nào sau khi thiết lập."
       },
       {
-        "title": "Make appearance\nand search your own.",
-        "description": "Choose the theme and search engine you use every day.",
-        "hint": "You can change them later in Floorp Hub or Firefox Settings."
+        "title": "Giao diện và\ntìm kiếm theo ý bạn.",
+        "description": "Chọn sáng hoặc tối và công cụ tìm kiếm bạn dùng hằng ngày.",
+        "hint": "Bạn có thể đổi lại sau trong {{productName}} Hub hoặc Cài đặt Firefox."
       },
       {
-        "title": "Updates and\nsupporting Floorp.",
-        "description": "Advertising revenue supports Floorp’s development and operation. Choose how release notes open.",
-        "hint": "You can change this later under Updates and experiments."
+        "title": "Chọn mức\nriêng tư.",
+        "description": "Quyết định {{productName}} chặn trình theo dõi và cookie chéo trang chặt đến mức nào.",
+        "hint": "Bạn có thể đổi lại sau trong Cài đặt Firefox → Riêng tư & Bảo mật."
       },
       {
-        "title": "You’re ready\nto browse.",
-        "description": "Review your choices and start using Floorp.",
-        "hint": "You can still change your settings later."
+        "title": "Sẵn sàng\nlướt web.",
+        "description": "Xem lại lựa chọn và bắt đầu dùng {{productName}}.",
+        "hint": "Bạn vẫn có thể đổi thiết lập bất cứ lúc nào."
       }
     ],
-    "startTitle": "Before you begin",
+    "startTitle": "Trước khi bắt đầu",
     "startItems": [
       {
-        "title": "Check your display language",
-        "description": "Start in the language you use every day."
+        "title": "Kiểm tra ngôn ngữ hiển thị",
+        "description": "Bắt đầu bằng ngôn ngữ bạn dùng hằng ngày."
       },
       {
-        "title": "Choose settings that suit you",
-        "description": "Select your theme and search engine."
+        "title": "Chọn thiết lập hợp với bạn",
+        "description": "Chọn chủ đề, công cụ tìm kiếm và mức riêng tư."
       },
       {
-        "title": "Get ready to browse",
-        "description": "Review your choices before starting."
+        "title": "Sẵn sàng lướt web",
+        "description": "Xem lại lựa chọn trước khi bắt đầu."
       }
     ],
-    "changeLater": "You can change these settings later.",
-    "languageTitle": "Display language",
-    "languageLabel": "Floorp display language",
-    "languageHint": "Used for menus and settings.",
-    "languageNotice": "Some add-ons may not support changing languages.",
-    "languageCurrent": "Using {{language}}",
-    "featuresTitle": "Explore the features",
-    "hubTitle": "Find what you want to adjust",
+    "changeLater": "Bạn có thể đổi các thiết lập này sau.",
+    "languageTitle": "Ngôn ngữ hiển thị",
+    "languageLabel": "Ngôn ngữ hiển thị của {{productName}}",
+    "languageHint": "Dùng cho menu và trang cài đặt.",
+    "languageNotice": "Một số tiện ích có thể chưa hỗ trợ đổi ngôn ngữ.",
+    "languageCurrent": "Đang dùng {{language}}",
+    "featuresTitle": "Khám phá tính năng",
+    "hubTitle": "Tìm thứ bạn muốn chỉnh",
     "hubItems": [
       {
-        "title": "Tabs and appearance",
-        "description": "Tab layout and the browser’s appearance"
+        "title": "Thẻ và giao diện",
+        "description": "Bố cục thẻ và diện mạo trình duyệt"
       },
       {
         "title": "Không gian làm việc",
-        "description": "Switch tasks and organize tabs"
+        "description": "Chuyển việc nhanh và sắp xếp thẻ"
       },
       {
-        "title": "Mouse gestures",
-        "description": "Shortcuts to frequently used actions"
+        "title": "Cử chỉ chuột",
+        "description": "Lối tắt tới các thao tác hay dùng"
       }
     ],
-    "openHub": "Mở Floorp Hub",
-    "openPreferences": "Open Firefox Settings",
-    "newTab": "Opens in a new tab.",
-    "hubAddress": "You can also enter about:hub in the address bar.",
-    "customizeTitle": "Your first settings",
-    "searchHint": "Used when searching from the address bar.",
+    "openHub": "Mở {{productName}} Hub",
+    "openPreferences": "Mở Cài đặt Firefox",
+    "newTab": "Mở trong thẻ mới.",
+    "hubAddress": "Bạn cũng có thể gõ about:hub vào thanh địa chỉ.",
+    "customizeTitle": "Thiết lập đầu tiên",
+    "searchHint": "Dùng khi tìm kiếm từ thanh địa chỉ.",
     "supportTitle": "Release notes after updates",
     "scopeTitle": "Scope when allowing advertising",
-    "summaryTitle": "Review your settings",
+    "summaryTitle": "Xem lại thiết lập",
     "change": "Đổi",
-    "defaultTitle": "Make Floorp your everyday browser",
-    "defaultHint": "Set links to open in Floorp.",
-    "getStarted": "Start using Floorp",
-    "finishNotice": "“Start using Floorp” confirms your release notes choice."
+    "defaultTitle": "Dùng {{productName}} làm trình duyệt hằng ngày",
+    "defaultHint": "Mở mọi liên kết bằng {{productName}}.",
+    "getStarted": "Bắt đầu dùng {{productName}}",
+    "finishNotice": "Bạn có thể đổi mọi lựa chọn này sau trong {{productName}} Hub."
   },
   "releaseNotes": {
     "prompt": {
@@ -154,40 +154,41 @@
     "error": "Could not load or save your selection. Please reopen this page and try again."
   },
   "navigation": {
-    "support": "Support Floorp",
+    "support": "Support {{productName}}",
     "welcome": "Chào mừng",
     "language": "Ngôn ngữ",
     "languageSupport": "Ngôn ngữ",
     "features": "Tính năng",
     "featureIntroduction": "",
-    "hub": "Trung tâm Floorp",
-    "hubIntro": "Về Floorp Hub",
+    "hub": "{{productName}} Hub",
+    "hubIntro": "Về {{productName}} Hub",
     "customize": "Tùy chỉnh",
     "initialSettings": "",
     "complete": "Xong",
     "previous": "Trước",
-    "next": "Tiếp"
+    "next": "Tiếp",
+    "privacy": "Riêng tư"
   },
   "hubPage": {
-    "title": "Về Floorp Hub",
-    "subtitle": "Trung tâm cho các cài đặt Floorp",
-    "sectionTitle": "Trung tâm Floorp",
-    "description": "Floorp Hub là trang cài đặt riêng của Floopp. Bạn có thể mở bằng cách đi tới \"about:hub\". Bạn cũng có thể truy cập bằng thanh bên trái của trang cài đặt Firefox \"about:preferences\".",
+    "title": "Về {{productName}} Hub",
+    "subtitle": "Nơi tập trung các cài đặt riêng của {{productName}}",
+    "sectionTitle": "{{productName}} Hub",
+    "description": "{{productName}} Hub là trang cài đặt riêng của {{productName}}. Mở bằng cách gõ \"about:hub\" vào thanh địa chỉ, hoặc từ thanh bên trái của trang Cài đặt Firefox \"about:preferences\".",
     "openHub": "Mở about:hub",
     "openPreferences": "Mở cài đặt (about:preferences)",
-    "tip": "Mẹo nè: Trung tâm Floorp cũng có thể được mở từ thanh bên của cài đặt Firefox",
+    "tip": "Mẹo: bạn cũng có thể mở {{productName}} Hub từ thanh bên của Cài đặt Firefox.",
     "features": {
-      "dedicated": "Trung tâm cài đặt riêng cho Floorp",
-      "accessible": "Có thể truy cập từ about:hub hoặc cài đặt của Firefox",
-      "centralized": "Mọi cài đặt Floorp trong 1 chỗ"
+      "dedicated": "Trung tâm cài đặt riêng cho {{productName}}",
+      "accessible": "Mở từ about:hub hoặc Cài đặt Firefox",
+      "centralized": "Mọi tuỳ chọn của {{productName}} ở một chỗ"
     }
   },
   "customize": {
-    "title": "Tùy chỉnh Floorp",
-    "description": "Customize to your preferred settings. You can always change them later from the Floorp Hub or settings page.",
+    "title": "Tuỳ chỉnh {{productName}}",
+    "description": "Chọn thiết lập bạn thích. Bạn luôn có thể đổi lại sau trong {{productName}} Hub hoặc trang cài đặt.",
     "appearance": {
-      "title": "Cài đặt giao diện ",
-      "description": "Bạn thích Floorp thế nào, Floorp sẽ như thế. Sáng, tối, hoặc tự động chuyển theo cài đặt hệ thống"
+      "title": "Giao diện",
+      "description": "Chọn chủ đề sáng, tối hoặc tự động theo hệ thống."
     },
     "themes": {
       "light": "Sáng",
@@ -206,34 +207,34 @@
       "noEnginesFound": "Không tìm thấy công cụ tìm kiếm."
     },
     "floorpHub": {
-      "title": "Trung tâm Floorp",
-      "description": "Floorp Hub là trang cài đặt riêng của Floopp. Bạn có thể mở bằng cách đi tới \"about:hub\". Bạn cũng có thể truy cập bằng thanh bên trái của trang cài đặt Firefox \"about:preferences\".",
+      "title": "Trung tâm {{productName}}",
+      "description": "{{productName}} Hub là trang cài đặt riêng của {{productName}}. Bạn có thể mở bằng cách đi tới \"about:hub\". Bạn cũng có thể truy cập bằng thanh bên trái của trang cài đặt Firefox \"about:preferences\".",
       "openHub": "Mở about:hub",
       "openPreferences": "Mở cài đặt (about:preferences)"
     }
   },
   "finish": {
     "title": "Thiết lập hoàn tất!",
-    "subtitle": "Congratulations! You've completed the Floorp setup. Enjoy a comfortable and secure internet browsing experience.",
+    "subtitle": "Congratulations! You've completed the {{productName}} setup. Enjoy a comfortable and secure internet browsing experience.",
     "nextSteps": {
       "title": "Next Steps (Optional)",
       "setDefault": "Đặt làm trình duyệt mặc định",
       "documentation": "Tài liệu"
     },
-    "getStarted": "Bắt đầu với Floorp",
+    "getStarted": "Bắt đầu với {{productName}}",
     "hint": "For more detailed settings, you can customize via the Settings option in the menu button at the top right."
   },
   "setupGuide": {
-    "welcome": "Chào mừng đến Floorp.",
+    "welcome": "Chào mừng đến {{productName}}.",
     "description": "Make your browser work the way you do.",
-    "introduction": "This guide introduces Floorp's features and helps you choose your first settings.",
-    "start": "Start setup",
-    "next": "Next, check your display language.",
-    "progress": "Setup {{current}} / {{total}}",
+    "introduction": "This guide introduces {{productName}}'s features and helps you choose your first settings.",
+    "start": "Bắt đầu thiết lập",
+    "next": "Tiếp theo, kiểm tra ngôn ngữ hiển thị.",
+    "progress": "Thiết lập {{current}} / {{total}}",
     "title": "What this guide covers",
     "subtitle": "Explore the features and choose settings that suit you.",
     "discover": {
-      "title": "Discover Floorp's features",
+      "title": "Discover {{productName}}'s features",
       "description": "Explore ways to organize tabs and customize your browser."
     },
     "personalize": {
@@ -246,10 +247,10 @@
     }
   },
   "welcomePage": {
-    "welcome": "Chào mừng đến Floorp!",
-    "description": "Floorp là trình duyệt nhanh và thân thiện người dùng tập trung vào quyền riêng tư và bảo mật. Chúng tôi sẽ dẫn bạn qua những tính năng và cài đặt của Floorp",
+    "welcome": "Chào mừng đến {{productName}}!",
+    "description": "{{productName}} là trình duyệt nhanh và thân thiện người dùng tập trung vào quyền riêng tư và bảo mật. Chúng tôi sẽ dẫn bạn qua những tính năng và cài đặt của {{productName}}",
     "readyToStart": "Khi bạn đã sẵn sàng, nhấn nút bên dưới để tiếp tục.",
-    "features": "Các tính năng của Floorp",
+    "features": "Các tính năng của {{productName}}",
     "privacy": "Quyền riêng tư",
     "privacyDesc": "Bảo vệ dữ liệu của bạn",
     "speed": "Nhanh",
@@ -259,28 +260,28 @@
     "start": "Bắt đầu thôi"
   },
   "localizationPage": {
-    "title": "Floorp chung tiếng nói với bạn",
-    "subtitle": "Check language settings and change if needed",
+    "title": "{{productName}} nói ngôn ngữ của bạn",
+    "subtitle": "Kiểm tra cài đặt ngôn ngữ và đổi nếu cần",
     "languageSettings": "Cài đặt ngôn ngữ",
     "languageChanged": "Nói ngôn ngữ của bạn rồi nè!",
     "currentLanguageInfo": "Thông tin về ngôn ngữ hiện tại",
     "systemLanguage": "Ngôn ngữ hệ thống",
-    "floorpLanguage": "Ngôn ngữ của Floorp",
+    "floorpLanguage": "Ngôn ngữ của {{productName}}",
     "selectLanguage": "Chọn ngôn ngữ",
     "useSystemLanguage": "Dùng ngôn ngữ hệ thống",
-    "multilingual": "Multilingual Support",
-    "chooseLanguage": "Choose from a wide range of languages",
-    "languageChangeNotice": "Changing language will apply the new language without restarting Floorp. Some add-ons may not support language changes."
+    "multilingual": "Hỗ trợ nhiều ngôn ngữ",
+    "chooseLanguage": "Chọn trong rất nhiều ngôn ngữ",
+    "languageChangeNotice": "Ngôn ngữ mới được áp dụng mà không cần khởi động lại {{productName}}. Một số tiện ích có thể chưa hỗ trợ đổi ngôn ngữ."
   },
   "featuresPage": {
-    "title": "Cái tinh năng nổi bật của Floorp",
-    "subtitle": "Floorp được trang bị vô vàn tính năng hữu ích. Hãy xem tổng quát về chúng!",
+    "title": "Cái tinh năng nổi bật của {{productName}}",
+    "subtitle": "{{productName}} được trang bị vô vàn tính năng hữu ích. Hãy xem tổng quát về chúng!",
     "panelSidebar": {
       "title": "Thanh bên",
       "description": "Access convenient features from the sidebar on the right while browsing. You can place web panels, note-taking functions, add-ons, bookmarks, etc. in the sidebar.",
       "features": [
         "Ghim các trang vào thanh bên",
-        "Nhanh chóng ghi chú với Ghi Chú Floorp khi duyệt",
+        "Nhanh chóng ghi chú với Ghi Chú Trome khi duyệt",
         "Supports containers"
       ]
     },
@@ -316,19 +317,19 @@
   },
   "finishPage": {
     "title": "Thiết lập hoàn tất!",
-    "subtitle": "Tuyệt vời! Bạn đã hoàn thành thiết lập Floorp. Tận hưởng cảm giác mượt mà và an toàn khi lướt mạng.",
-    "nextSteps": "Next Steps (Optional)",
+    "subtitle": "Tuyệt vời! Bạn đã thiết lập xong {{productName}}. Chúc bạn lướt web nhẹ nhàng và an toàn.",
+    "nextSteps": "Bước tiếp theo (không bắt buộc)",
     "defaultBrowser": "Đặt làm trình duyệt mặc định",
     "support": "Hỗ trợ",
     "documentation": "Tài liệu",
-    "getStarted": "Bắt đầu với Floorp",
+    "getStarted": "Bắt đầu với {{productName}}",
     "hint": "Nếu cần cài đặt chi tiết hơn, hãy mở Cài đặt từ nút menu ở góc trên bên phải.",
     "resourcesLabel": "Tài nguyên",
-    "defaultBrowserSuccess": "Floorp đã được đặt làm trình duyệt mặc định của bạn!"
+    "defaultBrowserSuccess": "{{productName}} đã là trình duyệt mặc định của bạn!"
   },
   "whatsNew": {
-    "title": "Chào mừng tới Floorp {{version}}!",
-    "subtitle": "Xem có gì mới trên Floorp!",
+    "title": "Chào mừng tới {{productName}} {{version}}!",
+    "subtitle": "Xem có gì mới trên {{productName}}!",
     "tags": {
       "settings": "Cài đặt",
       "productivity": "Năng suất",
@@ -340,21 +341,21 @@
       "follow": "Theo dõi",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
-      "about": "Về Floorp",
-      "copyright": "{{year}} Floorp Projects. Bảo lưu mọi quyền."
+      "about": "Về {{productName}}",
+      "copyright": "{{year}} {{productName}} Projects. Bảo lưu mọi quyền."
     }
   },
   "ui": {
-    "retry": "Try again",
-    "loadError": "Could not load these settings. Please try again.",
-    "skipToContent": "Skip to content",
+    "retry": "Thử lại",
+    "loadError": "Không tải được thiết lập. Vui lòng thử lại.",
+    "skipToContent": "Chuyển tới nội dung",
     "loading": "Đang tải…",
-    "setupProgress": "Setup progress",
-    "stepNavigation": "Setup navigation",
+    "setupProgress": "Tiến trình thiết lập",
+    "stepNavigation": "Điều hướng thiết lập",
     "settingsNavigation": "Settings navigation",
     "openNavigation": "Open navigation",
     "closeNavigation": "Close navigation",
-    "saveError": "Could not save. Please try again."
+    "saveError": "Không lưu được. Vui lòng thử lại."
   },
   "featureDemo": {
     "label": "Interactive demo",
@@ -474,19 +475,37 @@
   },
   "welcomeMotion": {
     "steps": [
-      "Check language",
-      "Choose appearance",
-      "Get started"
+      "Kiểm tra ngôn ngữ",
+      "Chọn giao diện",
+      "Bắt đầu"
     ],
     "descriptions": [
-      "Check your preferred display language.",
-      "Choose a theme and search engine.",
-      "Review your choices and start using Floorp."
+      "Kiểm tra ngôn ngữ hiển thị bạn muốn dùng.",
+      "Chọn chủ đề và công cụ tìm kiếm.",
+      "Xem lại lựa chọn và bắt đầu dùng Trome."
     ],
-    "replay": "Watch again"
+    "replay": "Xem lại"
   },
   "demoPlayback": {
     "pause": "Pause",
     "play": "Play / resume"
+  },
+  "privacyStep": {
+    "title": "Mức riêng tư",
+    "levels": {
+      "standard": {
+        "label": "Tiêu chuẩn",
+        "description": "Chặn trình theo dõi mạng xã hội, cookie chéo trang, mã đào tiền ảo và kỹ thuật lấy dấu vân tay đã biết. Nội dung theo dõi bị chặn trong cửa sổ riêng tư. Tương thích với mọi trang."
+      },
+      "strict": {
+        "label": "Nghiêm ngặt",
+        "description": "Chặn thêm nội dung theo dõi ở mọi cửa sổ và yêu cầu trang web không bán hay chia sẻ dữ liệu của bạn (Global Privacy Control). Một vài trang có thể hoạt động không đúng."
+      },
+      "custom": {
+        "label": "Tuỳ chỉnh"
+      }
+    },
+    "custom": "Bạn đang dùng thiết lập chống theo dõi tuỳ chỉnh. Chọn một mức ở trên sẽ thay thế chúng.",
+    "note": "Các tiện ích chặn quảng cáo như uBlock Origin vẫn hoạt động cùng cả hai mức."
   }
 }

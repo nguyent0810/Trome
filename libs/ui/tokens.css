@@ -1,44 +1,62 @@
-/* Floorp Split Canvas. Source: web-v5/design-system, verified 2026-08-24.
- * App semantic colors extend the website's light-only theme. */
+/* Trome page palette. Neutral surfaces; the teal -> indigo gradient is an
+ * accent only (primary actions, current item, brand mark).
+ * Variable names keep the historical --floorp-* prefix because pages and
+ * shared components depend on them; --trome-* aliases are for new code. */
 :root {
-  --floorp-brand-deep: #21113f;
-  --floorp-brand: #5309e8;
-  --floorp-brand-hover: #4708c5;
-  --floorp-canvas: #f7f5ff;
-  --floorp-subtle: #f0edff;
+  --trome-teal: #0ea5a4;
+  --trome-indigo: #4f46e5;
+  --trome-gradient: linear-gradient(135deg, #0ea5a4 0%, #4f46e5 100%);
+  --trome-gradient-strong: linear-gradient(135deg, #0b7f80 0%, #4f46e5 100%);
+  --trome-tint: #eef0ff;
+  --trome-tint-strong: #dfe2ff;
+  --trome-radius-box: 10px;
+  --trome-radius-field: 8px;
+  --trome-shadow: 0 1px 2px rgb(15 23 42 / .06), 0 4px 16px rgb(15 23 42 / .06);
+
+  --floorp-brand-deep: #0f172a;
+  --floorp-brand: #4f46e5;
+  --floorp-brand-hover: #4338ca;
+  --floorp-canvas: #f6f7f9;
+  --floorp-subtle: #eef0f4;
   --floorp-surface: #fff;
-  --floorp-ink: #15131b;
-  --floorp-muted: #625d6b;
-  --floorp-line: #d8d1e8;
-  --floorp-control-border: #82778f;
-  --floorp-switch-on: #5309e8;
-  --floorp-switch-off: #625d6b;
-  --floorp-action: #5309e8;
-  --floorp-focus: #5309e8;
+  --floorp-ink: #111827;
+  --floorp-muted: #5b6472;
+  --floorp-line: #e1e4ea;
+  --floorp-control-border: #8b93a1;
+  --floorp-switch-on: #0d9488;
+  --floorp-switch-off: #8b93a1;
+  --floorp-action: #4f46e5;
+  --floorp-focus: #4f46e5;
   --floorp-on-purple: #fff;
-  --floorp-on-purple-muted: #d7cdea;
-  --floorp-focus-dark: #ffd45c;
+  --floorp-on-purple-muted: #5b6472;
+  --floorp-focus-dark: #5eead4;
   --floorp-danger: #b42332;
-  --floorp-warning: #855100;
-  --floorp-success: #22633d;
-  --floorp-font: Inter, "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", system-ui, sans-serif;
+  --floorp-warning: #8a5300;
+  --floorp-success: #1f6b45;
+  --floorp-font: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", "Noto Sans JP", sans-serif;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --floorp-canvas: #141416;
-  --floorp-subtle: #202024;
-  --floorp-surface: #202024;
-  --floorp-ink: #f4f4f5;
-  --floorp-muted: #b8b8c0;
-  --floorp-line: #3a3a40;
-  --floorp-control-border: #777780;
-  --floorp-switch-on: #6a4dff;
-  --floorp-switch-off: #3a3a40;
-  --floorp-on-purple-muted: #d0d0d6;
-  --floorp-action: #c4acff;
-  --floorp-focus: #ffd45c;
+  --trome-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 16px rgb(0 0 0 / .25);
+  --trome-tint: #23254a;
+  --trome-tint-strong: #2e3163;
+  --floorp-brand-deep: #0b0c0e;
+  --floorp-brand: #5850ec;
+  --floorp-brand-hover: #4f46e5;
+  --floorp-canvas: #121316;
+  --floorp-subtle: #1c1e22;
+  --floorp-surface: #1c1e22;
+  --floorp-ink: #f3f4f6;
+  --floorp-muted: #a3a9b5;
+  --floorp-line: #2e3138;
+  --floorp-control-border: #6f7682;
+  --floorp-switch-on: #14b8a6;
+  --floorp-switch-off: #3a3e46;
+  --floorp-on-purple-muted: #a3a9b5;
+  --floorp-action: #a5b4fc;
+  --floorp-focus: #5eead4;
   --floorp-danger: #ffacb6;
   --floorp-warning: #ffd45c;
-  --floorp-success: #9ddbb2;
+  --floorp-success: #8fd8ae;
   color-scheme: dark;
 }

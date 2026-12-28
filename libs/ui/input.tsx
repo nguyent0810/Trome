@@ -11,7 +11,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <ChakraInput
         unstyled={!standard}
-        colorPalette={standard ? "purple" : undefined}
+        colorPalette={standard ? "trome" : undefined}
         htmlSize={size}
         ref={ref}
         className={standard ? className : `${styles.input} ${className}`}

@@ -26,7 +26,6 @@ import {
   Zap,
 } from "lucide-react";
 import { ConfirmModal } from "@/components/common/ConfirmModal.tsx";
-import { ReleaseNotesSettings } from "./ReleaseNotesSettings.tsx";
 
 interface ActiveExperiment {
   id: string;
@@ -303,7 +302,6 @@ export default function Page() {
       </div>
 
       <div className="flex flex-col gap-8 pl-6">
-        <ReleaseNotesSettings />
         <Card>
           <CardHeader>
             <CardTitle>{t("updates.experiments.title")}</CardTitle>

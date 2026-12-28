@@ -225,7 +225,7 @@ export function NumberField({
         formatOptions={formatOptions}
         value={committed}
         disabled={disabled}
-        colorPalette="purple"
+        colorPalette="trome"
         onValueChange={({ value }) => {
           if (!composing.current) setText(value);
         }}

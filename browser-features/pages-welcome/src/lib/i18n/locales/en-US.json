@@ -7,12 +7,12 @@
     "enlarge": "Enlarge the {{feature}} screenshot",
     "enlargeShort": "View larger",
     "closePreview": "Close preview",
-    "actualScreenshot": "An actual Floorp screenshot. Appearance varies with your version and settings."
+    "actualScreenshot": "A real screenshot. Appearance varies with your version and settings."
   },
   "setupV5": {
     "back": "Back",
     "backupTitle": "Tab and workspace backup",
-    "backupDescription": "Floorp periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
+    "backupDescription": "{{productName}} periodically saves your open tabs and workspaces so you can restore them later. It is on by default.",
     "backupEnable": "Back up tabs and workspaces automatically",
     "backupDetails": "Saved data includes tab URLs, titles, pinned state, containers and history, and is stored in your profile folder (workspaces/backup). Form entries and session storage are not saved. Backups older than the retention period are deleted automatically. You can change this at any time in Settings.",
     "backupOpenSettings": "Open backup settings",
@@ -26,45 +26,45 @@
       "Welcome",
       "Language",
       "Features",
-      "Floorp Hub",
-      "Preferences",
-      "Support",
+      "Trome Hub",
+      "Appearance",
+      "Privacy",
       "Finish"
     ],
     "pages": [
       {
-        "title": "Welcome\nto Floorp.",
-        "description": "Make your browser work the way you do.",
-        "hint": "This guide introduces the features and helps you choose your first settings."
+        "title": "Welcome\nto {{productName}}.",
+        "description": "A light, fast browser built around the apps you use every day.",
+        "hint": "This short guide helps you choose your first settings."
       },
       {
         "title": "Start in the language\nyou know best.",
-        "description": "Check Floorp’s display language and change it if needed.",
+        "description": "Check {{productName}}’s display language and change it if needed.",
         "hint": "Your chosen language takes effect immediately."
       },
       {
-        "title": "Explore what\nFloorp can do.",
+        "title": "Explore what\n{{productName}} can do.",
         "description": "Separate tasks, view pages side by side, and work faster. Explore the features that interest you.",
         "hint": "You can adjust these features in Settings later."
       },
       {
-        "title": "Your settings,\nin Floorp Hub.",
-        "description": "Adjust Floorp-specific features in one place.",
+        "title": "Your settings,\nin {{productName}} Hub.",
+        "description": "Adjust {{productName}} features in one place.",
         "hint": "You can open it any time after setup."
       },
       {
         "title": "Make appearance\nand search your own.",
-        "description": "Choose the theme and search engine you use every day.",
-        "hint": "You can change them later in Floorp Hub or Firefox Settings."
+        "description": "Choose light or dark and the search engine you use every day.",
+        "hint": "You can change them later in {{productName}} Hub or Firefox Settings."
       },
       {
-        "title": "Updates and\nsupporting Floorp.",
-        "description": "Advertising revenue supports Floorp’s development and operation. Choose how release notes open.",
-        "hint": "You can change this later under Updates and experiments."
+        "title": "Choose your\nprivacy level.",
+        "description": "Decide how strictly {{productName}} blocks trackers and cross-site cookies.",
+        "hint": "You can change this later in Firefox Settings → Privacy & Security."
       },
       {
         "title": "You’re ready\nto browse.",
-        "description": "Review your choices and start using Floorp.",
+        "description": "Review your choices and start using {{productName}}.",
         "hint": "You can still change your settings later."
       }
     ],
@@ -85,7 +85,7 @@
     ],
     "changeLater": "You can change these settings later.",
     "languageTitle": "Display language",
-    "languageLabel": "Floorp display language",
+    "languageLabel": "{{productName}} display language",
     "languageHint": "Used for menus and settings.",
     "languageNotice": "Some add-ons may not support changing languages.",
     "languageCurrent": "Using {{language}}",
@@ -105,7 +105,7 @@
         "description": "Shortcuts to frequently used actions"
       }
     ],
-    "openHub": "Open Floorp Hub",
+    "openHub": "Open {{productName}} Hub",
     "openPreferences": "Open Firefox Settings",
     "newTab": "Opens in a new tab.",
     "hubAddress": "You can also enter about:hub in the address bar.",
@@ -115,10 +115,10 @@
     "scopeTitle": "Scope when allowing advertising",
     "summaryTitle": "Review your settings",
     "change": "Change",
-    "defaultTitle": "Make Floorp your everyday browser",
-    "defaultHint": "Set links to open in Floorp.",
-    "getStarted": "Start using Floorp",
-    "finishNotice": "“Start using Floorp” confirms your release notes choice."
+    "defaultTitle": "Make {{productName}} your everyday browser",
+    "defaultHint": "Set links to open in {{productName}}.",
+    "getStarted": "Start using {{productName}}",
+    "finishNotice": "You can change any of these choices later in {{productName}} Hub."
   },
   "releaseNotes": {
     "prompt": {
@@ -154,40 +154,41 @@
     "error": "Could not load or save your selection. Please reopen this page and try again."
   },
   "navigation": {
-    "support": "Support Floorp",
+    "support": "Support {{productName}}",
     "welcome": "Welcome",
     "language": "Language",
     "languageSupport": "Language Support",
     "features": "Features",
     "featureIntroduction": "Feature Introduction",
-    "hub": "Floorp Hub",
-    "hubIntro": "About Floorp Hub",
+    "hub": "{{productName}} Hub",
+    "hubIntro": "About {{productName}} Hub",
     "customize": "Customize",
     "initialSettings": "Initial Settings",
     "complete": "Complete",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "privacy": "Privacy"
   },
   "hubPage": {
-    "title": "About Floorp Hub",
-    "subtitle": "A central place for Floorp-specific settings.",
-    "sectionTitle": "Floorp Hub",
-    "description": "Floorp Hub is a dedicated settings center for Floorp-specific options. You can open it by navigating to 'about:hub'. It can also be accessed from the left sidebar of Firefox's settings page at 'about:preferences'.",
+    "title": "About {{productName}} Hub",
+    "subtitle": "A central place for {{productName}}-specific settings.",
+    "sectionTitle": "{{productName}} Hub",
+    "description": "{{productName}} Hub is a dedicated settings center for {{productName}}-specific options. You can open it by navigating to 'about:hub'. It can also be accessed from the left sidebar of Firefox's settings page at 'about:preferences'.",
     "openHub": "Open about:hub",
     "openPreferences": "Open Settings (about:preferences)",
-    "tip": "Tip: You can also access Floorp Hub from the Firefox settings sidebar.",
+    "tip": "Tip: You can also access {{productName}} Hub from the Firefox settings sidebar.",
     "features": {
-      "dedicated": "Dedicated Floorp settings center",
+      "dedicated": "Dedicated {{productName}} settings center",
       "accessible": "Accessible from about:hub or Firefox settings",
-      "centralized": "All Floorp-specific options in one place"
+      "centralized": "All {{productName}}-specific options in one place"
     }
   },
   "customize": {
-    "title": "Customize Floorp",
-    "description": "Customize to your preferred settings. You can always change them later from the Floorp Hub or settings page.",
+    "title": "Customize {{productName}}",
+    "description": "Customize to your preferred settings. You can always change them later from the {{productName}} Hub or settings page.",
     "appearance": {
       "title": "Appearance Settings",
-      "description": "You can customize Floorp's appearance to your preference. Choose a light or dark theme, or have it automatically switch based on your system settings."
+      "description": "You can customize {{productName}}'s appearance to your preference. Choose a light or dark theme, or have it automatically switch based on your system settings."
     },
     "themes": {
       "light": "Light",
@@ -206,34 +207,34 @@
       "noEnginesFound": "No search engines found."
     },
     "floorpHub": {
-      "title": "Floorp Hub",
-      "description": "Floorp Hub is a dedicated settings center for Floorp-specific options. You can open it by navigating to 'about:hub'. It can also be accessed from the left sidebar of Firefox's settings page at 'about:preferences'.",
+      "title": "{{productName}} Hub",
+      "description": "{{productName}} Hub is a dedicated settings center for {{productName}}-specific options. You can open it by navigating to 'about:hub'. It can also be accessed from the left sidebar of Firefox's settings page at 'about:preferences'.",
       "openHub": "Open about:hub",
       "openPreferences": "Open Settings (about:preferences)"
     }
   },
   "finish": {
     "title": "Setup Complete!",
-    "subtitle": "Congratulations! You've completed the Floorp setup. Enjoy a comfortable and secure internet browsing experience.",
+    "subtitle": "Congratulations! You've completed the {{productName}} setup. Enjoy a comfortable and secure internet browsing experience.",
     "nextSteps": {
       "title": "Next Steps (Optional)",
       "setDefault": "Set as Default Browser",
       "documentation": "Documentation"
     },
-    "getStarted": "Get Started with Floorp",
+    "getStarted": "Get Started with {{productName}}",
     "hint": "For more detailed settings, you can customize via the Settings option in the menu button at the top right."
   },
   "setupGuide": {
-    "welcome": "Welcome to Floorp.",
+    "welcome": "Welcome to {{productName}}.",
     "description": "Make your browser work the way you do.",
-    "introduction": "This guide introduces Floorp's features and helps you choose your first settings.",
+    "introduction": "This guide introduces {{productName}}'s features and helps you choose your first settings.",
     "start": "Start setup",
     "next": "Next, check your display language.",
     "progress": "Setup {{current}} / {{total}}",
     "title": "What this guide covers",
     "subtitle": "Explore the features and choose settings that suit you.",
     "discover": {
-      "title": "Discover Floorp's features",
+      "title": "Discover {{productName}}'s features",
       "description": "Explore ways to organize tabs and customize your browser."
     },
     "personalize": {
@@ -246,10 +247,10 @@
     }
   },
   "welcomePage": {
-    "welcome": "Welcome to Floorp!",
-    "description": "Floorp is a fast and user-friendly web browser that emphasizes privacy and security. This guide will introduce you to the main features and settings of Floorp.",
+    "welcome": "Welcome to {{productName}}!",
+    "description": "{{productName}} is a fast and user-friendly web browser that emphasizes privacy and security. This guide will introduce you to the main features and settings of {{productName}}.",
     "readyToStart": "When you're ready, click the below button to proceed.",
-    "features": "Floorp Features",
+    "features": "{{productName}} Features",
     "privacy": "Privacy",
     "privacyDesc": "Protects your data",
     "speed": "Speed",
@@ -259,28 +260,28 @@
     "start": "Get Started"
   },
   "localizationPage": {
-    "title": "Floorp speaks your language",
+    "title": "{{productName}} speaks your language",
     "subtitle": "Check language settings and change if needed",
     "languageSettings": "Language Settings",
     "languageChanged": "Language Changed!",
     "currentLanguageInfo": "Current Language Information",
     "systemLanguage": "System Language",
-    "floorpLanguage": "Floorp Language",
+    "floorpLanguage": "{{productName}} Language",
     "selectLanguage": "Select Language",
     "useSystemLanguage": "Use System Language",
     "multilingual": "Multilingual Support",
     "chooseLanguage": "Choose from a wide range of languages",
-    "languageChangeNotice": "Changing language will apply the new language without restarting Floorp. Some add-ons may not support language changes."
+    "languageChangeNotice": "Changing language will apply the new language without restarting {{productName}}. Some add-ons may not support language changes."
   },
   "featuresPage": {
-    "title": "Main Floorp Features",
-    "subtitle": "Floorp comes with many useful features. Check out the feature overview!",
+    "title": "Main {{productName}} Features",
+    "subtitle": "{{productName}} comes with many useful features. Check out the feature overview!",
     "panelSidebar": {
       "title": "Panel Sidebar",
       "description": "Access convenient features from the sidebar on the right while browsing. You can place web panels, note-taking functions, add-ons, bookmarks, etc. in the sidebar.",
       "features": [
         "Pin websites to the sidebar",
-        "Quickly take notes with Floorp Notes while browsing",
+        "Quickly take notes with Trome Notes while browsing",
         "Supports containers"
       ]
     },
@@ -316,19 +317,19 @@
   },
   "finishPage": {
     "title": "Setup Complete!",
-    "subtitle": "Congratulations! You've completed the Floorp setup. You can now enjoy comfortable and secure internet browsing.",
+    "subtitle": "Congratulations! You've completed the {{productName}} setup. You can now enjoy comfortable and secure internet browsing.",
     "nextSteps": "Next Steps (Optional)",
     "defaultBrowser": "Set as Default Browser",
     "support": "Support",
     "documentation": "Documentation",
-    "getStarted": "Get Started with Floorp",
+    "getStarted": "Get Started with {{productName}}",
     "hint": "For more detailed settings, you can customize via the Settings option in the menu button at the top right.",
     "resourcesLabel": "Resources",
-    "defaultBrowserSuccess": "Floorp has been set as your default browser!"
+    "defaultBrowserSuccess": "{{productName}} has been set as your default browser!"
   },
   "whatsNew": {
-    "title": "Welcome to Floorp {{version}}!",
-    "subtitle": "Check out what's new in Floorp!",
+    "title": "Welcome to {{productName}} {{version}}!",
+    "subtitle": "Check out what's new in {{productName}}!",
     "tags": {
       "settings": "Settings",
       "productivity": "Productivity",
@@ -340,8 +341,8 @@
       "follow": "Follow",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
-      "about": "About Floorp",
-      "copyright": "© {{year}} Floorp Projects. All rights reserved."
+      "about": "About {{productName}}",
+      "copyright": "© {{year}} {{productName}} Projects. All rights reserved."
     }
   },
   "ui": {
@@ -481,12 +482,30 @@
     "descriptions": [
       "Check your preferred display language.",
       "Choose a theme and search engine.",
-      "Review your choices and start using Floorp."
+      "Review your choices and start using Trome."
     ],
     "replay": "Watch again"
   },
   "demoPlayback": {
     "pause": "Pause",
     "play": "Play / resume"
+  },
+  "privacyStep": {
+    "title": "Privacy level",
+    "levels": {
+      "standard": {
+        "label": "Standard",
+        "description": "Blocks social media trackers, cross-site cookies, cryptominers and known fingerprinters. Tracking content is blocked in private windows. Works with every site."
+      },
+      "strict": {
+        "label": "Strict",
+        "description": "Also blocks tracking content in every window and asks sites not to sell or share your data (Global Privacy Control). A few sites may not work correctly."
+      },
+      "custom": {
+        "label": "Custom"
+      }
+    },
+    "custom": "You currently use custom tracking-protection settings. Choosing a level above replaces them.",
+    "note": "Ad blockers such as uBlock Origin work alongside either level."
   }
 }
