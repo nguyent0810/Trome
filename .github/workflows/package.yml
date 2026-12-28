@@ -561,7 +561,7 @@ jobs:
                 }
               }
 
-              const runtimeRepository = `${floorpRepository}-runtime`;
+              const runtimeRepository = "Floorp-Projects/Floorp-Runtime";
               let runtimeRef = "";
               const legacyRunId = process.env.LEGACY_RUNTIME_RUN_ID;
               // The default PR checkout would silently build the synthetic merge.
@@ -815,7 +815,7 @@ jobs:
             core.setOutput("runtime_artifact_digest", targetDigest);
             core.setOutput("expected_build_id", expectedBuildId);
 
-      - name: Checkout ${{ github.repository }}-runtime
+      - name: Checkout Floorp-Projects/Floorp-Runtime
         uses: actions/checkout@v4
         with:
           repository: ${{ steps.provenance.outputs.runtime_repository }}
@@ -1421,7 +1421,7 @@ jobs:
           name: ${{ env.ARTIFACT_NAME }}
           run-id: ${{ env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID }}
           github-token: ${{ github.token }}
-          repository: ${{ github.repository }}-runtime
+          repository: Floorp-Projects/Floorp-Runtime
           path: ~/downloads
 
       - name: Download Mozilla Artifact from GitHub Releases
@@ -1450,11 +1450,11 @@ jobs:
           fi
           case "$CANON_PLATFORM" in
             "macOS-x86_64")
-              curl -L "https://github.com/${{ github.repository }}-runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
-              curl -L "https://github.com/${{ github.repository }}-runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}"
+              curl -L "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
+              curl -L "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}"
               ;;
             *)
-              curl -L "https://github.com/${{ github.repository }}-runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
+              curl -L "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
               ;;
           esac
 
@@ -2365,7 +2365,7 @@ jobs:
           pattern: "*dist-host"
           run-id: ${{ env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID }}
           github-token: ${{ github.token }}
-          repository: ${{ github.repository }}-runtime
+          repository: Floorp-Projects/Floorp-Runtime
           path: obj-artifact-build-output/dist/host
           merge-multiple: true
 
@@ -2389,7 +2389,7 @@ jobs:
           success=0
           for file in "${files[@]}"; do
             DOWNLOAD_PATH="$HOME/downloads/$file"
-            if curl -fL "https://github.com/${{ github.repository }}-runtime/releases/latest/download/${file}" -o "$DOWNLOAD_PATH"; then
+            if curl -fL "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${file}" -o "$DOWNLOAD_PATH"; then
               unzip "$DOWNLOAD_PATH" -d ./obj-artifact-build-output/dist/host
               success=1
               break
@@ -2407,7 +2407,7 @@ jobs:
           pattern: "*application-ini"
           run-id: ${{ env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID }}
           github-token: ${{ github.token }}
-          repository: ${{ github.repository }}-runtime
+          repository: Floorp-Projects/Floorp-Runtime
           path: ~/noraneko-dev
           merge-multiple: true
 
@@ -2431,7 +2431,7 @@ jobs:
           success=0
           for file in "${files[@]}"; do
             DOWNLOAD_PATH="$HOME/downloads/$file"
-            if curl -fL "https://github.com/${{ github.repository }}-runtime/releases/latest/download/${file}" -o "$DOWNLOAD_PATH"; then
+            if curl -fL "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${file}" -o "$DOWNLOAD_PATH"; then
               unzip "$DOWNLOAD_PATH" -d ~/noraneko-dev
               success=1
               break
