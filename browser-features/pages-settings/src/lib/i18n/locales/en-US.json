@@ -917,7 +917,17 @@
         "shortcut": "Shortcut",
         "actions": "Actions",
         "actionLabels": {
-            "floorp-edit-tab-url": "Edit Tab URL"
+            "floorp-edit-tab-url": "Edit Tab URL",
+            "floorp-open-web-panel-1": "Open or close sidebar app 1",
+            "floorp-open-web-panel-2": "Open or close sidebar app 2",
+            "floorp-open-web-panel-3": "Open or close sidebar app 3",
+            "floorp-open-web-panel-4": "Open or close sidebar app 4",
+            "floorp-open-web-panel-5": "Open or close sidebar app 5",
+            "floorp-open-web-panel-6": "Open or close sidebar app 6",
+            "floorp-open-web-panel-7": "Open or close sidebar app 7",
+            "floorp-open-web-panel-8": "Open or close sidebar app 8",
+            "floorp-open-web-panel-9": "Open or close sidebar app 9",
+            "floorp-toggle-focus-mode": "Toggle focus mode (sidebar apps)"
         },
         "notSet": "Not set",
         "add": "Add",

@@ -17,6 +17,7 @@ import {
   zKeyboardShortcutConfig,
 } from "./type.ts";
 import {
+  addMissingWebPanelShortcuts,
   clearLegacyConfig,
   migrateConfigToV2,
   migrateLegacyConfig,
@@ -29,12 +30,17 @@ export {
   createDefaultConfig,
   createDefaultShortcuts,
   createZenModeShortcut,
+  FOCUS_MODE_ACTION,
   KEYBOARD_SHORTCUT_SCHEMA_VERSION,
+  webPanelActionId,
   ZEN_MODE_ACTION,
 } from "./defaults.ts";
 
 export const KEYBOARD_SHORTCUT_ENABLED_PREF = "floorp.keyboardshortcut.enabled";
 export const KEYBOARD_SHORTCUT_CONFIG_PREF = "floorp.keyboardshortcut.config";
+/** Set once the sidebar-app shortcuts were offered to this profile. */
+export const KEYBOARD_SHORTCUT_WEB_PANEL_DEFAULTS_PREF =
+  "floorp.keyboardshortcut.webPanelDefaultsAdded";
 export const KEYBOARD_SHORTCUT_SAFE_ERROR_HANDLING_PREF =
   "floorp.keyboardshortcut.safeErrorHandling";
 
@@ -114,13 +120,26 @@ function createConfig(): [
     );
   }
 
-  const [config, setConfig] = createSignal<KeyboardShortcutConfig>(
-    parseConfig(
-      Services.prefs.getStringPref(
-        KEYBOARD_SHORTCUT_CONFIG_PREF,
-        strDefaultConfig,
-      ),
+  let initialConfig = parseConfig(
+    Services.prefs.getStringPref(
+      KEYBOARD_SHORTCUT_CONFIG_PREF,
+      strDefaultConfig,
     ),
+  );
+  // Profiles made before the sidebar-app shortcuts existed get them once;
+  // the effect below saves the result.
+  if (
+    !Services.prefs.getBoolPref(
+      KEYBOARD_SHORTCUT_WEB_PANEL_DEFAULTS_PREF,
+      false,
+    )
+  ) {
+    initialConfig = addMissingWebPanelShortcuts(initialConfig, defaultConfig);
+    Services.prefs.setBoolPref(KEYBOARD_SHORTCUT_WEB_PANEL_DEFAULTS_PREF, true);
+  }
+
+  const [config, setConfig] = createSignal<KeyboardShortcutConfig>(
+    initialConfig,
   );
 
   createEffect(() => {

@@ -15,9 +15,11 @@ import {
 } from "../../../../chrome/test/utils/test_harness.ts";
 import {
   createDefaultKeyboardShortcutConfig,
+  FOCUS_MODE_ACTION_ID,
   getKeyboardShortcutActionOptions,
   INLINE_TAB_URL_ACTION_ID,
   KEYBOARD_ONLY_ACTION_DEFINITIONS,
+  WEB_PANEL_ACTION_IDS,
 } from "../../../src/app/keyboard-shortcut/actionCatalog.ts";
 
 function testKeyboardCatalogPreservesExistingOrderAndAddsInlineAction(): void {
@@ -38,6 +40,8 @@ function testKeyboardCatalogPreservesExistingOrderAndAddsInlineAction(): void {
     JSON.stringify([
       ...existingOptions,
       { id: INLINE_TAB_URL_ACTION_ID, name: "localized inline action" },
+      ...WEB_PANEL_ACTION_IDS.map((id) => ({ id, name: id })),
+      { id: FOCUS_MODE_ACTION_ID, name: FOCUS_MODE_ACTION_ID },
     ]),
     "existing actions should keep their order before keyboard-only actions",
   );
@@ -57,9 +61,15 @@ function testKeyboardCatalogDeduplicatesExistingAction(): void {
     existingOptions,
   );
   assertEquals(
-    JSON.stringify(actions),
-    JSON.stringify(existingOptions),
+    actions.filter((action) => action.id === INLINE_TAB_URL_ACTION_ID)
+      .length,
+    1,
     "an existing action should not be appended a second time",
+  );
+  assertEquals(
+    actions[1].name,
+    "existing inline action",
+    "the existing entry keeps its place and label",
   );
 }
 

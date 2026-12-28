@@ -26,6 +26,8 @@ import {
 } from "./utils/panel-live-state.ts";
 import { STARTUP_PRELOAD_DELAY_MS } from "./utils/panel-lifecycle.ts";
 import { installPanelRailApi } from "./utils/panel-rail-api.ts";
+import { watchFocusModeAudio } from "./utils/focus-mode-audio.ts";
+import { renderServiceCatalog } from "./components/service-catalog.tsx";
 
 //TODO: refactor needed
 
@@ -42,6 +44,7 @@ export default class PanelSidebar extends NoraComponentBase {
     ensureSocialPresetContainers();
     watchAccountContainers();
     watchPanelLiveStates();
+    watchFocusModeAudio();
     // Opening or unloading a panel shows at once, not on the next sample.
     createEffect(() => {
       selectedPanelId();
@@ -61,7 +64,11 @@ export default class PanelSidebar extends NoraComponentBase {
     PanelSidebarAddModal.getInstance();
     PanelSidebarFloating.getInstance();
     new PanelSidebarHover(ctx);
-    installPanelRailApi((panelId) => ctx.openPanel(panelId));
+    renderServiceCatalog(ctx);
+    installPanelRailApi(
+      (panelId) => ctx.openPanel(panelId),
+      (panelId) => ctx.changePanel(panelId),
+    );
 
     // Kept chat panels load in one ordinary window per session: more windows
     // would double memory use and notifications.

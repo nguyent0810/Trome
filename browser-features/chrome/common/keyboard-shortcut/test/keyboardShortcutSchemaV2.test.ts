@@ -9,6 +9,7 @@ import {
 } from "../../../test/utils/test_harness.ts";
 import {
   createDefaultConfig,
+  createWebPanelShortcuts,
   createZenModeShortcut,
   KEYBOARD_SHORTCUT_SCHEMA_VERSION,
   ZEN_MODE_ACTION,
@@ -38,8 +39,8 @@ function testFreshDefaultsAreV2(): void {
   );
   assertEquals(
     Object.keys(defaults.shortcuts).length,
-    2,
-    "fresh defaults include F2 and Zen",
+    2 + Object.keys(createWebPanelShortcuts("win")).length,
+    "fresh defaults include F2, Zen and the sidebar-app shortcuts",
   );
   assert(
     Object.hasOwn(defaults.shortcuts, ZEN_MODE_ACTION),

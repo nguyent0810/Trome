@@ -12,6 +12,38 @@ const { AppConstants } = ChromeUtils.importESModule(
 export const KEYBOARD_SHORTCUT_SCHEMA_VERSION = 2 as const;
 export const COMMAND_PALETTE_ACTION = "floorp-toggle-command-palette";
 export const ZEN_MODE_ACTION = "floorp-toggle-zen-mode";
+/** Opens or closes the n-th web panel of the sidebar rail (n = 1...9). */
+export const WEB_PANEL_ACTION_PREFIX = "floorp-open-web-panel-";
+export const WEB_PANEL_SHORTCUT_COUNT = 9;
+export const FOCUS_MODE_ACTION = "floorp-toggle-focus-mode";
+
+export function webPanelActionId(n: number): string {
+  return `${WEB_PANEL_ACTION_PREFIX}${n}`;
+}
+
+/**
+ * Alt+1...9 on Windows (Ctrl+1...8 already select tabs), Ctrl+1...9 on macOS
+ * (Option+digit types characters, Cmd+digit selects tabs). None on Linux,
+ * where Firefox selects tabs with Alt+digit.
+ */
+export function createWebPanelShortcuts(
+  platform: string,
+): Record<string, ShortcutConfig> {
+  if (platform === "linux") {
+    return {};
+  }
+  const isMac = platform === "macosx";
+  const shortcuts: Record<string, ShortcutConfig> = {};
+  for (let n = 1; n <= WEB_PANEL_SHORTCUT_COUNT; n++) {
+    const action = webPanelActionId(n);
+    shortcuts[action] = {
+      key: `Digit${n}`,
+      modifiers: { alt: !isMac, ctrl: isMac, meta: false, shift: false },
+      action,
+    };
+  }
+  return shortcuts;
+}
 
 export function createZenModeShortcut(platform: string): ShortcutConfig {
   const isMac = platform === "macosx";
@@ -38,6 +70,7 @@ export function createDefaultShortcuts(
       action: COMMAND_PALETTE_ACTION,
     },
     [ZEN_MODE_ACTION]: createZenModeShortcut(platform),
+    ...createWebPanelShortcuts(platform),
   };
 }
 

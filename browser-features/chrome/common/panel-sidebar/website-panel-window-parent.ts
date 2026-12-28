@@ -10,6 +10,7 @@ import {
   getWebPanelContentBrowser,
   loadUriInWebPanelBrowser,
   saveZoomLevel,
+  setWebPanelMuted,
   type WebPanelBrowserElement,
 } from "./utils/web-panel-browser.ts";
 
@@ -34,7 +35,7 @@ export class WebsitePanel {
   public toggleMutePanel(webpanelId: string) {
     try {
       const browser = this.getContentBrowser(webpanelId, window);
-      browser.audioMuted = !browser.audioMuted;
+      setWebPanelMuted(browser, !browser.audioMuted);
     } catch (e) {
       console.error("Failed to toggle mute for webpanel", e);
     }

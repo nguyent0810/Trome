@@ -909,7 +909,17 @@
         "shortcut": "Shortcut",
         "actions": "Actions",
         "actionLabels": {
-            "floorp-edit-tab-url": "Edit Tab URL"
+            "floorp-edit-tab-url": "Edit Tab URL",
+            "floorp-open-web-panel-1": "Mở/đóng ứng dụng thứ 1 trên thanh bên",
+            "floorp-open-web-panel-2": "Mở/đóng ứng dụng thứ 2 trên thanh bên",
+            "floorp-open-web-panel-3": "Mở/đóng ứng dụng thứ 3 trên thanh bên",
+            "floorp-open-web-panel-4": "Mở/đóng ứng dụng thứ 4 trên thanh bên",
+            "floorp-open-web-panel-5": "Mở/đóng ứng dụng thứ 5 trên thanh bên",
+            "floorp-open-web-panel-6": "Mở/đóng ứng dụng thứ 6 trên thanh bên",
+            "floorp-open-web-panel-7": "Mở/đóng ứng dụng thứ 7 trên thanh bên",
+            "floorp-open-web-panel-8": "Mở/đóng ứng dụng thứ 8 trên thanh bên",
+            "floorp-open-web-panel-9": "Mở/đóng ứng dụng thứ 9 trên thanh bên",
+            "floorp-toggle-focus-mode": "Bật/tắt chế độ Tập trung (ứng dụng thanh bên)"
         },
         "notSet": "Not set",
         "add": "Add",

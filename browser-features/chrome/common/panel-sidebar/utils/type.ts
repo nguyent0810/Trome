@@ -136,3 +136,37 @@ export type PanelRailEntry = {
   unreadCount: number;
   unreadDot: boolean;
 };
+
+/** Weekly hours during which focus mode turns on by itself. */
+export type FocusSchedule = {
+  enabled: boolean;
+  /** 0 = Sunday ... 6 = Saturday, the day a range starts on. */
+  days: number[];
+  /** Minutes after midnight; `end < start` runs overnight. */
+  start: number;
+  end: number;
+};
+
+/** The user's toggle: wins over the schedule until `until` (epoch ms). */
+export type FocusOverride = {
+  active: boolean;
+  /** null lasts until the user toggles again. */
+  until: number | null;
+};
+
+/** A popular web app the "Add panel" catalog adds in one click. */
+export type CatalogService = {
+  key: string;
+  name: string;
+  url: string;
+  /** Container group: services sharing a login share one container. */
+  group: SocialContainerGroup;
+  /** Hosts that mean "this service is already on the rail". */
+  hosts: string[];
+  /** Brand colour of the tile's monogram. */
+  color: string;
+  mobileUserAgent: boolean;
+  /** Panel width in px, or 0 for the sidebar's global width. */
+  width: number;
+  keepAlive: boolean;
+};

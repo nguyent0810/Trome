@@ -12,7 +12,11 @@ const PANEL_SIDEBAR_DATA_PREF_NAME =
   PanelSidebarStaticNames.panelSidebarDataPrefName;
 
 export type WebPanelBrowserElement = XULBrowserElement & {
-  audioMuted?: boolean;
+  /** Read-only on current Gecko; change it with setWebPanelMuted(). */
+  readonly audioMuted?: boolean;
+  browsingContext?: {
+    mediaController?: { mute(): void; unmute(): void } | null;
+  } | null;
   fullZoom?: number;
   reload?: () => void;
   goBack?: () => void;
@@ -78,6 +82,25 @@ export function getWebPanelContentBrowser(
         WEB_PANEL_CONTENT_BROWSER_ID,
       ) as WebPanelBrowserElement | null)
   );
+}
+
+/**
+ * Mute or unmute a panel's page. `audioMuted` has no setter on current
+ * Gecko; tabs go through the media controller as well.
+ */
+export function setWebPanelMuted(
+  browser: WebPanelBrowserElement,
+  muted: boolean,
+): void {
+  const controller = browser.browsingContext?.mediaController;
+  if (!controller) {
+    throw new Error("Web panel has no media controller");
+  }
+  if (muted) {
+    controller.mute();
+  } else {
+    controller.unmute();
+  }
 }
 
 export function loadUriInWebPanelBrowser(

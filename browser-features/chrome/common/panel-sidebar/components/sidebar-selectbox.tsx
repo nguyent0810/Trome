@@ -6,7 +6,8 @@
 import { For } from "solid-js";
 import { panelSidebarData } from "../data/data";
 import { PanelSidebarButton } from "./sidebar-panel-button";
-import { showPanelSidebarAddModal } from "./panel-sidebar-modal";
+import { showServiceCatalog } from "./service-catalog.tsx";
+import { FocusModeButton } from "./focus-mode-button.tsx";
 import type { CPanelSidebar } from "./panel-sidebar";
 import { WorkspacesPanels } from "../../workspaces/toolbar/workspaces-panels.tsx";
 
@@ -23,12 +24,16 @@ export function SidebarSelectbox(props: { ctx: CPanelSidebar }) {
       <xul:toolbarbutton
         id="panel-sidebar-add"
         class="panel-sidebar-panel"
-        onCommand={() => {
-          showPanelSidebarAddModal();
+        onCommand={(event?: Event) => {
+          showServiceCatalog(
+            (event?.currentTarget as Element | null) ??
+              document?.getElementById("panel-sidebar-add") ?? null,
+          );
         }}
       />
       <xul:spacer flex="1" />
       <xul:vbox id="panel-sidebar-bottomButtonBox">
+        <FocusModeButton />
         <xul:toolbarbutton
           class="panel-sidebar-panel"
           onCommand={() =>
