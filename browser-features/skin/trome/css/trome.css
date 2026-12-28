@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* =========================================================================
- * Trome — browser chrome design.
+ * Trome: browser chrome design.
  *
  * One calm neutral surface for every bar (toolbox, nav-bar, bookmarks,
  * sidebars, rails), with the page floating on it as a rounded card. The
@@ -13,13 +13,19 @@
  * Rules of the road:
  * - Colors come from light-dark() tokens, so the built-in Light / Dark /
  *   System themes and prefers-color-scheme all work without media queries.
- * - The neutral palette applies only without a third-party theme
- *   (:root:not([lwtheme])); a theme keeps its own colors and only gets the
- *   shapes, spacing and accents.
- * - No backdrop-filter, no :has() over the whole tree, transitions are
- *   <= 150ms and switched off for prefers-reduced-motion.
- * - Clutter is hidden with CSS only (never in customize mode), so every
- *   feature stays reachable from menus and can be placed back.
+ *   Firefox does not set [lwtheme] for the default and the built-in
+ *   Light / Dark themes (they are "in-app" themes), so the palette covers
+ *   them; a third-party theme ([lwtheme]) keeps its own colors and only gets
+ *   the shapes, spacing and accents.
+ * - Colors stay out of forced-colors mode; prefers-contrast gets solid
+ *   borders and full-strength text.
+ * - No backdrop-filter, no :has(), transitions are <= 150ms and switched off
+ *   for prefers-reduced-motion.
+ * - !important only where Firefox's own rule is more specific and cannot be
+ *   reached through a token.
+ * - The rarely used toolbar buttons are removed once by
+ *   designs/utils/trome-toolbar-cleanup.ts, not hidden here, so customize
+ *   mode can always bring them back.
  * ========================================================================= */
 
 /* ---------------------------------------------------------------------------
@@ -29,7 +35,6 @@
   --trome-accent-start: light-dark(#0ea5a4, #2dd4bf);
   --trome-accent-end: light-dark(#4f46e5, #818cf8);
   --trome-accent: light-dark(#4f46e5, #8b8cf8);
-  --trome-accent-text: #ffffff;
   --trome-gradient: linear-gradient(
     135deg,
     var(--trome-accent-start),
@@ -40,6 +45,10 @@
     var(--trome-accent-start),
     var(--trome-accent-end)
   );
+  /* For surfaces with white text: both ends keep >= 4.5:1 against #fff
+   * (#0f766e 5.5:1, #4338ca 7.9:1) in light and dark. */
+  --trome-button-gradient: linear-gradient(135deg, #0f766e, #4338ca);
+  --trome-button-text: #ffffff;
   --trome-accent-ring: color-mix(in srgb, var(--trome-accent) 28%, transparent);
   --trome-accent-soft: color-mix(in srgb, var(--trome-accent) 14%, transparent);
 
@@ -61,99 +70,91 @@
   --trome-duration: 120ms;
   --trome-ease: cubic-bezier(0.2, 0, 0, 1);
 
-  /* Shapes and accents for every theme. */
+  /* Shapes for every theme. */
   --toolbarbutton-border-radius: var(--trome-radius-small);
   --tab-border-radius: var(--trome-radius);
   --tab-min-height: 34px;
-  --focus-outline-color: var(--trome-accent);
-  --color-accent-primary: var(--trome-accent);
-  --color-accent-primary-hover: color-mix(
-    in srgb,
-    var(--trome-accent) 86%,
-    black
-  );
-  --color-accent-primary-active: color-mix(
-    in srgb,
-    var(--trome-accent) 74%,
-    black
-  );
-  --toolbar-field-border-color-focus: var(--trome-accent);
-  --tab-icon-fill-loading: var(--trome-accent-start);
   --button-border-radius: var(--trome-radius-small);
+
+  @media (prefers-contrast: more) {
+    --trome-border: light-dark(#0f172a, #e7eaf0);
+    --trome-text-muted: var(--trome-text);
+    --trome-accent-soft: transparent;
+    --trome-shadow-sm: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    --trome-duration: 0ms;
+  }
 }
 
-/* Neutral Trome palette, only when no third-party theme is installed. */
-:root:not([lwtheme]) {
-  --toolbox-background-color: var(--trome-surface);
-  --toolbox-background-color-inactive: var(--trome-surface);
-  --toolbox-text-color: var(--trome-text);
-  --toolbox-text-color-inactive: var(--trome-text-muted);
-  --toolbar-background-color: var(--trome-surface);
-  --toolbar-text-color: var(--trome-text);
-  --toolbar-field-background-color: var(--trome-raised);
-  --toolbar-field-background-color-focus: var(--trome-raised);
-  --toolbar-field-text-color: var(--trome-text);
-  --toolbar-field-text-color-focus: var(--trome-text);
-  --toolbar-field-border-color: var(--trome-border);
-  --toolbarbutton-background-color-hover: var(--trome-hover);
-  --toolbarbutton-background-color-active: var(--trome-active);
-  --tab-background-color-hover: var(--trome-hover);
-  --tab-background-color-selected: var(--trome-raised);
-  --tab-text-color-selected: var(--trome-text);
-  --sidebar-background-color: var(--trome-surface);
-  --sidebar-text-color: var(--trome-text);
-  --chrome-content-separator-color: var(--trome-border);
-  --panel-background-color: var(--trome-raised);
-  --panel-text-color: var(--trome-text);
-  --panel-border-color: var(--trome-border);
+/* Accents and the neutral palette. Forced colors keep the system colors. */
+@media not (forced-colors: active) {
+  :root {
+    --focus-outline-color: var(--trome-accent);
+    --color-accent-primary: var(--trome-accent);
+    --color-accent-primary-hover: color-mix(
+      in srgb,
+      var(--trome-accent) 86%,
+      black
+    );
+    --color-accent-primary-active: color-mix(
+      in srgb,
+      var(--trome-accent) 74%,
+      black
+    );
+    --toolbar-field-border-color-focus: var(--trome-accent);
+    --tab-icon-fill-loading: var(--trome-accent-start);
+    --tab-box-shadow-selected: var(--trome-shadow-sm), 0 0 0 1px
+      var(--trome-border);
+  }
+
+  :root:not([lwtheme]) {
+    --toolbox-background-color: var(--trome-surface);
+    --toolbox-background-color-inactive: var(--trome-surface);
+    --toolbox-text-color: var(--trome-text);
+    --toolbox-text-color-inactive: var(--trome-text-muted);
+    --toolbar-background-color: var(--trome-surface);
+    --toolbar-text-color: var(--trome-text);
+    --toolbar-field-background-color: var(--trome-raised);
+    --toolbar-field-background-color-focus: var(--trome-raised);
+    --toolbar-field-text-color: var(--trome-text);
+    --toolbar-field-text-color-focus: var(--trome-text);
+    --toolbar-field-border-color: var(--trome-border);
+    --toolbarbutton-background-color-hover: var(--trome-hover);
+    --toolbarbutton-background-color-active: var(--trome-active);
+    --tab-background-color-hover: var(--trome-hover);
+    --tab-background-color-selected: var(--trome-raised);
+    --tab-text-color-selected: var(--trome-text);
+    --sidebar-background-color: var(--trome-surface);
+    --sidebar-text-color: var(--trome-text);
+    --chrome-content-separator-color: var(--trome-border);
+    --panel-background-color: var(--trome-raised);
+    --panel-text-color: var(--trome-text);
+    --panel-border-color: var(--trome-border);
+  }
 }
 
 /* ---------------------------------------------------------------------------
  * Window frame and toolbars
  * ------------------------------------------------------------------------- */
 #navigator-toolbox {
-  border-bottom: none !important;
-  --tabs-navbar-separator-style: none;
+  border-bottom: none;
 }
 
 #nav-bar {
-  padding-block: 4px !important;
-  box-shadow: none !important;
-  border-top: none !important;
+  padding-block: 4px;
+  box-shadow: none;
+  border-top: none;
 }
 
-:root:not([lwtheme]) :is(#TabsToolbar, #nav-bar, #PersonalToolbar) {
-  background-image: none !important;
-}
-
-.toolbarbutton-1 {
-  > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack, .toolbarbutton-text) {
-    border-radius: var(--trome-radius-small) !important;
-  }
-}
-
-/* Separator between the toolbar buttons and the page actions etc. */
-#nav-bar toolbarseparator {
-  opacity: 0.5;
-}
-
-/* Bookmarks toolbar: compact chips. */
+/* Bookmarks toolbar: compact chips (hover colors come from the tokens). */
 #PersonalToolbar {
-  padding-block: 0 4px !important;
-  min-height: 30px;
+  padding-block: 0 4px;
 
   .bookmark-item:is(toolbarbutton) {
-    border-radius: var(--trome-radius-small) !important;
-    padding: 4px 8px !important;
-    margin-inline: 1px !important;
-
-    &:hover:not([disabled]) {
-      background-color: var(--trome-hover) !important;
-    }
-
-    &:is([open], :hover:active) {
-      background-color: var(--trome-active) !important;
-    }
+    padding: 4px 8px;
+    margin-inline: 1px;
   }
 }
 
@@ -166,16 +167,18 @@
   }
 
   #tabbrowser-tabpanels {
-    background-color: transparent !important;
+    background-color: transparent;
   }
 
   #tabbrowser-tabpanels .browserContainer {
     --content-area-start-radius: var(--trome-radius);
+    /* Firefox rounds and borders single corners with far more specific
+     * selectors (sidebar shown, AI window, ...); the card needs all four. */
     border: none !important;
     border-radius: var(--trome-radius) !important;
-    outline: 1px solid var(--trome-border) !important;
+    outline: 1px solid var(--trome-border);
     outline-offset: -1px;
-    box-shadow: var(--trome-shadow-sm) !important;
+    box-shadow: var(--trome-shadow-sm);
     overflow: clip;
   }
 }
@@ -186,50 +189,58 @@
 :root .urlbar {
   --urlbarview-border-radius: var(--trome-radius);
   --urlbar-background-border-radius: var(--trome-radius);
-  --urlbar-background-border: 1px solid var(--toolbar-field-border-color);
-  --urlbar-background-border-focused: 1px solid transparent;
-  --urlbar-background-outline-focused: 3px solid var(--trome-accent-ring);
-  --urlbar-background-border-open: 1px solid var(--trome-border);
   --urlbar-background-box-shadow-open: var(--trome-shadow-lg);
-  --urlbarview-background-color-hover: var(--trome-hover);
-  --urlbarview-background-color-selected: var(--trome-accent-soft);
-  --urlbarview-text-color-selected: inherit;
 }
 
-:root:not([lwtheme]) .urlbar {
-  --urlbar-background-color: var(--trome-raised-2);
+@media not (forced-colors: active) {
+  :root .urlbar {
+    --urlbar-background-border: 1px solid var(--toolbar-field-border-color);
+    --urlbar-background-border-focused: 1px solid transparent;
+    --urlbar-background-outline-focused: 3px solid var(--trome-accent-ring);
+    --urlbar-background-border-open: 1px solid var(--trome-border);
+    --urlbarview-background-color-hover: var(--trome-hover);
+    --urlbarview-background-color-selected: var(--trome-accent-soft);
+    --urlbarview-text-color-selected: inherit;
+  }
+
+  :root:not([lwtheme]) .urlbar {
+    --urlbar-background-color: var(--trome-raised-2);
+  }
+
+  /* Focused, closed: gradient border plus a soft ring. */
+  :root .urlbar[focused]:not([suppress-focus-border], [popover-open]) > .urlbar-background {
+    background:
+      linear-gradient(
+      var(--toolbar-field-background-color-focus),
+      var(--toolbar-field-background-color-focus)
+    )
+      padding-box,
+      var(--trome-gradient) border-box;
+    outline-offset: 0;
+  }
+
+  .urlbarView-row[selected] {
+    box-shadow: inset 3px 0 0 var(--trome-accent);
+  }
+
+  @media (prefers-contrast: more) {
+    :root .urlbar {
+      --urlbar-background-border-focused: 2px solid var(--trome-accent);
+      --urlbar-background-outline-focused: none;
+    }
+
+    :root .urlbar[focused]:not([suppress-focus-border], [popover-open]) > .urlbar-background {
+      background: var(--toolbar-field-background-color-focus);
+    }
+  }
 }
 
 :root .urlbar > .urlbar-background {
   transition: box-shadow var(--trome-duration) var(--trome-ease);
 }
 
-/* Focused, closed: gradient border plus a soft ring. */
-:root .urlbar[focused]:not([suppress-focus-border], [popover-open]) > .urlbar-background {
-  background:
-    linear-gradient(
-    var(--toolbar-field-background-color-focus),
-    var(--toolbar-field-background-color-focus)
-  )
-    padding-box,
-    var(--trome-gradient) border-box !important;
-  outline-offset: 0;
-}
-
-:root .urlbar[popover-open] > .urlbar-background {
-  background-color: var(--panel-background-color, var(--trome-raised));
-}
-
 .urlbarView-row {
-  border-radius: var(--trome-radius-small) !important;
-
-  &[selected] {
-    box-shadow: inset 3px 0 0 var(--trome-accent);
-  }
-}
-
-#urlbar-container {
-  padding-inline: 4px !important;
+  border-radius: var(--trome-radius-small);
 }
 
 /* ---------------------------------------------------------------------------
@@ -239,44 +250,23 @@
   transition:
     background-color var(--trome-duration) var(--trome-ease),
     box-shadow var(--trome-duration) var(--trome-ease);
-
-  &:is([selected], [multiselected]) {
-    box-shadow: var(--trome-shadow-sm), 0 0 0 1px var(--trome-border)
-      !important;
-  }
 }
 
-.tabbrowser-tab {
-  &[selected] .tab-label {
-    font-weight: 600;
-  }
+.tabbrowser-tab[selected] .tab-label {
+  font-weight: 600;
+}
 
-  &:not([selected]) .tab-label {
+.tab-close-button {
+  border-radius: 6px;
+}
+
+@media not (forced-colors: active) {
+  :root:not([lwtheme]) .tabbrowser-tab:not([selected], :hover) .tab-label {
     color: var(--trome-text-muted);
   }
 
-  &:hover:not([selected]) .tab-label {
-    color: inherit;
-  }
-
-  .tab-close-button {
-    border-radius: 6px !important;
-  }
-}
-
-:root:not([lwtheme]) .tabbrowser-tab:not([selected]) .tab-label {
-  color: var(--trome-text-muted);
-}
-
-/* Horizontal tabs: indicator under the selected tab. */
-#tabbrowser-tabs[orient="horizontal"] {
-  --tab-min-width: 96px;
-
-  .tab-background {
-    position: relative;
-  }
-
-  .tab-background[selected]::after {
+  /* Horizontal tabs: indicator under the selected tab. */
+  #tabbrowser-tabs[orient="horizontal"] .tab-background[selected]::after {
     content: "";
     position: absolute;
     inset-inline: 30%;
@@ -285,17 +275,10 @@
     border-radius: 3px;
     background-image: var(--trome-gradient);
   }
-}
 
-/* Vertical tabs: indicator on the inline-start edge of the selected tab. */
-#tabbrowser-tabs[orient="vertical"] {
-  --tab-min-height: 36px;
-
-  .tab-background {
-    position: relative;
-  }
-
-  .tab-background[selected]::before {
+  /* Expanded vertical tabs: indicator on the inline-start edge. Collapsed and
+   * pinned tabs are icon-only, so they keep Firefox's own geometry. */
+  #tabbrowser-tabs[orient="vertical"][expanded] .tabbrowser-tab:not([pinned]) .tab-background[selected]::before {
     content: "";
     position: absolute;
     inset-block: 9px;
@@ -304,81 +287,99 @@
     border-radius: 3px;
     background-image: var(--trome-gradient-vertical);
   }
+}
 
-  .tabbrowser-tab .tab-content {
-    padding-inline-start: 14px;
-  }
+#tabbrowser-tabs[orient="horizontal"] {
+  --tab-min-width: 96px;
+}
 
-  #tabs-newtab-button {
-    color: var(--trome-text-muted);
-    border-radius: var(--trome-radius);
-  }
+#tabbrowser-tabs[orient="vertical"] {
+  --tab-min-height: 36px;
+}
+
+#tabbrowser-tabs .tab-background {
+  position: relative;
+}
+
+#tabbrowser-tabs[orient="vertical"][expanded] .tabbrowser-tab:not([pinned]) .tab-content {
+  padding-inline-start: 14px;
+}
+
+#tabbrowser-tabs[orient="vertical"] #tabs-newtab-button {
+  color: var(--trome-text-muted);
 }
 
 /* The drag-to-pin promo card is a one-time hint that takes a lot of room. */
 #drag-to-pin-promo-card {
-  display: none !important;
+  display: none;
 }
 
 /* ---------------------------------------------------------------------------
  * Sidebar (Firefox sidebar-main and the sidebar box)
  * ------------------------------------------------------------------------- */
-:root:not([lwtheme]) :is(#sidebar-main, #sidebar-box, #sidebar-container) {
-  background-color: var(--trome-surface) !important;
+@media not (forced-colors: active) {
+  :root:not([lwtheme]) :is(#sidebar-main, #sidebar-box, #sidebar-container) {
+    background-color: var(--trome-surface);
+  }
 }
 
 #sidebar-box {
   border-radius: var(--trome-radius);
   overflow: clip;
   margin-block-end: var(--trome-gap);
-  border: 1px solid var(--trome-border) !important;
+  border: 1px solid var(--trome-border);
 }
 
 #sidebar-header {
-  border-bottom: 1px solid var(--trome-border) !important;
+  border-bottom: 1px solid var(--trome-border);
 }
 
 /* ---------------------------------------------------------------------------
- * Floorp panel-sidebar rail (right): app launcher look
+ * Floorp panel-sidebar rail: app launcher look. The rail can sit on either
+ * side (flex order, no attribute), so the active indicator is drawn under
+ * the icon inside the button: right for both sides and never clipped.
  * ------------------------------------------------------------------------- */
-#panel-sidebar-select-box {
-  border-inline: none !important;
+#browser > #panel-sidebar-select-box {
+  border-inline: none;
   padding-block: 4px;
-  align-items: center !important;
+  align-items: center;
 }
 
 #panel-sidebar-select-box .panel-sidebar-panel {
-  border-radius: var(--trome-radius) !important;
-  margin-block-start: 4px !important;
+  border-radius: var(--trome-radius);
+  margin-block-start: 4px;
   transition:
     background-color var(--trome-duration) var(--trome-ease),
     box-shadow var(--trome-duration) var(--trome-ease);
 
-  &:hover {
-    background-color: var(--trome-hover) !important;
-    box-shadow: none !important;
-  }
-
-  &[data-checked="true"] {
-    background-color: var(--trome-raised) !important;
-    box-shadow: var(--trome-shadow-sm), 0 0 0 1px var(--trome-border)
-      !important;
-  }
-
   &:focus-visible {
-    outline: 2px solid var(--trome-accent) !important;
+    outline: 2px solid var(--focus-outline-color);
     outline-offset: 1px;
   }
+}
 
-  /* Active panel indicator: the gradient bar on the rail's inner edge. */
-  &[data-checked="true"]::after {
-    content: "";
-    position: absolute;
-    inset-block: 9px;
-    inset-inline-start: -4px;
-    width: 3px;
-    border-radius: 3px;
-    background-image: var(--trome-gradient-vertical);
+@media not (forced-colors: active) {
+  #panel-sidebar-select-box .panel-sidebar-panel {
+    &:hover {
+      background-color: var(--trome-hover);
+      box-shadow: none;
+    }
+
+    &[data-checked="true"] {
+      background-color: var(--trome-raised);
+      box-shadow: var(--trome-shadow-sm), 0 0 0 1px var(--trome-border);
+    }
+
+    &[data-checked="true"]::after {
+      content: "";
+      position: absolute;
+      inset-inline: 30%;
+      inset-block-end: 2px;
+      height: 3px;
+      border-radius: 3px;
+      background-image: var(--trome-gradient);
+      pointer-events: none;
+    }
   }
 }
 
@@ -396,12 +397,6 @@
 /* ---------------------------------------------------------------------------
  * Menus, context menus and panels
  * ------------------------------------------------------------------------- */
-:root:not([lwtheme]) :is(menupopup, panel) {
-  --panel-background-color: var(--trome-raised);
-  --panel-text-color: var(--trome-text);
-  --panel-border-color: var(--trome-border);
-}
-
 menupopup {
   --panel-border-radius: var(--trome-radius);
   --menuitem-border-radius: 6px;
@@ -415,74 +410,56 @@ panel[type="arrow"] {
   --panel-box-shadow: var(--trome-shadow-lg);
 }
 
-:root:not([lwtheme]) menupopup {
-  appearance: none;
-  --panel-box-shadow: var(--trome-shadow-lg);
-  --panel-box-shadow-margin: 6px;
-
-  > :is(menu, menuitem)[_moz-menuactive]:not([disabled]) {
-    background-color: var(--trome-accent-soft);
-    color: inherit;
+@media not (forced-colors: active) {
+  :root:not([lwtheme]) :is(menupopup, panel) {
+    --panel-background-color: var(--trome-raised);
+    --panel-text-color: var(--trome-text);
+    --panel-border-color: var(--trome-border);
   }
-}
 
-/* Primary buttons in panels and notifications use the gradient. */
-:is(panel, #appMenu-popup) :is(button.primary, .panel-button.primary),
-.popup-notification-primary-button {
-  background-image: var(--trome-gradient) !important;
-  color: var(--trome-accent-text) !important;
-  border: none !important;
+  :root:not([lwtheme]) menupopup {
+    appearance: none;
+    --panel-box-shadow: var(--trome-shadow-lg);
+    --panel-box-shadow-margin: 6px;
 
-  &:hover {
-    filter: brightness(1.06);
-  }
-}
-
-.subviewbutton {
-  border-radius: var(--trome-radius-small) !important;
-}
-
-/* ---------------------------------------------------------------------------
- * Find bar
- * ------------------------------------------------------------------------- */
-findbar {
-  border-top: 1px solid var(--trome-border) !important;
-  padding-block: 4px;
-
-  .findbar-textbox {
-    border-radius: var(--trome-radius-small) !important;
-    border: 1px solid var(--trome-border) !important;
-
-    &:focus {
-      outline: 2px solid var(--trome-accent-ring) !important;
-      border-color: var(--trome-accent) !important;
+    > :is(menu, menuitem)[_moz-menuactive]:not([disabled]) {
+      background-color: var(--trome-accent-soft);
+      color: inherit;
     }
   }
 
-  :is(.findbar-find-previous, .findbar-find-next) {
-    border-radius: var(--trome-radius-small) !important;
+  /* Primary buttons in panels and notifications: the darker button gradient
+   * keeps white text readable. Third-party themes keep their own buttons. */
+  :root:not([lwtheme]) :is(:is(panel, #appMenu-popup) :is(button.primary, .panel-button.primary), .popup-notification-primary-button) {
+    background-image: var(--trome-button-gradient);
+    color: var(--trome-button-text);
+    border-color: transparent;
+
+    &:hover {
+      background-image:
+        linear-gradient(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.12)),
+        var(--trome-button-gradient);
+    }
   }
 }
 
-:root:not([lwtheme]) findbar {
-  background-color: var(--trome-raised) !important;
-  color: var(--trome-text);
+/* ---------------------------------------------------------------------------
+ * Find bar (colors come from the toolbar tokens)
+ * ------------------------------------------------------------------------- */
+findbar {
+  padding-block: 4px;
+
+  .findbar-textbox {
+    border-radius: var(--trome-radius-small);
+  }
+
+  :is(.findbar-find-previous, .findbar-find-next) {
+    border-radius: var(--trome-radius-small);
+  }
 }
 
-/* ---------------------------------------------------------------------------
- * Clutter (Q9): hidden from the default toolbars only. Everything stays in
- * menus (History > Recently closed tabs, Profiles in the app menu, the
- * account in the app menu) and comes back in customize mode.
- * ------------------------------------------------------------------------- */
-:root:not([customizing]) #nav-bar :is(#fxa-toolbar-menu-button, #profile-manager-button, #undo-closed-tab) {
-  display: none !important;
-}
-
-/* ---------------------------------------------------------------------------
- * Motion
- * ------------------------------------------------------------------------- */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --trome-duration: 0ms;
+@media not (forced-colors: active) {
+  :root:not([lwtheme]) findbar {
+    background-color: var(--trome-raised);
   }
 }

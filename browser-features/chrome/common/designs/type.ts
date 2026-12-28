@@ -142,3 +142,15 @@ export const zFloorpDesignConfigs = t.intersection([
 ]);
 
 export type TFloorpDesignConfigs = t.TypeOf<typeof zFloorpDesignConfigs>;
+
+/** The part of CustomizableUI the Trome toolbar tidy-up needs. */
+export interface TromeToolbarPlacements {
+  getPlacementOfWidget(id: string): { area: string } | null;
+  removeWidgetFromArea(id: string): void;
+}
+
+/** Remembers which widgets the Trome tidy-up has already handled. */
+export interface TromeHandledWidgetStore {
+  read(): string[];
+  write(ids: string[]): void;
+}

@@ -41,12 +41,28 @@ function withIntPrefs(prefs: [string, number][], fn: () => void): void {
 // Tests — getOldInterfaceConfig
 // ---------------------------------------------------------------------------
 
-function testInterfaceDefaultTrome(): void {
-  withIntPref("floorp.browser.user.interface", 0, () => {
+function testInterfaceFreshProfileTrome(): void {
+  const pref = "floorp.browser.user.interface";
+  const had = Services.prefs.prefHasUserValue(pref);
+  const previous = Services.prefs.getIntPref(pref, 0);
+  Services.prefs.clearUserPref(pref);
+  try {
     assertEquals(
       getOldInterfaceConfig(),
       "trome",
-      "default (0) should return trome for fresh profiles",
+      "a fresh profile (no saved legacy design) should get trome",
+    );
+  } finally {
+    if (had) Services.prefs.setIntPref(pref, previous);
+  }
+}
+
+function testInterfaceDefaultProton(): void {
+  withIntPref("floorp.browser.user.interface", 0, () => {
+    assertEquals(
+      getOldInterfaceConfig(),
+      "proton",
+      "an existing profile with legacy design 0 keeps proton",
     );
   });
 }
@@ -201,12 +217,12 @@ function testTabbarPositionBottomWindow(): void {
 // Tests — edge cases (invalid / unknown values)
 // ---------------------------------------------------------------------------
 
-function testInterfaceInvalidValueReturnsTrome(): void {
+function testInterfaceInvalidValueReturnsProton(): void {
   withIntPref("floorp.browser.user.interface", 99, () => {
     assertEquals(
       getOldInterfaceConfig(),
-      "trome",
-      "invalid interface value should fall back to the fresh-profile default (trome)",
+      "proton",
+      "an unknown saved legacy value keeps proton (not a fresh profile)",
     );
   });
 }
@@ -253,7 +269,11 @@ function testTabbarPositionInvalidValueReturnsDefault(): void {
 
 export function runAllTests(): void {
   const tests: TestCase[] = [
-    { name: "interface default → trome", fn: testInterfaceDefaultTrome },
+    {
+      name: "interface fresh profile → trome",
+      fn: testInterfaceFreshProfileTrome,
+    },
+    { name: "interface default → proton", fn: testInterfaceDefaultProton },
     {
       name: "interface 3+0 → lepton",
       fn: testInterfaceCase3DefaultLepton,
@@ -277,8 +297,8 @@ export function runAllTests(): void {
     },
     // Edge cases
     {
-      name: "interface invalid → trome",
-      fn: testInterfaceInvalidValueReturnsTrome,
+      name: "interface invalid → proton",
+      fn: testInterfaceInvalidValueReturnsProton,
     },
     {
       name: "interface 3+invalid → lepton",

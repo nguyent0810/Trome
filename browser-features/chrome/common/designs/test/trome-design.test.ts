@@ -13,6 +13,18 @@ import {
   assertEquals,
   runTests,
 } from "../../../test/utils/test_harness.ts";
+import {
+  TROME_CLEANUP_PREF,
+  TROME_CLUTTER_WIDGETS,
+} from "../utils/trome-toolbar-cleanup.ts";
+
+const { AddonManager } = ChromeUtils.importESModule(
+  "resource://gre/modules/AddonManager.sys.mjs",
+) as {
+  AddonManager: {
+    getAddonByID(id: string): Promise<{ enable(): Promise<void> } | null>;
+  };
+};
 
 async function waitFor(check: () => boolean, message: string): Promise<void> {
   const deadline = Date.now() + 10_000;
@@ -104,18 +116,68 @@ async function testUrlbarIsRounded(): Promise<void> {
   });
 }
 
-async function testClutterIsHiddenFromNavBar(): Promise<void> {
+async function testClutterRemovedOnceNotHidden(): Promise<void> {
   await withTrome(() => {
-    for (const id of ["fxa-toolbar-menu-button", "undo-closed-tab"]) {
+    const handled = Services.prefs.getStringPref(TROME_CLEANUP_PREF, "")
+      .split(",");
+    for (const id of TROME_CLUTTER_WIDGETS) {
       const button = document.getElementById(id);
-      if (!button || button.closest("#nav-bar") === null) continue;
-      assertEquals(
-        style(button).display,
-        "none",
-        `${id} is hidden from the default nav-bar`,
-      );
+      if (button) {
+        assert(
+          style(button).display !== "none",
+          `${id} is never hidden by CSS (customize mode can show it)`,
+        );
+      }
+      if (handled.includes(id) && button) {
+        assert(
+          button.closest("#nav-bar") === null,
+          `${id} was taken out of the nav-bar by the one-time tidy-up`,
+        );
+      }
     }
     return Promise.resolve();
+  });
+}
+
+const DEFAULT_THEME = "default-theme@mozilla.org";
+
+/** Enable a built-in theme and wait for the window to switch to it. */
+async function useTheme(id: string): Promise<void> {
+  const addon = await AddonManager.getAddonByID(id);
+  assert(addon, `${id} is installed`);
+  await addon.enable();
+  await waitFor(
+    () => document.documentElement.getAttribute("theme-effective-id") === id,
+    `the window switches to ${id}`,
+  );
+}
+
+/** The built-in Light and Dark themes get the Trome surface. */
+async function testBuiltInThemesUseTromeSurface(): Promise<void> {
+  const cases: [string, string][] = [
+    ["firefox-compact-light@mozilla.org", "rgb(236, 239, 243)"],
+    ["firefox-compact-dark@mozilla.org", "rgb(17, 19, 24)"],
+  ];
+  await withTrome(async () => {
+    try {
+      for (const [id, surface] of cases) {
+        await useTheme(id);
+        assert(
+          !document.documentElement.hasAttribute("lwtheme"),
+          `${id} is an in-app theme, not [lwtheme]`,
+        );
+        const navBar = document.getElementById("nav-bar");
+        assert(navBar, "nav-bar exists");
+        await waitFor(
+          () => style(navBar).backgroundColor === surface,
+          `${id}: nav-bar uses the Trome surface ${surface}, got ${
+            style(navBar).backgroundColor
+          }`,
+        );
+      }
+    } finally {
+      await useTheme(DEFAULT_THEME);
+    }
   });
 }
 
@@ -125,8 +187,12 @@ export async function runAllTests(): Promise<void> {
     { name: "trome chrome shares one surface", fn: testChromeSharesOneSurface },
     { name: "trome urlbar is rounded", fn: testUrlbarIsRounded },
     {
-      name: "trome hides clutter from the nav-bar",
-      fn: testClutterIsHiddenFromNavBar,
+      name: "trome removes clutter once instead of hiding it",
+      fn: testClutterRemovedOnceNotHidden,
+    },
+    {
+      name: "built-in Light/Dark themes use the Trome surface",
+      fn: testBuiltInThemesUseTromeSurface,
     },
   ]);
 }
