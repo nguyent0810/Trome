@@ -96,7 +96,7 @@ export async function runPageTests() {
             "Choices missing",
           );
           await until(
-            () => [...document.images].some((img) => img.naturalWidth > 0),
+            () => document.querySelector("[role=img][aria-label=Trome] svg"),
             "Logo missing",
           );
           assertEquals(
