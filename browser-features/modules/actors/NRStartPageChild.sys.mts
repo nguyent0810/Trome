@@ -4,6 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { launchDevPorts } from "../common/dev-port-offset.ts";
+import { isTrustedStartPage } from "./NRStartPageGate.ts";
 
 /** Launch-local dev port resolver: resolves the
  * table names to the ports this launch actually uses (offset-aware). */
@@ -14,9 +15,17 @@ export class NRStartPageChild extends JSWindowActorChild {
     console.debug("NRStartPageChild created!");
     const window = this.contentWindow;
     if (
-      launchDevPort.isTrustedPort(window?.location.port, ["newtab"]) ||
-      window?.location.href.startsWith("chrome://") ||
-      window?.location.href.startsWith("about:")
+      window &&
+      isTrustedStartPage({
+        url: window.location.href,
+        isSystemPrincipal: this.document?.nodePrincipal?.isSystemPrincipal ===
+          true,
+        devLoaderAllowed: Services.prefs.getBoolPref(
+          "nora.dev.allow_http_loader",
+          false,
+        ),
+        devNewtabPort: launchDevPort.portString("newtab"),
+      })
     ) {
       console.debug(
         `NRStartPage ${launchDevPort.portString("newtab")} ! or Chrome Page!`,
@@ -50,29 +59,43 @@ export class NRStartPageChild extends JSWindowActorChild {
     includeIcons: boolean,
     callback: (data: string) => void = () => {},
   ) {
-    const promise = new Promise<string>((resolve) => {
-      this.resolveGetSocialApps = resolve;
-    });
-    this.sendAsyncMessage("NRStartPage:GetSocialApps", {
+    this.request("NRStartPage:GetSocialApps", {
       includeIcons: includeIcons === true,
-    });
-    promise.then((data) => callback(data));
+    }, callback);
   }
-
-  resolveGetSocialApps: ((data: string) => void) | null = null;
 
   /** Open a rail app in the right-hand panel; replies JSON `{ opened }`. */
   OpenSocialApp(panelId: string, callback: (data: string) => void = () => {}) {
-    const promise = new Promise<string>((resolve) => {
-      this.resolveOpenSocialApp = resolve;
-    });
-    this.sendAsyncMessage("NRStartPage:OpenSocialApp", {
+    this.request("NRStartPage:OpenSocialApp", {
       panelId: String(panelId),
-    });
-    promise.then((data) => callback(data));
+    }, callback);
   }
 
-  resolveOpenSocialApp: ((data: string) => void) | null = null;
+  /** Replies matched by id, so overlapping or late answers never cross. */
+  private pending = new Map<number, (data: string) => void>();
+  private nextRequestId = 1;
+
+  private request(
+    name: string,
+    data: Record<string, unknown>,
+    callback: (data: string) => void,
+  ): void {
+    const id = this.nextRequestId++;
+    this.pending.set(id, callback);
+    this.sendAsyncMessage(name, { ...data, id });
+  }
+
+  private settle(data: unknown): void {
+    const reply = data as { id?: unknown; payload?: unknown } | null;
+    if (typeof reply?.id !== "number") return;
+    const callback = this.pending.get(reply.id);
+    this.pending.delete(reply.id);
+    callback?.(typeof reply.payload === "string" ? reply.payload : "");
+  }
+
+  didDestroy() {
+    this.pending.clear();
+  }
 
   GetCurrentTopSites(callback: (topSites: string) => void = () => {}) {
     const promise = new Promise<string>((resolve, _reject) => {
@@ -130,14 +153,9 @@ export class NRStartPageChild extends JSWindowActorChild {
         this.resolveGetRandomImageFromFolder = null;
         break;
       }
-      case "NRStartPage:GetSocialApps": {
-        this.resolveGetSocialApps?.(message.data);
-        this.resolveGetSocialApps = null;
-        break;
-      }
+      case "NRStartPage:GetSocialApps":
       case "NRStartPage:OpenSocialApp": {
-        this.resolveOpenSocialApp?.(message.data);
-        this.resolveOpenSocialApp = null;
+        this.settle(message.data);
         break;
       }
     }

@@ -66,7 +66,8 @@
             "totalUnread_other": "{{count}} tin chưa đọc",
             "unreadCount_other": "{{count}} tin chưa đọc",
             "unreadNew": "Có tin mới",
-            "empty": "Thêm Zalo, Messenger, Gmail… vào thanh bên phải để xem tin chưa đọc ở đây."
+            "empty": "Thêm Zalo, Messenger, Gmail… vào thanh bên phải để xem tin chưa đọc ở đây.",
+            "unreadOver99": "Hơn 99 tin chưa đọc"
         }
     }
 }

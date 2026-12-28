@@ -1,5 +1,9 @@
 import { rpc } from "@/lib/rpc/rpc.ts";
 import { callNRWithRetry } from "@/utils/nrRetry.ts";
+import {
+  migrateNewTabSettings,
+  NEWTAB_SETTINGS_VERSION,
+} from "@/utils/settingsMigration.ts";
 
 declare global {
   interface Window {
@@ -17,6 +21,8 @@ export interface PinnedSite {
 }
 
 export interface NewTabSettings {
+  /** Saved-shape version, see settingsMigration.ts. */
+  version?: number;
   components: {
     topSites: boolean;
     clock: boolean;
@@ -65,6 +71,7 @@ export const DEFAULT_SUGGESTED_SITES: PinnedSite[] = [
 // Trome Home defaults: its own layout, no network background, no sponsored
 // pins.
 const DEFAULT_SETTINGS: NewTabSettings = {
+  version: NEWTAB_SETTINGS_VERSION,
   components: {
     topSites: true,
     clock: true,
@@ -140,7 +147,18 @@ export async function getNewTabSettings(): Promise<NewTabSettings> {
       return DEFAULT_SETTINGS;
     }
 
-    const settings = JSON.parse(result);
+    const { settings, changed } = migrateNewTabSettings(JSON.parse(result));
+    if (changed) {
+      // Persist once; later reads see the stamped version and skip this.
+      try {
+        await rpc.setStringPref(
+          "floorp.newtab.configs",
+          JSON.stringify(settings),
+        );
+      } catch (e) {
+        console.error("Failed to save migrated newtab settings:", e);
+      }
+    }
     const mergedSettings = {
       ...DEFAULT_SETTINGS,
       ...settings,

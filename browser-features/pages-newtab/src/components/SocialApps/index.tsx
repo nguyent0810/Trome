@@ -7,7 +7,9 @@ import { useSocialApps } from "./useSocialApps.ts";
 function AppTile({ tile }: { tile: SocialAppTile }) {
   const { t } = useTranslation();
   const unread = tile.badge
-    ? t("home.social.unreadCount", { count: Number(tile.badge) || 99 })
+    ? tile.unreadCount > 99
+      ? t("home.social.unreadOver99")
+      : t("home.social.unreadCount", { count: tile.unreadCount })
     : tile.dot
     ? t("home.social.unreadNew")
     : "";

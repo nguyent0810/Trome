@@ -3,6 +3,7 @@
 import type {
   SocialAppEntry,
   SocialAppsReply,
+  SocialAppsView,
   SocialAppTile,
 } from "./types.ts";
 
@@ -134,6 +135,7 @@ export function toSocialTiles(
         : entry.container,
       icon: SAFE_ICON.test(candidate) ? candidate : "",
       badge,
+      unreadCount: entry.unreadCount,
       dot: badge === null && entry.unreadDot,
     };
   });
@@ -149,4 +151,39 @@ export function needsIcons(
   iconCache: ReadonlyMap<string, string>,
 ): boolean {
   return entries.some((e) => !iconCache.has(e.url));
+}
+
+export const EMPTY_VIEW: SocialAppsView = {
+  available: false,
+  tiles: [],
+  total: 0,
+};
+
+/**
+ * Fold one actor answer into the view and icon cache. `null` (no answer in
+ * time) keeps the last good view, so a slow favicon lookup never hides the
+ * section. Icons are cached only from replies that asked for them, so an
+ * answer without icons cannot pin an app to its letter avatar.
+ */
+export function applySocialReply(
+  prev: SocialAppsView,
+  reply: SocialAppsReply | null,
+  requestedIcons: boolean,
+  icons: ReadonlyMap<string, string>,
+): { view: SocialAppsView; icons: ReadonlyMap<string, string> } {
+  if (reply === null) return { view: prev, icons };
+  let nextIcons = icons;
+  if (requestedIcons) {
+    const updated = new Map(icons);
+    for (const app of reply.apps) updated.set(app.url, app.icon ?? "");
+    nextIcons = updated;
+  }
+  return {
+    view: {
+      available: reply.available,
+      tiles: toSocialTiles(reply.apps, nextIcons),
+      total: totalUnread(reply.apps),
+    },
+    icons: nextIcons,
+  };
 }

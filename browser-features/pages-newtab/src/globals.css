@@ -10,6 +10,12 @@
   --trome-accent-from: #0ea5a4;
   --trome-accent-to: #4f46e5;
   --trome-accent: linear-gradient(135deg, var(--trome-accent-from), var(--trome-accent-to));
+  /* Brand gradient above is for large decorative accents only. Small text,
+     badges and focus rings use these AA-contrast stops (>= 4.5:1). */
+  --trome-accent-strong: linear-gradient(135deg, #0f766e, #4338ca);
+  --trome-accent-text-from: #0f766e;
+  --trome-accent-text-to: #4338ca;
+  --trome-focus: #0f766e;
   --trome-radius: 10px;
   --trome-bg: #f5f6f8;
   --trome-surface: #ffffff;
@@ -31,6 +37,9 @@
     --trome-border: rgba(255, 255, 255, 0.07);
     --trome-text: #e6e8ee;
     --trome-muted: #9aa3b2;
+    --trome-accent-text-from: #2dd4bf;
+    --trome-accent-text-to: #a5b4fc;
+    --trome-focus: #2dd4bf;
     --trome-glow-a: rgba(14, 165, 164, 0.14);
     --trome-glow-b: rgba(79, 70, 229, 0.14);
     --trome-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.2);
@@ -65,7 +74,7 @@ body {
   }
 
   .trome-accent-text {
-    background: var(--trome-accent);
+    background: linear-gradient(135deg, var(--trome-accent-text-from), var(--trome-accent-text-to));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -90,7 +99,7 @@ body {
   }
   .trome-tile:focus-visible,
   .trome-search:focus-visible {
-    outline: 2px solid var(--trome-accent-from);
+    outline: 2px solid var(--trome-focus);
     outline-offset: 2px;
   }
 
@@ -101,7 +110,7 @@ body {
   }
 
   .trome-badge {
-    background: var(--trome-accent);
+    background: var(--trome-accent-strong);
     color: #fff;
     border-radius: 999px;
     box-shadow: 0 0 0 2px var(--trome-surface);

@@ -2,7 +2,9 @@
 // @colocated-env browser
 
 import {
+  applySocialReply,
   appName,
+  EMPTY_VIEW,
   needsIcons,
   parseSocialAppsReply,
   toSocialTiles,
@@ -130,6 +132,7 @@ const tests: TestCase[] = [
       assertEquals(tiles.map((t) => t.id).join(","), "a,b,c,d", "order");
       assertEquals(tiles[0].badge, "3", "plain count");
       assertEquals(tiles[1].badge, "99+", "capped count");
+      assertEquals(tiles[1].unreadCount, 250, "raw count for labels");
       assertEquals(tiles[2].badge, null, "dot has no number");
       assertEquals(tiles[2].dot, true, "dot");
       assertEquals(tiles[3].badge, null, "no unread");
@@ -214,6 +217,69 @@ const tests: TestCase[] = [
       assert(!needsIcons([entry({ url: "https://a/" })], cached), "cached");
       assert(needsIcons([entry({ url: "https://b/" })], cached), "new url");
       assert(!needsIcons([], cached), "empty");
+    },
+  },
+  {
+    name: "a reply updates the view and caches icons it asked for",
+    fn: () => {
+      const { view, icons } = applySocialReply(
+        EMPTY_VIEW,
+        {
+          available: true,
+          apps: [
+            entry({ id: "a", url: "https://a/", icon: "data:image/png;a" }),
+            entry({ id: "b", url: "https://b/", unreadCount: 2 }),
+          ],
+        },
+        true,
+        new Map(),
+      );
+      assert(view.available, "available");
+      assertEquals(view.tiles.length, 2, "tiles");
+      assertEquals(view.total, 2, "total");
+      assertEquals(icons.get("https://a/"), "data:image/png;a", "icon");
+      assertEquals(icons.get("https://b/"), "", "no icon remembered");
+    },
+  },
+  {
+    name: "a reply that did not ask for icons does not cache them",
+    fn: () => {
+      const { icons } = applySocialReply(
+        EMPTY_VIEW,
+        { available: true, apps: [entry({ url: "https://c/" })] },
+        false,
+        new Map(),
+      );
+      assert(!icons.has("https://c/"), "no empty icon cached");
+    },
+  },
+  {
+    name: "no answer keeps the last good view and cache",
+    fn: () => {
+      const cache = new Map([["https://a/", "data:image/png;a"]]);
+      const first = applySocialReply(
+        EMPTY_VIEW,
+        { available: true, apps: [entry({ url: "https://a/" })] },
+        false,
+        cache,
+      );
+      const { view, icons } = applySocialReply(first.view, null, true, cache);
+      assert(view === first.view, "same view object");
+      assert(view.available, "still shown");
+      assertEquals(icons.get("https://a/"), "data:image/png;a", "cache kept");
+    },
+  },
+  {
+    name: "the input cache is not mutated",
+    fn: () => {
+      const cache = new Map<string, string>();
+      applySocialReply(
+        EMPTY_VIEW,
+        { available: true, apps: [entry({ url: "https://d/" })] },
+        true,
+        cache,
+      );
+      assertEquals(cache.size, 0, "untouched");
     },
   },
 ];

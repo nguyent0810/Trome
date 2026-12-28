@@ -1,57 +1,47 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { fetchSocialApps } from "./bridge.ts";
-import { needsIcons, toSocialTiles, totalUnread } from "./socialApps.ts";
-import type { SocialAppTile } from "./types.ts";
+import { applySocialReply, EMPTY_VIEW, needsIcons } from "./socialApps.ts";
+import type { SocialAppsView } from "./types.ts";
 
 const REFRESH_MS = 5000;
-
-export type SocialAppsState = {
-  /** False until the first reply, and when the rail API is missing. */
-  available: boolean;
-  tiles: SocialAppTile[];
-  total: number;
-};
 
 /**
  * Live social rail state. Refreshes when the page becomes visible and every
  * 5 s while it stays visible; a hidden New Tab does not poll at all.
  */
-export function useSocialApps(): SocialAppsState {
-  const [state, setState] = useState<SocialAppsState>({
-    available: false,
-    tiles: [],
-    total: 0,
-  });
-  const icons = useRef(new Map<string, string>());
+export function useSocialApps(): SocialAppsView {
+  const [view, setView] = useState<SocialAppsView>(EMPTY_VIEW);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let inFlight = false;
     let disposed = false;
+    let current = EMPTY_VIEW;
+    let icons: ReadonlyMap<string, string> = new Map();
 
-    const refresh = async (withIcons: boolean): Promise<void> => {
+    const refresh = async (): Promise<void> => {
       if (inFlight || disposed) return;
       inFlight = true;
       try {
+        let withIcons = icons.size === 0;
         let reply = await fetchSocialApps(withIcons);
-        if (!withIcons && needsIcons(reply.apps, icons.current)) {
-          // A new app appeared: fetch once more with its icon.
-          reply = await fetchSocialApps(true);
-          withIcons = true;
-        }
-        if (disposed) return;
-        if (withIcons) {
-          for (const app of reply.apps) {
-            icons.current.set(app.url, app.icon ?? "");
+        if (reply && !withIcons && needsIcons(reply.apps, icons)) {
+          // A new app appeared: ask again, with icons this time.
+          const withIconsReply = await fetchSocialApps(true);
+          if (withIconsReply) {
+            reply = withIconsReply;
+            withIcons = true;
           }
         }
-        setState({
-          available: reply.available,
-          tiles: toSocialTiles(reply.apps, icons.current),
-          total: totalUnread(reply.apps),
-        });
+        if (disposed) return;
+        const next = applySocialReply(current, reply, withIcons, icons);
+        icons = next.icons;
+        if (next.view !== current) {
+          current = next.view;
+          setView(current);
+        }
       } finally {
         inFlight = false;
       }
@@ -61,23 +51,21 @@ export function useSocialApps(): SocialAppsState {
       clearTimeout(timer);
       if (document.visibilityState !== "visible" || disposed) return;
       timer = setTimeout(async () => {
-        await refresh(false);
+        await refresh();
         schedule();
       }, REFRESH_MS);
     };
 
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
-        refresh(icons.current.size === 0).then(schedule);
+        refresh().then(schedule);
       } else {
         clearTimeout(timer);
       }
     };
 
     document.addEventListener("visibilitychange", onVisibility);
-    if (document.visibilityState === "visible") {
-      refresh(true).then(schedule);
-    }
+    if (document.visibilityState === "visible") refresh().then(schedule);
     return () => {
       disposed = true;
       clearTimeout(timer);
@@ -85,5 +73,5 @@ export function useSocialApps(): SocialAppsState {
     };
   }, []);
 
-  return state;
+  return view;
 }

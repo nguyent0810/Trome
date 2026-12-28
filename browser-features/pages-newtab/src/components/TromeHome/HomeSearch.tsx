@@ -22,7 +22,7 @@ export function HomeSearch() {
     >
       <span
         className="flex items-center justify-center w-8 h-8 rounded-full text-white shrink-0"
-        style={{ background: "var(--trome-accent)" }}
+        style={{ background: "var(--trome-accent-strong)" }}
         aria-hidden="true"
       >
         <Search size={16} strokeWidth={2.5} />

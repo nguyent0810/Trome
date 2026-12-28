@@ -3,6 +3,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { launchDevPorts } from "../common/dev-port-offset.ts";
+import { isTrustedStartPage } from "./NRStartPageGate.ts";
+
 type RailEntry = { id: string; url: string; [key: string]: unknown };
 
 type RailWindow = Window & {
@@ -49,7 +52,47 @@ export class NRStartPageParent extends JSWindowActorParent {
     }
   }
 
+  /** Only the start page may use this actor (see NRStartPageGate). */
+  private fromStartPage(): boolean {
+    const manager = this.manager as
+      | {
+        documentURI?: nsIURI | null;
+        documentPrincipal?: nsIPrincipal | null;
+      }
+      | null;
+    return isTrustedStartPage({
+      url: manager?.documentURI?.spec ?? "",
+      isSystemPrincipal: manager?.documentPrincipal?.isSystemPrincipal === true,
+      devLoaderAllowed: Services.prefs.getBoolPref(
+        "nora.dev.allow_http_loader",
+        false,
+      ),
+      devNewtabPort: launchDevPorts().portString("newtab"),
+    });
+  }
+
+  /** Reply to an id-tagged request so the child can match it. */
+  private replyTo(name: string, data: unknown, payload: unknown): void {
+    const id = (data as { id?: unknown } | null)?.id;
+    try {
+      this.sendAsyncMessage(name, {
+        id: typeof id === "number" ? id : -1,
+        payload: JSON.stringify(payload),
+      });
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "InvalidStateError")) {
+        throw error;
+      }
+    }
+  }
+
   async receiveMessage(message: ReceiveMessageArgument) {
+    if (!this.fromStartPage()) {
+      console.warn(
+        `[NRStartPageParent] Ignored ${message.name} from a page that is not the start page`,
+      );
+      return;
+    }
     switch (message.name) {
       case "NRStartPage:GetCurrentTopSites": {
         // Debug: Log that we received the message to get current top sites
@@ -105,10 +148,10 @@ export class NRStartPageParent extends JSWindowActorParent {
         const includeIcons = message.data?.includeIcons === true;
         const snapshot = this.railWindow()?.floorpPanelSidebarSnapshot;
         if (typeof snapshot !== "function") {
-          this.reply(
-            "NRStartPage:GetSocialApps",
-            JSON.stringify({ available: false, apps: [] }),
-          );
+          this.replyTo("NRStartPage:GetSocialApps", message.data, {
+            available: false,
+            apps: [],
+          });
           break;
         }
         let apps: RailEntry[] = [];
@@ -125,10 +168,10 @@ export class NRStartPageParent extends JSWindowActorParent {
             })),
           );
         }
-        this.reply(
-          "NRStartPage:GetSocialApps",
-          JSON.stringify({ available: true, apps }),
-        );
+        this.replyTo("NRStartPage:GetSocialApps", message.data, {
+          available: true,
+          apps,
+        });
         break;
       }
 
@@ -142,7 +185,7 @@ export class NRStartPageParent extends JSWindowActorParent {
         } catch (e) {
           console.error("[NRStartPageParent] Opening social app failed:", e);
         }
-        this.reply("NRStartPage:OpenSocialApp", JSON.stringify({ opened }));
+        this.replyTo("NRStartPage:OpenSocialApp", message.data, { opened });
         break;
       }
 

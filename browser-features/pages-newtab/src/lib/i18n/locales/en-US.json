@@ -68,7 +68,8 @@
             "unreadCount_one": "{{count}} unread message",
             "unreadCount_other": "{{count}} unread messages",
             "unreadNew": "New activity",
-            "empty": "Add Messenger, Gmail, Zalo… to the right sidebar to see unread messages here."
+            "empty": "Add Messenger, Gmail, Zalo… to the right sidebar to see unread messages here.",
+            "unreadOver99": "Over 99 unread messages"
         }
     }
 }

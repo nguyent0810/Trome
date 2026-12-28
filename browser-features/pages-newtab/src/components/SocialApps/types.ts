@@ -36,6 +36,16 @@ export type SocialAppTile = {
   icon: string;
   /** Count badge text ("3", "99+"), or null without a counted unread. */
   badge: string | null;
+  /** Raw count, for labels ("over 99" rather than the badge's "99+"). */
+  unreadCount: number;
   /** Unread without a number (e.g. Slack's "*" prefix). */
   dot: boolean;
+};
+
+/** What the Trome Home section renders. */
+export type SocialAppsView = {
+  /** False until the first answer, and when the rail API is missing. */
+  available: boolean;
+  tiles: SocialAppTile[];
+  total: number;
 };
