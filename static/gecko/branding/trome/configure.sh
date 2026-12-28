@@ -3,6 +3,3 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 MOZ_APP_DISPLAYNAME=Trome
-MOZ_APP_PROFILE=Trome
-MOZ_APP_UA_NAME=Firefox
-MOZ_APP_VENDOR="Trome"
