@@ -18,6 +18,15 @@ import {
   setConfig,
   parseConfig,
 } from "../config.ts";
+import { createWebPanelShortcuts } from "../defaults.ts";
+
+const { AppConstants } = ChromeUtils.importESModule(
+  "resource://gre/modules/AppConstants.sys.mjs",
+);
+
+/** F2, Zen and, except on Linux, the nine sidebar-app shortcuts. */
+const DEFAULT_SHORTCUT_COUNT = 2 +
+  Object.keys(createWebPanelShortcuts(AppConstants.platform)).length;
 
 // ---------------------------------------------------------------------------
 // shortcutToString tests
@@ -341,7 +350,7 @@ function testDefaultConfigStructure(): void {
   assertEquals(defaultConfig.enabled, true, "default config should be enabled");
   assertEquals(
     Object.keys(defaultConfig.shortcuts).length,
-    2,
+    DEFAULT_SHORTCUT_COUNT,
     "default config should have command-palette and Zen shortcuts",
   );
   assertEquals(defaultConfig.schemaVersion, 2, "default config should be v2");
@@ -363,7 +372,7 @@ function testStrDefaultConfigIsParseable(): void {
   );
   assertEquals(
     Object.keys(parsed.shortcuts).length,
-    2,
+    DEFAULT_SHORTCUT_COUNT,
     "parsed default config should have command-palette and Zen shortcuts",
   );
   assertEquals(parsed.schemaVersion, 2, "parsed default config should be v2");
@@ -443,7 +452,7 @@ function testParseConfigHandlesInvalidJson(): void {
   assertEquals(parsed.schemaVersion, 2, "invalid JSON should recover to v2");
   assertEquals(
     Object.keys(parsed.shortcuts).length,
-    2,
+    DEFAULT_SHORTCUT_COUNT,
     "invalid JSON should recover to fresh F2 and Zen defaults",
   );
 }
@@ -453,7 +462,7 @@ function testParseConfigHandlesMalformedObject(): void {
   assertEquals(parsed.schemaVersion, 2, "malformed object should migrate to v2");
   assertEquals(
     Object.keys(parsed.shortcuts).length,
-    2,
+    DEFAULT_SHORTCUT_COUNT,
     "malformed object should recover missing shortcuts from defaults",
   );
 }

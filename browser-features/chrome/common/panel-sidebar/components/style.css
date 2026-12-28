@@ -484,3 +484,131 @@
     transition: none;
   }
 }
+
+/* Focus mode switch at the bottom of the rail. */
+#panel-sidebar-focus-mode {
+  list-style-image: url("chrome://browser/skin/notification-icons/desktop-notification.svg");
+}
+
+#panel-sidebar-focus-mode[data-focus="true"] {
+  list-style-image: url("chrome://browser/skin/notification-icons/desktop-notification-blocked.svg");
+  color: #0ea5a4;
+  background-color: color-mix(in srgb, #0ea5a4 16%, transparent);
+}
+
+/* "Add an app" catalog, opened from the rail's "+" button. */
+.trome-catalog-popup {
+  --arrowpanel-padding: 0;
+}
+
+.trome-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 384px;
+  padding: 16px;
+  box-sizing: border-box;
+  font: menu;
+  color: var(--arrowpanel-color, CanvasText);
+}
+
+.trome-catalog-title {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+
+.trome-catalog-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.9em;
+  opacity: 0.72;
+}
+
+.trome-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.trome-catalog-tile {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.trome-catalog-tile:hover {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.trome-catalog-tile:focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: -2px;
+}
+
+.trome-catalog-monogram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.trome-catalog-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85em;
+}
+
+.trome-catalog-state {
+  min-height: 1.2em;
+  font-size: 0.75em;
+  color: #0ea5a4;
+}
+
+.trome-catalog-tile[data-added="true"] .trome-catalog-monogram {
+  box-shadow: 0 0 0 2px var(--arrowpanel-background, Canvas),
+    0 0 0 4px #0ea5a4;
+}
+
+.trome-catalog-other {
+  appearance: none;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.trome-catalog-other:hover {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trome-catalog-tile,
+  .trome-catalog-other {
+    transition: none;
+  }
+}

@@ -11,14 +11,24 @@ import type {
 import { createDefaultKeyboardShortcutConfig as createDefaultKeyboardShortcutConfigWithPlatform } from "../../types/pref.ts";
 
 export const INLINE_TAB_URL_ACTION_ID = "floorp-edit-tab-url" as const;
+/** Mirrors chrome keyboard-shortcut/defaults.ts. */
+export const WEB_PANEL_ACTION_IDS: readonly string[] = Object.freeze(
+  Array.from({ length: 9 }, (_, index) => `floorp-open-web-panel-${index + 1}`),
+);
+export const FOCUS_MODE_ACTION_ID = "floorp-toggle-focus-mode" as const;
+
+function keyboardOnlyAction(id: string): KeyboardShortcutActionDefinition {
+  return Object.freeze({
+    id,
+    translationKey: `keyboardShortcut.actionLabels.${id}`,
+  });
+}
 
 export const KEYBOARD_ONLY_ACTION_DEFINITIONS:
   readonly KeyboardShortcutActionDefinition[] = Object.freeze([
-    Object.freeze({
-      id: INLINE_TAB_URL_ACTION_ID,
-      translationKey:
-        `keyboardShortcut.actionLabels.${INLINE_TAB_URL_ACTION_ID}`,
-    }),
+    keyboardOnlyAction(INLINE_TAB_URL_ACTION_ID),
+    ...WEB_PANEL_ACTION_IDS.map(keyboardOnlyAction),
+    keyboardOnlyAction(FOCUS_MODE_ACTION_ID),
   ]);
 
 export function getKeyboardShortcutActionOptions(

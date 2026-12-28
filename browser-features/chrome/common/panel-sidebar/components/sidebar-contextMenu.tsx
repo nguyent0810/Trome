@@ -10,6 +10,7 @@ import { ContextMenuUtils } from "#features-chrome/utils/context-menu.tsx";
 import { createRoot, getOwner, type Owner, runWithOwner } from "solid-js";
 import i18next from "i18next";
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
+import { isFocusMode, toggleFocusMode } from "../utils/focus-mode-state.ts";
 
 const translationKeys = {
   unload: "panelSidebar.contextMenu.unload",
@@ -21,6 +22,7 @@ const translationKeys = {
   changeUA: "panelSidebar.contextMenu.changeUA",
   addAccount: "panelSidebar.contextMenu.addAccount",
   keepAlive: "panelSidebar.contextMenu.keepAlive",
+  focusMode: "panelSidebar.focusMode.toggle",
   delete: "panelSidebar.contextMenu.delete",
 };
 
@@ -34,6 +36,7 @@ const getTranslations = () => ({
   changeUA: i18next.t(translationKeys.changeUA),
   addAccount: i18next.t(translationKeys.addAccount),
   keepAlive: i18next.t(translationKeys.keepAlive),
+  focusMode: i18next.t(translationKeys.focusMode),
   delete: i18next.t(translationKeys.delete),
 });
 
@@ -276,6 +279,15 @@ export class SidebarContextMenuElem {
               onCommand={() => this.handleAddAccountCommand()}
             />
           </Show>
+          <xul:menuitem
+            id="focusModeWebpanelMenu"
+            data-floorp-context-menu-key="floorp.webpanel.focus-mode"
+            type="checkbox"
+            checked={isFocusMode() || undefined}
+            label={texts().focusMode}
+            accesskey="F"
+            onCommand={() => this.safeExecuteCommand(toggleFocusMode)}
+          />
           <xul:menuseparator
             data-floorp-context-menu-key="floorp.webpanel.separator-delete"
             class="context-webpanel-separator"

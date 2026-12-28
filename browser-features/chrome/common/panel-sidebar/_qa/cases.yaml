@@ -98,3 +98,45 @@ items:
     expect: {ready: true, sidebar_toggled: true}
     observation: Open a panel without "Keep running in background", switch to another panel and check its browser element is removed after the idle time set in Settings; set the time to Never and check a hidden panel stays; send memory-pressure and check hidden unkept panels unload at once while the shown one stays. Open Zalo once, restart, and check its panel loads in the background with the sidebar closed. Coverage gap - no QA operation inspects panel browsers; panelLifecycle.test.ts checks the decisions.
     cleanup: Quit Floorp and discard the profile.
+
+  - id: service-catalog
+    spec: browser-features/chrome/common/panel-sidebar/test/serviceCatalog.test.ts
+    purpose: The rail's "+" opens a catalog of popular web apps; one click adds an app in its login group's container, and apps already on the rail show as added.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: Click "+" on the rail and check the catalog lists the apps, with Messenger, Zalo, WhatsApp, Telegram, Facebook, Slack and Gmail marked as added. Click Google Calendar and check a web panel opens in the same container as Gmail; click Instagram and check it gets a new "Instagram" container; click Gmail and check the existing panel opens instead of a duplicate. "Other website or tool" opens the full Add Panel form. Coverage gap - no QA operation reads the popup; serviceCatalog.test.ts checks the catalog data and detection.
+    cleanup: Quit Floorp and discard the profile together with the containers it created.
+
+  - id: web-panel-shortcuts
+    spec: browser-features/chrome/common/keyboard-shortcut/test/keyboardShortcutWebPanel.test.ts
+    purpose: Alt+1...9 (Ctrl+Option on macOS, none on Linux) opens the n-th web panel of the rail, and pressing it again closes it; a digit past the last panel passes through; existing custom shortcuts are kept.
+    modes: [pr, stable]
+    targets: [windows-x64, macos-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: Press Alt+1 and check Messenger opens; Alt+2 switches to Zalo; Alt+2 again closes the panel. In a profile whose floorp.keyboardshortcut.config already binds Alt+3 to another action, check that binding survives the upgrade and only Alt+3's panel default is skipped. Alt+F still opens the File menu. Coverage gap - no QA operation sends key chords; keyboardShortcutWebPanel.test.ts checks defaults, migration and dispatch.
+    cleanup: Quit Floorp and discard the profile.
+
+  - id: focus-mode
+    spec: browser-features/chrome/common/panel-sidebar/test/focusMode.test.ts
+    purpose: Focus mode hides unread badges, clears the Windows taskbar count and mutes web panels, by hand or on a weekly schedule, and restores them afterwards.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: With a panel showing an unread badge and playing audio, click the focus button at the bottom of the rail; check the badge and the taskbar overlay disappear and the audio stops; click again and check both return, while a panel muted by hand before stays muted. Right-click the button, enable the work-hours schedule and set floorp.panelSidebar.focusMode.schedule to start one minute ahead; check focus mode turns on at that minute without other timers running. Coverage gap - no QA operation reads audio or the taskbar; focusMode.test.ts checks the schedule decisions.
+    cleanup: Quit Floorp, reset the focus-mode prefs and discard the profile.

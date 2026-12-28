@@ -378,6 +378,25 @@
       "addAccount": "Add another account (new container)",
       "keepAlive": "Keep running in background (receive messages)",
       "delete": "Delete this panel"
+    },
+    "catalog": {
+      "title": "Add an app",
+      "subtitle": "One click. Each app signs in inside its own container.",
+      "added": "Added",
+      "addTooltip": "Add {{name}} to the sidebar",
+      "addedTooltip": "{{name}} is already on the sidebar. Click to open it.",
+      "other": "Other website or tool…"
+    },
+    "focusMode": {
+      "toggle": "Focus mode",
+      "tooltipOff": "Turn on focus mode: hide unread badges and mute apps",
+      "tooltipOn": "Focus mode is on: badges hidden, apps muted. Click to turn it off.",
+      "schedule": "Turn on automatically by schedule ({{days}}, {{start}}–{{end}})",
+      "days": {
+        "everyDay": "every day",
+        "weekdays": "weekdays",
+        "weekend": "weekends"
+      }
     }
   },
   "chrome_css": {

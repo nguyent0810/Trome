@@ -5,6 +5,11 @@
 
 import { gestureActions } from "../mouse-gesture/utils/gestures.ts";
 import { openInlineTabUrlEditorForSelectedTab } from "../tab-inline-edit/controller.ts";
+import {
+  FOCUS_MODE_ACTION,
+  WEB_PANEL_SHORTCUT_COUNT,
+  webPanelActionId,
+} from "./defaults.ts";
 import type {
   KeyboardActionFn,
   KeyboardOnlyActionRegistration,
@@ -12,12 +17,39 @@ import type {
 
 export const INLINE_TAB_URL_ACTION_ID = "floorp-edit-tab-url" as const;
 
+/** What the panel sidebar publishes on each browser window. */
+type PanelRailWindow = Window & {
+  floorpPanelSidebarToggleNth?: (n: number) => boolean;
+  floorpPanelSidebarToggleFocusMode?: () => void;
+};
+
+const webPanelActions: KeyboardOnlyActionRegistration[] = Array.from(
+  { length: WEB_PANEL_SHORTCUT_COUNT },
+  (_, index) =>
+    Object.freeze({
+      name: webPanelActionId(index + 1),
+      fn: (win: Window): boolean =>
+        (win as PanelRailWindow).floorpPanelSidebarToggleNth?.(index + 1) ??
+          false,
+    }),
+);
+
 export const KEYBOARD_ONLY_ACTIONS: readonly KeyboardOnlyActionRegistration[] =
   Object.freeze([
     Object.freeze({
       name: INLINE_TAB_URL_ACTION_ID,
       fn: (win: Window): void => {
         openInlineTabUrlEditorForSelectedTab(win);
+      },
+    }),
+    ...webPanelActions,
+    Object.freeze({
+      name: FOCUS_MODE_ACTION,
+      fn: (win: Window): boolean => {
+        const toggle = (win as PanelRailWindow)
+          .floorpPanelSidebarToggleFocusMode;
+        toggle?.();
+        return toggle !== undefined;
       },
     }),
   ]);

@@ -13,7 +13,7 @@
  * and re-renders, and a few property reads per tick cost nothing measurable.
  */
 
-import { createSignal, onCleanup } from "solid-js";
+import { createEffect, createSignal, on, onCleanup } from "solid-js";
 import { createRootHMR } from "@nora/solid-xul";
 import { panelSidebarData } from "../data/data.ts";
 import type { Panel, UnreadState, WebPanelLiveState } from "./type.ts";
@@ -26,6 +26,7 @@ import {
   totalUnread,
 } from "./unread-badge.ts";
 import { getWebPanelContentBrowser } from "./web-panel-browser.ts";
+import { isFocusMode } from "./focus-mode-state.ts";
 
 const SAMPLE_INTERVAL_MS = 2000;
 
@@ -108,6 +109,12 @@ export function samplePanelLiveStates(): void {
 /** Start sampling for this window; stops with the owning root. */
 export function watchPanelLiveStates(): void {
   const timer = setInterval(samplePanelLiveStates, SAMPLE_INTERVAL_MS);
+  // Focus mode hides the taskbar count; leaving it shows the count again.
+  createEffect(
+    on(isFocusMode, () => updateTaskbarOverlay(panelLiveStates()), {
+      defer: true,
+    }),
+  );
   onCleanup(() => {
     clearInterval(timer);
     clearTaskbarOverlay();
@@ -212,6 +219,10 @@ function setOverlay(text: string): void {
 }
 
 function updateTaskbarOverlay(states: LiveStates): void {
+  if (isFocusMode()) {
+    setOverlay("");
+    return;
+  }
   const total = totalUnread([...states.values()].map((s) => s.unread));
   setOverlay(formatBadge(total));
 }

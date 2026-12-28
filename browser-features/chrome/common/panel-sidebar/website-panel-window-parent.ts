@@ -10,8 +10,10 @@ import {
   getWebPanelContentBrowser,
   loadUriInWebPanelBrowser,
   saveZoomLevel,
+  setWebPanelMuted,
   type WebPanelBrowserElement,
 } from "./utils/web-panel-browser.ts";
+import { forgetFocusMute } from "./utils/focus-mode-audio.ts";
 
 export class WebsitePanel {
   private static instance: WebsitePanel;
@@ -34,7 +36,9 @@ export class WebsitePanel {
   public toggleMutePanel(webpanelId: string) {
     try {
       const browser = this.getContentBrowser(webpanelId, window);
-      browser.audioMuted = !browser.audioMuted;
+      setWebPanelMuted(browser, !browser.audioMuted);
+      // The user's own choice outlives focus mode.
+      forgetFocusMute(webpanelId);
     } catch (e) {
       console.error("Failed to toggle mute for webpanel", e);
     }

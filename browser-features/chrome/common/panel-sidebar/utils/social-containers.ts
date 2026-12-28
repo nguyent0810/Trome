@@ -13,7 +13,8 @@ import {
   parseTrackedContainers,
   unusedAccountContainers,
 } from "./social-preset.ts";
-import type { Panel, SocialContainerGroup } from "./type.ts";
+import { catalogPanel } from "./service-catalog.ts";
+import type { CatalogService, Panel, SocialContainerGroup } from "./type.ts";
 
 const { ContextualIdentityService } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
@@ -164,4 +165,18 @@ export function addAccountPanel(panel: Panel): Panel | null {
     return [...prev.slice(0, index + 1), copy, ...prev.slice(index + 1)];
   });
   return copy;
+}
+
+/**
+ * Add a catalog app after the rail's last web panel, in its login group's
+ * container (reused by name, made when missing). Without a container it
+ * still gets added, outside any container.
+ */
+export function addCatalogServicePanel(service: CatalogService): Panel {
+  const panel = catalogPanel(service, resolveGroupContainer(service.group));
+  setPanelSidebarData((prev: Panel[]) => {
+    const lastWeb = prev.findLastIndex((p: Panel) => p.type === "web");
+    return [...prev.slice(0, lastWeb + 1), panel, ...prev.slice(lastWeb + 1)];
+  });
+  return panel;
 }

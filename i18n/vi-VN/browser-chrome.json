@@ -368,6 +368,25 @@
       "addAccount": "Thêm tài khoản khác (container mới)",
       "keepAlive": "Giữ chạy nền (nhận tin nhắn)",
       "delete": "Delete this panel"
+    },
+    "catalog": {
+      "title": "Thêm ứng dụng",
+      "subtitle": "Một chạm là xong. Mỗi ứng dụng đăng nhập trong container riêng.",
+      "added": "Đã thêm",
+      "addTooltip": "Thêm {{name}} vào thanh bên",
+      "addedTooltip": "{{name}} đã có trên thanh bên. Bấm để mở.",
+      "other": "Trang web hoặc công cụ khác…"
+    },
+    "focusMode": {
+      "toggle": "Chế độ Tập trung",
+      "tooltipOff": "Bật chế độ Tập trung: ẩn số tin chưa đọc và tắt tiếng ứng dụng",
+      "tooltipOn": "Đang bật chế độ Tập trung: ẩn số tin chưa đọc, tắt tiếng ứng dụng. Bấm để tắt.",
+      "schedule": "Tự bật theo lịch ({{days}}, {{start}}–{{end}})",
+      "days": {
+        "everyDay": "hằng ngày",
+        "weekdays": "Thứ Hai–Thứ Sáu",
+        "weekend": "cuối tuần"
+      }
     }
   },
   "chrome_css": {

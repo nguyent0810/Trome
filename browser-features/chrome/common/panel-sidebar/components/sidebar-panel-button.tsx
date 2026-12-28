@@ -7,6 +7,7 @@ import { createResource, Show, Suspense } from "solid-js";
 import { panelLiveState, panelUnread } from "../utils/panel-live-state";
 import { formatBadge } from "../utils/unread-badge";
 import { containerLabel } from "../utils/social-containers";
+import { isFocusMode } from "../utils/focus-mode-state";
 import { getFaviconURLForPanel } from "../utils/favicon-getter";
 import type { CPanelSidebar } from "./panel-sidebar";
 import {
@@ -31,7 +32,9 @@ export function PanelSidebarButton(props: {
   );
 
   const isLoaded = () => panelLiveState(props.panel.id) !== null;
-  const badgeText = () => formatBadge(panelUnread(props.panel.id));
+  // Focus mode hides every badge; the counts keep updating underneath.
+  const badgeText = () =>
+    isFocusMode() ? "" : formatBadge(panelUnread(props.panel.id));
 
   /** "(3) Messenger · Facebook", or the address until the page loads. */
   const tooltip = () => {

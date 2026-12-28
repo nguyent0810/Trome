@@ -7,6 +7,7 @@ import type { KeyboardShortcutConfig, ShortcutConfig } from "./type.ts";
 import {
   createDefaultConfig,
   KEYBOARD_SHORTCUT_SCHEMA_VERSION,
+  WEB_PANEL_ACTION_PREFIX,
   ZEN_MODE_ACTION,
 } from "./defaults.ts";
 
@@ -65,6 +66,42 @@ export function migrateConfigToV2(
       : defaults.enabled,
     shortcuts,
   } as KeyboardShortcutConfig;
+}
+
+function sameCombo(a: ShortcutConfig, b: ShortcutConfig): boolean {
+  return a.key === b.key &&
+    a.modifiers.alt === b.modifiers.alt &&
+    a.modifiers.ctrl === b.modifiers.ctrl &&
+    a.modifiers.meta === b.modifiers.meta &&
+    a.modifiers.shift === b.modifiers.shift;
+}
+
+/**
+ * Give an existing configuration the sidebar-app shortcuts (Alt+1...9) it
+ * lacks, without a schema bump: the caller runs this once per profile and
+ * remembers it, so shortcuts the user deletes later stay deleted. A default
+ * is skipped when its id or action is already bound, or when its key
+ * combination already belongs to another shortcut.
+ */
+export function addMissingWebPanelShortcuts(
+  config: KeyboardShortcutConfig,
+  defaults: KeyboardShortcutConfig = createDefaultConfig(),
+): KeyboardShortcutConfig {
+  const shortcuts = { ...config.shortcuts };
+  const existing = Object.values(shortcuts);
+  for (const [id, shortcut] of Object.entries(defaults.shortcuts)) {
+    if (!id.startsWith(WEB_PANEL_ACTION_PREFIX)) continue;
+    if (
+      Object.hasOwn(shortcuts, id) ||
+      existing.some((other) =>
+        other.action === shortcut.action || sameCombo(other, shortcut)
+      )
+    ) {
+      continue;
+    }
+    shortcuts[id] = { ...shortcut, modifiers: { ...shortcut.modifiers } };
+  }
+  return { ...config, shortcuts };
 }
 
 export function migrateLegacyConfig(): KeyboardShortcutConfig | null {
