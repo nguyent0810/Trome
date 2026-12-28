@@ -151,7 +151,13 @@ export function syncLegacyChromeExtrasPrefs(
 }
 
 export const getOldInterfaceConfig = () => {
-  switch (Services.prefs.getIntPref("floorp.browser.user.interface", 0)) {
+  const legacyPref = "floorp.browser.user.interface";
+  // A fresh profile has never saved a legacy design: give it Trome, the
+  // browser's own design. Existing profiles keep their legacy mapping.
+  if (!Services.prefs.prefHasUserValue(legacyPref)) {
+    return "trome";
+  }
+  switch (Services.prefs.getIntPref(legacyPref, 0)) {
     case 3:
       switch (Services.prefs.getIntPref("floorp.lepton.interface", 0)) {
         case 1:
@@ -165,8 +171,8 @@ export const getOldInterfaceConfig = () => {
       return "fluerial";
   }
 
-  // No legacy design pref: fresh profile. Default to Proton, the supported
-  // design; the Lepton family is deprecated.
+  // A legacy value without its own design (0 = default, or unknown): Proton,
+  // the supported upstream design; the Lepton family is deprecated.
   return "proton";
 };
 

@@ -63,7 +63,13 @@ import type { RgbTuple } from "./types.ts";
 // Types
 // ---------------------------------------------------------------------------
 
-type DesignName = "fluerial" | "lepton" | "photon" | "protonfix" | "proton";
+type DesignName =
+  | "fluerial"
+  | "lepton"
+  | "photon"
+  | "protonfix"
+  | "proton"
+  | "trome";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -76,6 +82,7 @@ const DESIGNS: readonly DesignName[] = [
   "protonfix",
   "fluerial",
   "proton",
+  "trome",
 ] as const;
 
 /**
@@ -347,7 +354,8 @@ function getActiveDesignFromPref(): DesignName | null {
       ui === "lepton" ||
       ui === "photon" ||
       ui === "protonfix" ||
-      ui === "proton"
+      ui === "proton" ||
+      ui === "trome"
     ) {
       return ui;
     }

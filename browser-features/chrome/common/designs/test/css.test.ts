@@ -11,6 +11,7 @@ import {
 import type { TFloorpDesignConfigs } from "../type.ts";
 import leptonContentStylesRaw from "@nora/skin/lepton/css/leptonContent.css?raw";
 import leptonContentOverlayRaw from "@nora/skin/lepton/overlay/leptonContentOverlay.css?raw";
+import tromeStylesRaw from "@nora/skin/trome/css/trome.css?raw";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -82,6 +83,64 @@ function testFluerialHasStylesOrRaw(): void {
   assert(
     hasChromeStyles,
     "fluerial should have chromeStyles or chromeStylesRaw",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tests — trome theme
+// ---------------------------------------------------------------------------
+
+function testTromeReturnsUserjsNull(): void {
+  for (const isDev of [true, false]) {
+    const result = getCSSFromConfig(makeConfig("trome"), isDev);
+    assertEquals(result.userjs, null, `trome (dev=${isDev}) has no user.js`);
+  }
+}
+
+function testTromeLoadsOnlyItsChromeSheet(): void {
+  for (const isDev of [true, false]) {
+    const result = getCSSFromConfig(makeConfig("trome"), isDev);
+    assertEquals(
+      result.chromeStylesRaw?.length,
+      1,
+      `trome (dev=${isDev}) injects exactly one chrome sheet`,
+    );
+    assertEquals(
+      result.chromeStylesRaw?.[0],
+      tromeStylesRaw,
+      `trome (dev=${isDev}) injects the trome sheet`,
+    );
+    assertEquals(
+      (result.styles?.length ?? 0) + (result.stylesRaw?.length ?? 0) +
+        (result.chromeStyles?.length ?? 0),
+      0,
+      `trome (dev=${isDev}) must not register sheets for web content`,
+    );
+    assert(
+      result.useTabColorAsToolbarColor !== true,
+      `trome (dev=${isDev}) keeps its raised selected tab`,
+    );
+  }
+}
+
+function testTromeSheetDefinesAccentTokens(): void {
+  for (
+    const token of [
+      "--trome-gradient:",
+      "--trome-accent-start: light-dark(#0ea5a4",
+      "--trome-accent-end: light-dark(#4f46e5",
+      "--trome-radius: 10px",
+    ]
+  ) {
+    assert(tromeStylesRaw.includes(token), `trome.css defines ${token}`);
+  }
+  assert(
+    !/backdrop-filter\s*:/.test(tromeStylesRaw),
+    "trome.css must not use backdrop-filter (performance budget)",
+  );
+  assert(
+    tromeStylesRaw.includes("prefers-reduced-motion"),
+    "trome.css honours prefers-reduced-motion",
   );
 }
 
@@ -396,6 +455,7 @@ function testAllThemesReturnNonNullResult(): void {
     "photon",
     "protonfix",
     "proton",
+    "trome",
   ];
   for (const theme of themes) {
     const result = getCSSFromConfig(makeConfig(theme));
@@ -445,6 +505,16 @@ export async function runAllTests(): Promise<void> {
       fn: testFluerialHasUseTabColorAsToolbarColor,
     },
     { name: "fluerial has styles", fn: testFluerialHasStylesOrRaw },
+    // trome
+    { name: "trome returns null userjs", fn: testTromeReturnsUserjsNull },
+    {
+      name: "trome loads only its chrome sheet",
+      fn: testTromeLoadsOnlyItsChromeSheet,
+    },
+    {
+      name: "trome sheet defines the accent tokens",
+      fn: testTromeSheetDefinesAccentTokens,
+    },
     // lepton
     { name: "lepton returns userjs", fn: testLeptonReturnsUserjs },
     {

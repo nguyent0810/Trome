@@ -41,12 +41,28 @@ function withIntPrefs(prefs: [string, number][], fn: () => void): void {
 // Tests — getOldInterfaceConfig
 // ---------------------------------------------------------------------------
 
+function testInterfaceFreshProfileTrome(): void {
+  const pref = "floorp.browser.user.interface";
+  const had = Services.prefs.prefHasUserValue(pref);
+  const previous = Services.prefs.getIntPref(pref, 0);
+  Services.prefs.clearUserPref(pref);
+  try {
+    assertEquals(
+      getOldInterfaceConfig(),
+      "trome",
+      "a fresh profile (no saved legacy design) should get trome",
+    );
+  } finally {
+    if (had) Services.prefs.setIntPref(pref, previous);
+  }
+}
+
 function testInterfaceDefaultProton(): void {
   withIntPref("floorp.browser.user.interface", 0, () => {
     assertEquals(
       getOldInterfaceConfig(),
       "proton",
-      "default (0) should return proton for fresh profiles",
+      "an existing profile with legacy design 0 keeps proton",
     );
   });
 }
@@ -206,7 +222,7 @@ function testInterfaceInvalidValueReturnsProton(): void {
     assertEquals(
       getOldInterfaceConfig(),
       "proton",
-      "invalid interface value should fall back to the fresh-profile default (proton)",
+      "an unknown saved legacy value keeps proton (not a fresh profile)",
     );
   });
 }
@@ -253,6 +269,10 @@ function testTabbarPositionInvalidValueReturnsDefault(): void {
 
 export function runAllTests(): void {
   const tests: TestCase[] = [
+    {
+      name: "interface fresh profile → trome",
+      fn: testInterfaceFreshProfileTrome,
+    },
     { name: "interface default → proton", fn: testInterfaceDefaultProton },
     {
       name: "interface 3+0 → lepton",

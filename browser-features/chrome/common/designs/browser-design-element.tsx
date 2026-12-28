@@ -16,6 +16,7 @@ import styleBrowser from "./browser.css?inline";
 import { config, getChromeExtrasSettings } from "./configs.ts";
 import { getCSSFromConfig } from "./utils/css.ts";
 import { syncLegacyChromeExtrasPrefs } from "./utils/old-config-migrator.ts";
+import { installTromeToolbarCleanup } from "./utils/trome-toolbar-cleanup.ts";
 import { TAB_COLOR_LIKE_TOOLBAR_CSS } from "./utils/tab-color-like-toolbar.css.ts";
 // Gecko 152 renamed many CSS variables; Floorp's own components (statusbar,
 // panel-sidebar, workspaces, ...) still reference the pre-152 names. These
@@ -139,6 +140,14 @@ export function BrowserDesignElement() {
     if (design === "lepton" || design === "photon" || design === "protonfix") {
       syncLegacyChromeExtrasPrefs(settings, verticalTabs());
     }
+  });
+
+  // Trome takes a few rarely used buttons out of the nav-bar, once.
+  const isTrome = createMemo(() =>
+    config().globalConfigs.userInterface === "trome"
+  );
+  createEffect(() => {
+    if (isTrome()) onCleanup(installTromeToolbarCleanup());
   });
 
   // Register content CSS using StyleSheetService (AGENT_SHEET)
