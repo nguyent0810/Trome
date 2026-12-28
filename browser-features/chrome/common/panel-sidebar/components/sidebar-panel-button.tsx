@@ -144,14 +144,9 @@ export function PanelSidebarButton(props: {
           gPanelSidebar.changePanel(props.panel.id);
         }}
         data-container={hasContainer()}
-        style={hasContainer()
-          ? {
-            "--panel-container-color": String(
-              getUserContextColor(props.panel.userContextId ?? 0) ??
-                "currentColor",
-            ),
-          }
-          : {}}
+        data-container-color={hasContainer()
+          ? String(getUserContextColor(props.panel.userContextId ?? 0) ?? "")
+          : undefined}
       >
         <Suspense fallback={<div>I</div>}>
           <img src={faviconURL()} width="16" height="16" />

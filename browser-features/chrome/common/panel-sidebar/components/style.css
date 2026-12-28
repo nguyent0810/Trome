@@ -613,15 +613,25 @@
   }
 }
 
-/* Container: a small dot in the container colour (top start corner), quieter
- * than a full-height stripe beside every icon. */
+/* Container: a small dot in the container colour beside the icon's bottom
+ * start corner, quieter than a full-height stripe. Colours follow Firefox's
+ * container palette rather than raw CSS colour names. */
+.panel-sidebar-panel[data-container-color="blue"] { --panel-container-color: #37adff; }
+.panel-sidebar-panel:is([data-container-color="turquoise"], [data-container-color="cyan"]) { --panel-container-color: #00c79a; }
+.panel-sidebar-panel[data-container-color="green"] { --panel-container-color: #51cd00; }
+.panel-sidebar-panel[data-container-color="yellow"] { --panel-container-color: #ffcb00; }
+.panel-sidebar-panel[data-container-color="orange"] { --panel-container-color: #ff9f00; }
+.panel-sidebar-panel[data-container-color="red"] { --panel-container-color: #ff613d; }
+.panel-sidebar-panel[data-container-color="pink"] { --panel-container-color: #ff4bda; }
+.panel-sidebar-panel[data-container-color="purple"] { --panel-container-color: #af51f5; }
+
 .panel-sidebar-panel.web[data-container="true"]::before {
   content: "";
   position: absolute;
-  top: 3px;
-  inset-inline-start: 3px;
-  width: 6px;
-  height: 6px;
+  bottom: 7px;
+  inset-inline-start: 7px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--panel-container-color, currentColor);
   box-shadow: 0 0 0 1.5px var(--panel-sidebar-background-color, Canvas);

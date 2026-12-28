@@ -167,7 +167,7 @@ function testPresetWidths(): void {
   const byId = new Map(
     socialPresetPanels().map((panel: Panel) => [panel.id, panel]),
   );
-  assertEquals(byId.get("social-zalo")?.width, 520, "Zalo needs 520px");
+  assertEquals(byId.get("social-zalo")?.width, 600, "Zalo needs 600px");
   assertEquals(byId.get("social-whatsapp")?.width, 520, "WhatsApp 520px");
   assertEquals(byId.get("social-gmail")?.width, 0, "Gmail uses global width");
 }

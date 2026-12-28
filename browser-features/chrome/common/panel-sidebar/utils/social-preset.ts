@@ -37,8 +37,8 @@ export const SOCIAL_CONTAINER_GROUPS: readonly SocialContainerGroup[] = [
 ];
 
 /**
- * Sidebar order: chat first, then feeds and mail. Zalo and WhatsApp clip
- * their pages below about 520px, so they get their own width. Chat apps keep
+ * Sidebar order: chat first, then feeds and mail. WhatsApp clips its page
+ * below about 520px and Zalo below about 600px, so they get their own width. Chat apps keep
  * running in the background so their messages and badges arrive.
  */
 export const SOCIAL_SERVICES: readonly SocialService[] = [
@@ -55,7 +55,7 @@ export const SOCIAL_SERVICES: readonly SocialService[] = [
     url: "https://chat.zalo.me/",
     group: "zalo",
     mobileUserAgent: false,
-    width: 520,
+    width: 600,
     keepAlive: true,
   },
   {
