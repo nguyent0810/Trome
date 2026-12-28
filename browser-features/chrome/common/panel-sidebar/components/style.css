@@ -612,3 +612,24 @@
     transition: none;
   }
 }
+
+/* Container: a small dot in the container colour (top start corner), quieter
+ * than a full-height stripe beside every icon. */
+.panel-sidebar-panel.web[data-container="true"]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--panel-container-color, currentColor);
+  box-shadow: 0 0 0 1.5px var(--panel-sidebar-background-color, Canvas);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .panel-sidebar-panel.web[data-container="true"]::before {
+    background: CanvasText;
+  }
+}

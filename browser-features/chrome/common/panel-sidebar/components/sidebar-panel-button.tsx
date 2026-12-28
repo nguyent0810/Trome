@@ -31,6 +31,9 @@ export function PanelSidebarButton(props: {
     async () => await getFaviconURLForPanel(props.panel),
   );
 
+  /** A web panel in a container shows a small dot in its colour. */
+  const hasContainer = () =>
+    props.panel.type === "web" && (props.panel.userContextId ?? 0) !== 0;
   const isLoaded = () => panelLiveState(props.panel.id) !== null;
   // Focus mode hides every badge; the counts keep updating underneath.
   const badgeText = () =>
@@ -140,13 +143,15 @@ export function PanelSidebarButton(props: {
         onClick={() => {
           gPanelSidebar.changePanel(props.panel.id);
         }}
-        style={{
-          "border-right": props.panel.userContextId !== 0 &&
-              props.panel.userContextId !== null &&
-              props.panel.type === "web"
-            ? `2px solid ${getUserContextColor(props.panel.userContextId ?? 0)}`
-            : "none",
-        }}
+        data-container={hasContainer()}
+        style={hasContainer()
+          ? {
+            "--panel-container-color": String(
+              getUserContextColor(props.panel.userContextId ?? 0) ??
+                "currentColor",
+            ),
+          }
+          : {}}
       >
         <Suspense fallback={<div>I</div>}>
           <img src={faviconURL()} width="16" height="16" />

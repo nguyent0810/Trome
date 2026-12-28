@@ -51,6 +51,11 @@ const webPanelContextMenuAdapter: ContextMenuAdapter = {
       source: "floorp",
     },
     {
+      key: "floorp.webpanel.focus-mode",
+      selectors: ['[id="focusModeWebpanelMenu"]'],
+      source: "floorp",
+    },
+    {
       key: "floorp.webpanel.add-account",
       selectors: ['[id="addAccountWebpanelMenu"]'],
       source: "floorp",

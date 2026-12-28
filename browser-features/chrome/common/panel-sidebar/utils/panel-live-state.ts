@@ -28,6 +28,10 @@ import {
 import { getWebPanelContentBrowser } from "./web-panel-browser.ts";
 import { isFocusMode } from "./focus-mode-state.ts";
 
+const { AppConstants } = ChromeUtils.importESModule(
+  "resource://gre/modules/AppConstants.sys.mjs",
+);
+
 const SAMPLE_INTERVAL_MS = 2000;
 
 type LiveStates = ReadonlyMap<string, WebPanelLiveState>;
