@@ -341,8 +341,8 @@
       "follow": "Follow",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
-      "about": "About {{productName}}",
-      "copyright": "© {{year}} {{productName}} Projects. All rights reserved."
+      "about": "Floorp documentation",
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {
@@ -495,17 +495,18 @@
     "levels": {
       "standard": {
         "label": "Standard",
-        "description": "Blocks social media trackers, cross-site cookies, cryptominers and known fingerprinters. Tracking content is blocked in private windows. Works with every site."
+        "description": "Blocks social media trackers, cross-site cookies, cryptominers and known fingerprinters. Tracking content is blocked in private windows."
       },
       "strict": {
         "label": "Strict",
-        "description": "Also blocks tracking content in every window and asks sites not to sell or share your data (Global Privacy Control). A few sites may not work correctly."
+        "description": "Also blocks tracking content in every window and turns on Global Privacy Control. Embedded logins (Facebook or Google sign-in), comments or videos on some sites may break; you can turn protection off for a site from the shield icon in the address bar."
       },
       "custom": {
         "label": "Custom"
       }
     },
     "custom": "You currently use custom tracking-protection settings. Choosing a level above replaces them.",
-    "note": "Ad blockers such as uBlock Origin work alongside either level."
+    "note": "Ad blockers such as uBlock Origin work alongside either level.",
+    "draftNotice": "Your choice is applied when you press “Start using {{productName}}”."
   }
 }

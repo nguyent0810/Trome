@@ -400,7 +400,7 @@
         "isOfficialBuild": "（官方构建）",
         "browserDescription": "{{productName}} 是由日本 Ablaze 社区开发的浏览器，基于 Firefox 构建，致力于推动互联网发展。",
         "browser": "{{productName}}",
-        "copyright": "© 2024 {{productName}} 项目。保留所有权利。",
+        "copyright": "{{productName}} — based on Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} 是根据 Mozilla Public License 2.0 提供的开源软件，由 Firefox 开源项目和其他开源软件实现。",
         "openSourceLicenseNotice": "开源许可",
         "versionInfo": "版本",

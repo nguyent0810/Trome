@@ -11,6 +11,7 @@ import {
 import { TromeBrand } from "../../../libs/ui/brand.tsx";
 import setup from "./setup.module.css";
 import { welcomeSteps } from "./components/steps.ts";
+import { SetupPrivacyProvider } from "./app/privacy/SetupPrivacy.tsx";
 
 const WelcomePage = lazy(() => import("./app/welcome/page.tsx"));
 const LocalizationPage = lazy(() => import("./app/localization/page.tsx"));
@@ -100,9 +101,11 @@ export default function App() {
         )
         : (
           <SetupReleaseNotesProvider>
-            <MemoryRouter>
-              <WelcomeShell />
-            </MemoryRouter>
+            <SetupPrivacyProvider>
+              <MemoryRouter>
+                <WelcomeShell />
+              </MemoryRouter>
+            </SetupPrivacyProvider>
           </SetupReleaseNotesProvider>
         )}
     </I18nProvider>

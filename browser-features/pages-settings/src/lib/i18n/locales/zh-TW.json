@@ -400,7 +400,7 @@
         "isOfficialBuild": "(公式版本)",
         "browserDescription": "{{productName}} 是一款於日本誕生的瀏覽器。以 Firefox 為基礎，由 Ablaze 社開發，旨在促進網路發展。",
         "browser": "{{productName}}",
-        "copyright": "© 2024 {{productName}} Project。保留所有權利。",
+        "copyright": "{{productName}} — based on Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} 是可在 Mozilla Public License 2.0 下使用的開放原始碼軟體，由 Firefox 開放原始碼專案和其他開放原始碼軟體促成。",
         "openSourceLicenseNotice": "開放原始碼授權",
         "versionInfo": "版本",

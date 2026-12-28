@@ -412,7 +412,7 @@
         "isOfficialBuild": "(Офіційна збірка)",
         "browserDescription": "{{productName}} це браузер, розроблений в Японії. Він побудований на основі Firefox під управлінням Ablaze для покращення роботи в Інтернеті.",
         "browser": "{{productName}}",
-        "copyright": "©️ 2024 {{productName}} Project. Всі права захищені.",
+        "copyright": "{{productName}} — based on Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} це програмне забезпечення з відкритим вихідним кодом, доступне за ліцензією Mozilla Public License 2.0, що стало можливим завдяки проекту Firefox з відкритим вихідним кодом та іншому програмному забезпеченню з відкритим вихідним кодом.",
         "openSourceLicenseNotice": "Ліцензія з відкритим кодом",
         "versionInfo": "Версія",

@@ -340,8 +340,7 @@
       "follow": "팔로우",
       "terms": "이용 약관",
       "privacy": "개인 정보 보호 정책",
-      "about": "Trome Hub에 대해",
-      "copyright": "© {{year}} Trome Projects. All Rights Reserved."
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {

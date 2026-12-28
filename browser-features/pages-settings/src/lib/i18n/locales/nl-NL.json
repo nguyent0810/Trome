@@ -404,7 +404,7 @@
         "isOfficialBuild": "(Officiële versie)",
         "browserDescription": "{{productName}} is een in Japan ontwikkelde browser, door Ablaze gebouwd op Firefox om het web te verbeteren.",
         "browser": "{{productName}}",
-        "copyright": "© 2024 {{productName}} Project. Alle rechten voorbehouden.",
+        "copyright": "{{productName}} — based on Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} is opensourcesoftware beschikbaar onder de Mozilla Public License 2.0, mede mogelijk gemaakt door het Firefox-opensourceproject en andere opensourcesoftware.",
         "openSourceLicenseNotice": "Open-source-licentie",
         "versionInfo": "Versie",

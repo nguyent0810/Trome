@@ -340,8 +340,7 @@
       "follow": "Слідкувати",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
-      "about": "Про Trome",
-      "copyright": "© {{year}} Trome Projects. Всі права захищені."
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {

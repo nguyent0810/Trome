@@ -260,20 +260,18 @@ export async function runPageTests() {
     });
   }
   tests.push({
-    name: "Welcome privacy level saves Firefox category and GPC",
+    name: "Welcome privacy level stays a draft until completion",
     fn: async () => {
-      for (
-        const [level, gpc] of [["strict", true], ["standard", false]] as const
-      ) {
+      for (const level of ["standard", "strict"]) {
         await click(`input[type=radio][value=${level}]`);
-        await until(() => prefs.get(CATEGORY) === level, `${level} not saved`);
-        assertEquals(prefs.get(GPC), gpc, `${level} Global Privacy Control`);
         await step("/customize", "#setup-engine");
         await step("/privacy", "input[value=strict]");
         await until(
           () => element<HTMLInputElement>(`input[value=${level}]`).checked,
           `${level} selection lost`,
         );
+        assert(!prefs.has(CATEGORY), "Privacy saved before completion");
+        assert(!prefs.has(GPC), "GPC saved before completion");
       }
       assert(!prefs.has(MODE), "Release notes saved before completion");
     },
@@ -300,10 +298,23 @@ export async function runPageTests() {
     },
   });
   tests.push({
-    name:
-      "Welcome completion failure keeps page open; retry confirms preference",
+    name: "Welcome completion failure keeps page open; retry applies choices",
     fn: async () => {
       await finishStep();
+      faults.write = CATEGORY;
+      try {
+        await button("Start using Trome");
+        await until(
+          () => document.querySelector("[role=alert]"),
+          "Privacy failure missing",
+        );
+        assert(
+          !calls.some((call) => call.method === "close"),
+          "Closed after privacy save failure",
+        );
+      } finally {
+        faults.write = "";
+      }
       faults.write = MODE;
       try {
         await button("Start using Trome");
@@ -328,6 +339,8 @@ export async function runPageTests() {
         "disabled",
         "Trome keeps release notes off",
       );
+      assertEquals(prefs.get(CATEGORY), "strict", "Privacy draft applied");
+      assertEquals(prefs.get(GPC), true, "Strict turns on GPC");
       assertEquals(
         prefs.get("floorp.releaseNotes.choiceConfirmed"),
         true,

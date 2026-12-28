@@ -340,8 +340,7 @@
       "follow": "Подписаться",
       "terms": "Условия использования",
       "privacy": "Политика конфиденциальности",
-      "about": "О Trome",
-      "copyright": "© {{year}} Project. Все права защищены."
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {

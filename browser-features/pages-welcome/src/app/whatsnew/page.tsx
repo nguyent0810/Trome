@@ -68,20 +68,6 @@ export default function WhatsNewPage() {
       <footer className={styles.updateFooter}>
         <div className={styles.links}>
           <a
-            href="https://floorp.app/terms"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("whatsNew.footer.terms")}
-          </a>
-          <a
-            href="https://floorp.app/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("whatsNew.footer.privacy")}
-          </a>
-          <a
             href="https://docs.floorp.app"
             target="_blank"
             rel="noopener noreferrer"

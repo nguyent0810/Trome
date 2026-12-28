@@ -408,7 +408,7 @@
         "isOfficialBuild": "(Version officielle)",
         "browserDescription": "{{productName}} est un navigateur développé au Japon. Il est construit sur Firefox avec Ablaze pour améliorer le web.",
         "browser": "{{productName}}",
-        "copyright": "© 2024 {{productName}} Project. Tous droits réservés.",
+        "copyright": "{{productName}} — based on Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} est un logiciel libre disponible sous la licence publique Mozilla 2.0, rendu possible par le projet open-source Firefox et d'autres logiciels libres.",
         "openSourceLicenseNotice": "Licences Open Source",
         "versionInfo": "Version",

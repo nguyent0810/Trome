@@ -340,8 +340,7 @@
       "follow": "Ακολουθήστε",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
-      "about": "Σχετικά με το Trome",
-      "copyright": "©️ {{year}} Trome Projects. Όλα τα δικαιώματα κατοχυρωμένα."
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {

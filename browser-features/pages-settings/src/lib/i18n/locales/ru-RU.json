@@ -412,7 +412,7 @@
         "isOfficialBuild": "(Официальная сборка)",
         "browserDescription": "{{productName}} — браузер, разработанный в Японии. Он создан на базе Firefox под названием Ablaze для улучшения работы в Интернете.",
         "browser": "{{productName}}",
-        "copyright": "© 2024 {{productName}} Project. Все права защищены.",
+        "copyright": "{{productName}} — based on Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} — программа с открытым исходным кодом, доступная в соответствии с Mozilla Public License 2.0, которая стала возможной благодаря проекту Firefox с открытым исходным кодом и другим программам с открытым исходным кодом.",
         "openSourceLicenseNotice": "Лицензия на программное обеспечение с открытым исходным кодом",
         "versionInfo": "Версия",

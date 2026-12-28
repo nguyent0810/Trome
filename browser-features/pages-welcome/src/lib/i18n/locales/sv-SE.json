@@ -340,8 +340,7 @@
       "follow": "Följ",
       "terms": "Användarvillkor",
       "privacy": "Integritetspolicy",
-      "about": "Om Trome",
-      "copyright": "© {{year}} Projekt. Alla rättigheter reserverade."
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {

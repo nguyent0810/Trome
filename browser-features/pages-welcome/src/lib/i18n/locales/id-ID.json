@@ -340,8 +340,7 @@
       "follow": "Ikuti",
       "terms": "Ketentuan Layanan",
       "privacy": "Kebijakan Privasi",
-      "about": "Tentang Trome",
-      "copyright": "© {{year}} Trome Projects. Semua hak cipta dilindungi undang-undang."
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {

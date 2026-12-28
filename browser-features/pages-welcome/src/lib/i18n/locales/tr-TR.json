@@ -340,8 +340,7 @@
       "follow": "Takip Et",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
-      "about": "Trome Hakkında",
-      "copyright": "© {{year}} Trome Projesi. Tüm hakları saklıdır."
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {

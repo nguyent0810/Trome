@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { RadioCard } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { Shield, ShieldCheck } from "lucide-react";
@@ -6,66 +6,38 @@ import Navigation from "../../components/Navigation.tsx";
 import { useSetupReleaseNotesChoice } from "../../components/ReleaseNotesChoice.tsx";
 import { SelectionBadge, SetupInfo } from "../../components/SetupControls.tsx";
 import styles from "../../setup.module.css";
-import { getPrivacyLevel, setPrivacyLevel } from "./dataManager.ts";
 import { PRIVACY_LEVELS } from "./privacy-level.ts";
-import type { CurrentPrivacyLevel } from "./types.ts";
+import { useSetupPrivacy } from "./SetupPrivacy.tsx";
 
 const levelIcons = { standard: Shield, strict: ShieldCheck };
 
 export default function PrivacyPage() {
   const { t } = useTranslation();
   const { choice, setReviewed } = useSetupReleaseNotesChoice();
-  const [level, setLevel] = useState<CurrentPrivacyLevel | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(false);
+  const { level, ready, error, choose } = useSetupPrivacy();
 
   // Trome has no release-notes blog: keep automatic release notes off.
-  const { ready, setMode } = choice;
+  const { ready: releaseNotesReady, setMode } = choice;
   useEffect(() => {
-    if (!ready) return;
+    if (!releaseNotesReady) return;
     setMode("disabled");
     setReviewed(true);
-  }, [ready, setMode, setReviewed]);
-
-  useEffect(() => {
-    let active = true;
-    getPrivacyLevel().then((value) => {
-      if (active) setLevel(value);
-    }).catch(() => {
-      if (active) setError(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  async function choose(value: string) {
-    const next = PRIVACY_LEVELS.find((item) => item === value);
-    if (!next || saving) return;
-    setSaving(true);
-    setError(false);
-    try {
-      await setPrivacyLevel(next);
-      setLevel(next);
-    } catch (error) {
-      console.error("[Welcome] Could not save privacy level", error);
-      setError(true);
-    } finally {
-      setSaving(false);
-    }
-  }
+  }, [releaseNotesReady, setMode, setReviewed]);
 
   return (
     <div>
       <h2>{t("privacyStep.title")}</h2>
-      {level === null && !error && <p role="status">{t("ui.loading")}</p>}
+      {!ready && !error && <p role="status">{t("ui.loading")}</p>}
       <RadioCard.Root
         unstyled
         value={level === null || level === "custom" ? null : level}
-        disabled={level === null || saving}
+        disabled={!ready}
         aria-label={t("privacyStep.title")}
         className={styles.radioStack}
-        onValueChange={({ value }) => void choose(value ?? "")}
+        onValueChange={({ value }) => {
+          const next = PRIVACY_LEVELS.find((item) => item === value);
+          if (next) choose(next);
+        }}
       >
         {PRIVACY_LEVELS.map((value) => {
           const Icon = levelIcons[value];
@@ -98,6 +70,7 @@ export default function PrivacyPage() {
         <p className={styles.muted}>{t("privacyStep.custom")}</p>
       )}
       <SetupInfo>{t("privacyStep.note")}</SetupInfo>
+      <p className={styles.muted}>{t("privacyStep.draftNotice")}</p>
       {error && <p role="alert" className={styles.error}>{t("ui.saveError")}
       </p>}
       <Navigation />

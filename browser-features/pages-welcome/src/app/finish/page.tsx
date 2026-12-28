@@ -10,9 +10,11 @@ import styles from "../../setup.module.css";
 import { SetupSummary } from "../../components/SetupSummary.tsx";
 import { SetupInfo } from "../../components/SetupControls.tsx";
 import { BackupDisclosure } from "../../components/BackupDisclosure.tsx";
+import { useSetupPrivacy } from "../privacy/SetupPrivacy.tsx";
 export default function FinishPage() {
   const { t } = useTranslation();
   const { choice, reviewed } = useSetupReleaseNotesChoice();
+  const privacy = useSetupPrivacy();
   const [defaultStatus, setDefaultStatus] = useState<
     "idle" | "saving" | "success" | "error"
   >("idle");
@@ -26,6 +28,7 @@ export default function FinishPage() {
     }
   }
   async function closeWelcomePage() {
+    if (!await privacy.apply()) return;
     if (!await choice.confirm()) return;
     globalThis.open("about:newtab", "_blank");
     setTimeout(() => globalThis.close(), 50);
@@ -64,6 +67,9 @@ export default function FinishPage() {
       </section>
       <BackupDisclosure />
       <SetupInfo>{t("setupV5.finishNotice")}</SetupInfo>
+      {privacy.error && (
+        <p role="alert" className={styles.error}>{t("ui.saveError")}</p>
+      )}
       {choice.error && (
         <p role="alert" className={styles.error}>{t("releaseNotes.error")}</p>
       )}

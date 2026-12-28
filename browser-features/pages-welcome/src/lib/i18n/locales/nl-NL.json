@@ -340,8 +340,7 @@
       "follow": "Volg",
       "terms": "Gebruiksvoorwaarden",
       "privacy": "Privacy Beleid",
-      "about": "Over Trome",
-      "copyright": "© {{year}} Trome Projects. Alle rechten voorbehouden."
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {

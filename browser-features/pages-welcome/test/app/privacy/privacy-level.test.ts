@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @colocated-env browser
 import {
+  pendingPrivacyWrites,
   PRIVACY_LEVELS,
   privacyLevelFromPrefs,
   privacyPrefWrites,
@@ -23,17 +24,50 @@ const tests: TestCase[] = [
     },
   },
   {
-    name: "Strict blocks trackers and sends Global Privacy Control",
+    name: "Strict blocks trackers and turns on Global Privacy Control",
     fn: () => {
       assertEquals(
         JSON.stringify(privacyPrefWrites("strict")),
         JSON.stringify({ category: "strict", globalPrivacyControl: true }),
         "strict writes",
       );
+    },
+  },
+  {
+    name: "Standard leaves the user's Global Privacy Control untouched",
+    fn: () => {
+      const writes = privacyPrefWrites("standard");
+      assertEquals(writes.category, "standard", "standard category");
       assertEquals(
+        "globalPrivacyControl" in writes,
+        false,
+        "standard must not write GPC",
+      );
+    },
+  },
+  {
+    name: "Setup applies only a draft that differs from the current level",
+    fn: () => {
+      assertEquals(pendingPrivacyWrites("standard", null), null, "no draft");
+      assertEquals(
+        pendingPrivacyWrites("strict", "strict"),
+        null,
+        "unchanged strict",
+      );
+      assertEquals(
+        pendingPrivacyWrites("standard", "standard"),
+        null,
+        "unchanged standard",
+      );
+      assertEquals(
+        JSON.stringify(pendingPrivacyWrites("standard", "strict")),
+        JSON.stringify(privacyPrefWrites("strict")),
+        "standard to strict",
+      );
+      assertEquals(
+        JSON.stringify(pendingPrivacyWrites("custom", "standard")),
         JSON.stringify(privacyPrefWrites("standard")),
-        JSON.stringify({ category: "standard", globalPrivacyControl: false }),
-        "standard writes",
+        "custom replaced by an explicit choice",
       );
     },
   },

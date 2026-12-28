@@ -404,7 +404,7 @@
         "isOfficialBuild": "(Officiellt bygge)",
         "browserDescription": "{{productName}} är en webbläsare som utvecklats i Japan. Den bygger på Firefox under Ablaze för att förbättra webben.",
         "browser": "{{productName}}",
-        "copyright": "© 2024 {{productName}} Projekt. Alla rättigheter reserverade.",
+        "copyright": "{{productName}} — based on Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} är en programvara med öppen källkod som är tillgänglig under Mozilla Public License 2.0, vilket möjliggörs av Firefox-projektet med öppen källkod och annan programvara med öppen källkod.",
         "openSourceLicenseNotice": "Öppen källkod licens",
         "versionInfo": "Version",

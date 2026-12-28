@@ -22,7 +22,22 @@ export function privacyLevelFromPrefs(
   return "standard";
 }
 
-/** Firefox applies the category's tracker and cookie prefs when it changes. */
+/**
+ * Firefox applies the category's tracker and cookie prefs when it changes.
+ * Only Strict turns Global Privacy Control on; Standard never turns off a
+ * GPC choice the user made.
+ */
 export function privacyPrefWrites(level: PrivacyLevel): PrivacyPrefWrites {
-  return { category: level, globalPrivacyControl: level === "strict" };
+  return level === "strict"
+    ? { category: level, globalPrivacyControl: true }
+    : { category: level };
+}
+
+/** Writes for the setup draft, or null when nothing would change. */
+export function pendingPrivacyWrites(
+  current: CurrentPrivacyLevel,
+  draft: PrivacyLevel | null,
+): PrivacyPrefWrites | null {
+  if (draft === null || draft === current) return null;
+  return privacyPrefWrites(draft);
 }

@@ -400,7 +400,7 @@
         "isOfficialBuild": "(Official Build)",
         "browserDescription": "{{productName}} là trình duyệt cá nhân xây dựng trên Floorp và Firefox: nhẹ, nhanh, dành cho những ứng dụng bạn dùng mỗi ngày.",
         "browser": "{{productName}}",
-        "copyright": "© 2024 {{productName}} Project. All rights reserved.",
+        "copyright": "{{productName}} — dựa trên Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} is open-source software available under the Mozilla Public License 2.0, made possible by the Firefox open-source project and other open-source software.",
         "openSourceLicenseNotice": "Open Source License",
         "versionInfo": "Version",

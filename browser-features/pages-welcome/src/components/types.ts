@@ -1,4 +1,3 @@
-import type { CurrentPrivacyLevel } from "../app/privacy/types.ts";
 import type { ReactNode } from "react";
 
 export interface SetupSelectProps {
@@ -18,7 +17,6 @@ export interface NavigationProps {
 export interface SetupSummaryData {
   language: string;
   engine: string;
-  privacy: CurrentPrivacyLevel;
 }
 
 export interface CurrentSettingProps {

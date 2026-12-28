@@ -404,7 +404,7 @@
         "isOfficialBuild": "(Resmi Yapı)",
         "browserDescription": "{{productName}} Japonya'da geliştirilen bir tarayıcıdır. Web'i geliştirmek için Ablaze altında Firefox üzerine inşa edilmiştir.",
         "browser": "{{productName}}",
-        "copyright": "© 2024 {{productName}} Projesi. Tüm hakları saklıdır.",
+        "copyright": "{{productName}} — based on Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}}, Mozilla Kamu Lisansı 2.0 kapsamıda bulunan Firefox açık kaynak projesi ve diğer açık kaynak yazılımlar sayesinde mümkün kılınan açık kaynaklı bir yazılımdır.",
         "openSourceLicenseNotice": "Açık Kaynak Lisansı",
         "versionInfo": "Sürüm",

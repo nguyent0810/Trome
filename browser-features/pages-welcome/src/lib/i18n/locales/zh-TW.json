@@ -340,8 +340,7 @@
       "follow": "追蹤",
       "terms": "服務條款",
       "privacy": "隱私權政策",
-      "about": "關於 Trome",
-      "copyright": "© {{year}} Trome Projects。保留所有權利。"
+      "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },
   "ui": {

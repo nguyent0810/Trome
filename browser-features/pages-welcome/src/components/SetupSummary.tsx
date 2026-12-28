@@ -8,7 +8,7 @@ import {
   getNativeNames,
 } from "../app/localization/dataManager.ts";
 import { useTheme } from "./theme-provider.tsx";
-import { getPrivacyLevel } from "../app/privacy/dataManager.ts";
+import { useSetupPrivacy } from "../app/privacy/SetupPrivacy.tsx";
 import { Button } from "../../../../libs/ui/button.tsx";
 import styles from "../setup.module.css";
 import type { SetupSummaryData } from "./types.ts";
@@ -17,22 +17,19 @@ import { Languages, Monitor, Pencil, Search, Shield } from "lucide-react";
 export function SetupSummary() {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const privacy = useSetupPrivacy();
   const [data, setData] = useState<SetupSummaryData | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     setError(false);
-    Promise.all([getLocaleData(), getDefaultEngine(), getPrivacyLevel()]).then(
-      async ([locale, engine, privacy]) => {
+    Promise.all([getLocaleData(), getDefaultEngine()]).then(
+      async ([locale, engine]) => {
         const code = locale.localeInfo.appLocaleRaw;
         const names = await getNativeNames([code]).catch(() => [code]);
         if (active) {
-          setData({
-            language: names[0] || code,
-            engine: engine.name,
-            privacy,
-          });
+          setData({ language: names[0] || code, engine: engine.name });
         }
       },
     ).catch((error) => {
@@ -78,7 +75,9 @@ export function SetupSummary() {
     },
     {
       label: t("privacyStep.title"),
-      value: t(`privacyStep.levels.${data.privacy}.label`),
+      value: privacy.level
+        ? t(`privacyStep.levels.${privacy.level}.label`)
+        : t("ui.loading"),
       path: "/privacy",
       icon: Shield,
     },

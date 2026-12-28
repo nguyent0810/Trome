@@ -404,7 +404,7 @@
         "isOfficialBuild": "(Official Build)",
         "browserDescription": "Το {{productName}} είναι ένα πρόγραμμα περιήγησης που αναπτύχθηκε στην Ιαπωνία. Είναι βασισμένο στον Firefox υπό την Ablaze για τη βελτίωση του διαδικτύου.",
         "browser": "{{productName}}",
-        "copyright": "©️ 2024 {{productName}} Project. Όλα τα δικαιώματα κατοχυρωμένα.",
+        "copyright": "{{productName}} — based on Floorp (MPL-2.0)",
         "openSourceLicense": "Το {{productName}} είναι λογισμικό ανοιχτού κώδικα που διατίθεται υπό την Mozilla Public License 2.0, που καθίσταται δυνατή από το έργο ανοικτού κώδικα Firefox και άλλο λογισμικό ανοιχτού κώδικα.",
         "openSourceLicenseNotice": "Άδεια Ανοικτού Κώδικα",
         "versionInfo": "Έκδοση",
