@@ -1175,7 +1175,7 @@ jobs:
 
           if [ "${IS_BETA}" = "true" ]; then
             UPDATE_CHANNEL="beta"
-            if BETA_BRANDING=$(find_branding_dir "floorp-daylight" "noraneko-daylight" "noraneko-alpha"); then
+            if BETA_BRANDING=$(find_branding_dir "trome" "floorp-daylight" "noraneko-daylight" "noraneko-alpha"); then
               sed -i "s|MOZ_BRANDING_DIRECTORY=browser/branding/unofficial|MOZ_BRANDING_DIRECTORY=browser/branding/${BETA_BRANDING}|g" "${CONFVARS}"
               echo "ac_add_options --enable-update-channel=${UPDATE_CHANNEL}" >> mozconfig
               echo "ac_add_options --with-branding=browser/branding/${BETA_BRANDING}" >> mozconfig
@@ -1194,7 +1194,7 @@ jobs:
             )
           else
             UPDATE_CHANNEL="release"
-            if RELEASE_BRANDING=$(find_branding_dir "floorp-official" "noraneko-official" "noraneko"); then
+            if RELEASE_BRANDING=$(find_branding_dir "trome" "floorp-official" "noraneko-official" "noraneko"); then
               sed -i "s|MOZ_BRANDING_DIRECTORY=browser/branding/unofficial|MOZ_BRANDING_DIRECTORY=browser/branding/${RELEASE_BRANDING}|g" "${CONFVARS}"
               echo "ac_add_options --enable-update-channel=${UPDATE_CHANNEL}" >> mozconfig
               echo "ac_add_options --with-branding=browser/branding/${RELEASE_BRANDING}" >> mozconfig
@@ -1205,12 +1205,14 @@ jobs:
               exit 1
             fi
             VERSION_DISPLAY="$(cat ./browser/config/version_display.txt | tr -d '\r\n')"
-            BASE_URL="updates.floorp.app/browser/stable/"
+            # Trome: updates come from this repository's "stable" release,
+            # never from Floorp's update server.
+            BASE_URL="github.com/${{ github.repository }}/releases/download/stable/"
             declare -A PLATFORM_UPDATE_SUFFIX=(
-              ["Windows-x86_64"]="WINNT/x86_64/"
-              ["Linux-x86_64"]="Linux/x86_64/"
-              ["Linux-aarch64"]="Linux/aarch64/"
-              ["macOS-x86_64"]="Darwin/x86_64/"
+              ["Windows-x86_64"]="WINNT_x86_64-msvc-x64."
+              ["Linux-x86_64"]="Linux_x86_64."
+              ["Linux-aarch64"]="Linux_aarch64."
+              ["macOS-x86_64"]="Darwin_Universal."
             )
             echo "Using release update target version ${VERSION_DISPLAY}"
           fi
