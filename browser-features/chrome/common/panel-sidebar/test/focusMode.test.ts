@@ -3,6 +3,7 @@
 
 import {
   DEFAULT_FOCUS_SCHEDULE,
+  describeScheduleDays,
   type FocusOverride,
   type FocusSchedule,
   formatTime,
@@ -247,6 +248,29 @@ function testNextChange(): void {
   );
 }
 
+function testDescribeDays(): void {
+  const labels = {
+    everyDay: "every day",
+    weekdays: "weekdays",
+    weekend: "weekends",
+    // Sunday first, as Date.getDay() counts.
+    names: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  };
+  assertEquals(describeScheduleDays([1, 2, 3, 4, 5], labels), "weekdays", "");
+  assertEquals(
+    describeScheduleDays([0, 1, 2, 3, 4, 5, 6], labels),
+    "every day",
+    "all",
+  );
+  assertEquals(describeScheduleDays([0, 6], labels), "weekends", "weekend");
+  assertEquals(
+    describeScheduleDays([0, 1, 3], labels),
+    "Mon, Wed, Sun",
+    "listed Monday first",
+  );
+  assertEquals(describeScheduleDays([], labels), "", "no days");
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "parse schedule", fn: testParseSchedule },
@@ -258,6 +282,7 @@ export function runAllTests(): void {
     { name: "overrides", fn: testOverrides },
     { name: "toggle", fn: testToggle },
     { name: "next change", fn: testNextChange },
+    { name: "describe days", fn: testDescribeDays },
   ];
   const failures: string[] = [];
   for (const test of tests) {

@@ -146,9 +146,9 @@ export class KeyboardShortcutController {
 
     for (const [_id, shortcut] of Object.entries(shortcuts)) {
       if (this.isShortcutMatch(shortcut, code)) {
-        this.executeShortcut(shortcut);
+        const handled = this.executeShortcut(shortcut);
         this.resetState();
-        return true;
+        return handled;
       }
     }
 
@@ -182,7 +182,8 @@ export class KeyboardShortcutController {
     return currentCode === key;
   }
 
-  private executeShortcut(shortcut: ShortcutConfig): void {
+  /** False only when the action reports it had nothing to do. */
+  private executeShortcut(shortcut: ShortcutConfig): boolean {
     if (isSafeErrorHandling()) {
       // Experiment: ks_safe_error_handling (treatment)
       // Expanded try-catch covers both getAction() resolution and fn()
@@ -190,7 +191,7 @@ export class KeyboardShortcutController {
       try {
         const fn = getKeyboardShortcutAction(shortcut.action);
         if (fn) {
-          fn(this.targetWindow);
+          return fn(this.targetWindow) !== false;
         }
       } catch (e) {
         console.error(
@@ -203,7 +204,7 @@ export class KeyboardShortcutController {
       const fn = getKeyboardShortcutAction(shortcut.action);
       if (fn) {
         try {
-          fn(this.targetWindow);
+          return fn(this.targetWindow) !== false;
         } catch (e) {
           console.error(
             `[keyboard-shortcut] Action "${shortcut.action}" failed:`,
@@ -212,5 +213,8 @@ export class KeyboardShortcutController {
         }
       }
     }
+    // A matched shortcut keeps the key even when its action is missing or
+    // failed, as before.
+    return true;
   }
 }

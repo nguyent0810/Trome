@@ -3,6 +3,7 @@
 
 import {
   addedCatalogKeys,
+  catalogGridMove,
   catalogPanel,
   catalogService,
   SERVICE_CATALOG,
@@ -115,6 +116,23 @@ function testMonogram(): void {
   assertEquals(serviceMonogram(""), "?", "empty name");
 }
 
+function testGridMove(): void {
+  // 10 tiles in 4 columns: rows 0-3, 4-7, 8-9.
+  const move = (index: number, key: string) =>
+    catalogGridMove(index, key, 10, 4);
+  assertEquals(move(0, "ArrowRight"), 1, "right");
+  assertEquals(move(3, "ArrowRight"), 4, "right wraps to the next row");
+  assertEquals(move(9, "ArrowRight"), 9, "stops at the last tile");
+  assertEquals(move(0, "ArrowLeft"), 0, "stops at the first tile");
+  assertEquals(move(5, "ArrowDown"), 9, "down to the shorter last row");
+  assertEquals(move(2, "ArrowDown"), 6, "down");
+  assertEquals(move(6, "ArrowUp"), 2, "up");
+  assertEquals(move(1, "ArrowUp"), 1, "top row stays");
+  assertEquals(move(6, "Home"), 0, "home");
+  assertEquals(move(2, "End"), 9, "end");
+  assertEquals(move(2, "Enter"), null, "other keys are not handled");
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "catalog shape", fn: testCatalogShape },
@@ -122,6 +140,7 @@ export function runAllTests(): void {
     { name: "added detection", fn: testAddedDetection },
     { name: "catalog panel", fn: testCatalogPanel },
     { name: "monogram", fn: testMonogram },
+    { name: "grid move", fn: testGridMove },
   ];
   const failures: string[] = [];
   for (const test of tests) {

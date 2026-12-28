@@ -22,9 +22,10 @@ export function webPanelActionId(n: number): string {
 }
 
 /**
- * Alt+1...9 on Windows (Ctrl+1...8 already select tabs), Ctrl+1...9 on macOS
- * (Option+digit types characters, Cmd+digit selects tabs). None on Linux,
- * where Firefox selects tabs with Alt+digit.
+ * Alt+1...9 on Windows (Ctrl+1...8 already select tabs). Ctrl+Option+1...9 on
+ * macOS: Option+digit types characters, Cmd+digit selects tabs and
+ * Ctrl+digit switches Mission Control desktops. None on Linux, where Firefox
+ * selects tabs with Alt+digit.
  */
 export function createWebPanelShortcuts(
   platform: string,
@@ -38,7 +39,7 @@ export function createWebPanelShortcuts(
     const action = webPanelActionId(n);
     shortcuts[action] = {
       key: `Digit${n}`,
-      modifiers: { alt: !isMac, ctrl: isMac, meta: false, shift: false },
+      modifiers: { alt: true, ctrl: isMac, meta: false, shift: false },
       action,
     };
   }

@@ -9,13 +9,14 @@
  * leads to the full "Add panel" form for any other site or tool.
  */
 
-import { createMemo, createSignal, For } from "solid-js";
+import { createMemo, createSignal, For, onCleanup } from "solid-js";
 import { render } from "@nora/solid-xul";
 import i18next from "i18next";
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
 import { panelSidebarConfig, panelSidebarData } from "../data/data.ts";
 import {
   addedCatalogKeys,
+  catalogGridMove,
   catalogPanelId,
   SERVICE_CATALOG,
   serviceMonogram,
@@ -26,6 +27,26 @@ import { showPanelSidebarAddModal } from "./panel-sidebar-modal.tsx";
 import type { CPanelSidebar } from "./panel-sidebar.tsx";
 
 export const SERVICE_CATALOG_POPUP_ID = "panel-sidebar-catalog";
+/** Must match grid-template-columns in style.css. */
+const CATALOG_COLUMNS = 4;
+
+function catalogTiles(): HTMLElement[] {
+  return [
+    ...(catalogPopup()?.querySelectorAll<HTMLElement>(".trome-catalog-tile") ??
+      []),
+  ];
+}
+
+/** Arrow keys, Home and End move between tiles. */
+function handleGridKeyDown(event: KeyboardEvent): void {
+  const tiles = catalogTiles();
+  const index = tiles.indexOf(event.target as HTMLElement);
+  if (index < 0) return;
+  const next = catalogGridMove(index, event.key, tiles.length, CATALOG_COLUMNS);
+  if (next === null) return;
+  event.preventDefault();
+  tiles[next]?.focus();
+}
 
 const getTexts = () => ({
   title: i18next.t("panelSidebar.catalog.title"),
@@ -124,7 +145,7 @@ function ServiceCatalogPopup(props: { ctx: CPanelSidebar }) {
           </h2>
           <p class="trome-catalog-subtitle">{texts().subtitle}</p>
         </div>
-        <div class="trome-catalog-grid" role="list">
+        <div class="trome-catalog-grid" onKeyDown={handleGridKeyDown}>
           <For each={SERVICE_CATALOG}>
             {(service) => (
               <CatalogTile
@@ -171,4 +192,10 @@ export function renderServiceCatalog(ctx: CPanelSidebar): void {
   render(() => <ServiceCatalogPopup ctx={ctx} />, popupSet, {
     hotCtx: import.meta.hot,
   });
+  // Keyboard users land on the first tile.
+  const focusFirstTile = () => catalogTiles()[0]?.focus();
+  catalogPopup()?.addEventListener("popupshown", focusFirstTile);
+  onCleanup(() =>
+    catalogPopup()?.removeEventListener("popupshown", focusFirstTile)
+  );
 }

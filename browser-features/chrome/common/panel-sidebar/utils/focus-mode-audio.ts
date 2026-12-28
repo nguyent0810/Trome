@@ -6,12 +6,13 @@
 /**
  * Focus mode mutes every loaded web panel, including ones that load while it
  * is on, and unmutes on leaving only what it muted itself: a panel the user
- * muted before stays muted, and one the user unmuted during focus mode is
- * not muted again.
+ * muted before stays muted, and one whose sound the user changes by hand
+ * during focus mode keeps the user's choice (see FocusMuteLedger).
  */
 
 import { createEffect, onCleanup } from "solid-js";
 import { isFocusMode } from "./focus-mode-state.ts";
+import { FocusMuteLedger } from "./focus-mute-ledger.ts";
 import { panelLiveStates } from "./panel-live-state.ts";
 import {
   getWebPanelContentBrowser,
@@ -19,26 +20,26 @@ import {
   type WebPanelBrowserElement,
 } from "./web-panel-browser.ts";
 
-export function watchFocusModeAudio(): void {
-  /** Browsers seen during this focus session, muted by us or not. */
-  let seen = new WeakSet<WebPanelBrowserElement>();
-  /** What focus mode muted, to restore on leaving it. */
-  const mutedByFocus = new Map<string, WebPanelBrowserElement>();
+const ledger = new FocusMuteLedger<WebPanelBrowserElement>();
 
-  const restore = () => {
-    for (const browser of mutedByFocus.values()) {
-      try {
-        if (browser.isConnected && browser.audioMuted) {
-          setWebPanelMuted(browser, false);
-        }
-      } catch (error) {
-        console.warn("[PanelSidebar] Failed to unmute web panel", error);
+/** Call when the user mutes or unmutes a panel themselves. */
+export function forgetFocusMute(panelId: string): void {
+  ledger.forget(panelId);
+}
+
+function restore(): void {
+  for (const [, browser] of ledger.takeRestorable()) {
+    try {
+      if (browser.isConnected && browser.audioMuted) {
+        setWebPanelMuted(browser, false);
       }
+    } catch (error) {
+      console.warn("[PanelSidebar] Failed to unmute web panel", error);
     }
-    mutedByFocus.clear();
-    seen = new WeakSet();
-  };
+  }
+}
 
+export function watchFocusModeAudio(): void {
   createEffect(() => {
     const focus = isFocusMode();
     // Re-run when panels load or unload.
@@ -49,14 +50,13 @@ export function watchFocusModeAudio(): void {
     }
     for (const panelId of states.keys()) {
       const browser = getWebPanelContentBrowser(panelId);
-      if (!browser || seen.has(browser)) continue;
-      seen.add(browser);
+      if (!browser) continue;
       try {
-        if (!browser.audioMuted) {
+        if (ledger.observe(panelId, browser, browser.audioMuted === true)) {
           setWebPanelMuted(browser, true);
-          mutedByFocus.set(panelId, browser);
         }
       } catch (error) {
+        ledger.forget(panelId);
         console.warn("[PanelSidebar] Failed to mute web panel", error);
       }
     }

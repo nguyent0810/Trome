@@ -381,7 +381,12 @@
       "toggle": "Chế độ Tập trung",
       "tooltipOff": "Bật chế độ Tập trung: ẩn số tin chưa đọc và tắt tiếng ứng dụng",
       "tooltipOn": "Đang bật chế độ Tập trung: ẩn số tin chưa đọc, tắt tiếng ứng dụng. Bấm để tắt.",
-      "schedule": "Tự bật vào giờ làm, Thứ Hai–Thứ Sáu, {{start}}–{{end}}"
+      "schedule": "Tự bật theo lịch ({{days}}, {{start}}–{{end}})",
+      "days": {
+        "everyDay": "hằng ngày",
+        "weekdays": "Thứ Hai–Thứ Sáu",
+        "weekend": "cuối tuần"
+      }
     }
   },
   "chrome_css": {

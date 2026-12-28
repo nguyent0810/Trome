@@ -12,7 +12,7 @@ import {
   setFocusScheduleEnabled,
   toggleFocusMode,
 } from "../utils/focus-mode-state.ts";
-import { formatTime } from "../utils/focus-mode.ts";
+import { describeScheduleDays, formatTime } from "../utils/focus-mode.ts";
 
 const getTexts = () => ({
   on: i18next.t("panelSidebar.focusMode.tooltipOn"),
@@ -20,8 +20,26 @@ const getTexts = () => ({
   toggle: i18next.t("panelSidebar.focusMode.toggle"),
 });
 
+/** Short weekday names in the UI language, Sunday first. */
+function weekdayNames(): string[] {
+  const format = new Intl.DateTimeFormat(i18next.language || undefined, {
+    weekday: "short",
+  });
+  // 2027-01-03 is a Sunday.
+  return Array.from(
+    { length: 7 },
+    (_, day) => format.format(new Date(2027, 0, 3 + day)),
+  );
+}
+
 const scheduleLabel = () =>
   i18next.t("panelSidebar.focusMode.schedule", {
+    days: describeScheduleDays(focusSchedule().days, {
+      everyDay: i18next.t("panelSidebar.focusMode.days.everyDay"),
+      weekdays: i18next.t("panelSidebar.focusMode.days.weekdays"),
+      weekend: i18next.t("panelSidebar.focusMode.days.weekend"),
+      names: weekdayNames(),
+    }),
     start: formatTime(focusSchedule().start),
     end: formatTime(focusSchedule().end),
   });

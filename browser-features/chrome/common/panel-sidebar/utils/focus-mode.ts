@@ -50,6 +50,30 @@ function parseTime(value: unknown): number | null {
   return hours * 60 + minutes;
 }
 
+/** Words for `describeScheduleDays`; `names` start at Sunday. */
+export type ScheduleDayLabels = {
+  everyDay: string;
+  weekdays: string;
+  weekend: string;
+  names: readonly string[];
+};
+
+/** "weekdays", "every day", "weekends", or the days listed Monday first. */
+export function describeScheduleDays(
+  days: readonly number[],
+  labels: ScheduleDayLabels,
+): string {
+  const key = [...new Set(days)].sort((a, b) => a - b).join(",");
+  if (key === "0,1,2,3,4,5,6") return labels.everyDay;
+  if (key === "1,2,3,4,5") return labels.weekdays;
+  if (key === "0,6") return labels.weekend;
+  if (key === "") return "";
+  return key.split(",").map(Number)
+    .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+    .map((day) => labels.names[day] ?? String(day))
+    .join(", ");
+}
+
 /** 540 -> "09:00". */
 export function formatTime(minutes: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");

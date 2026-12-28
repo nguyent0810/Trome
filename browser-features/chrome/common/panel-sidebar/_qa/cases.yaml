@@ -115,7 +115,7 @@ items:
 
   - id: web-panel-shortcuts
     spec: browser-features/chrome/common/keyboard-shortcut/test/keyboardShortcutWebPanel.test.ts
-    purpose: Alt+1...9 (Ctrl on macOS, none on Linux) opens the n-th web panel of the rail, and pressing it again closes it; existing custom shortcuts are kept.
+    purpose: Alt+1...9 (Ctrl+Option on macOS, none on Linux) opens the n-th web panel of the rail, and pressing it again closes it; a digit past the last panel passes through; existing custom shortcuts are kept.
     modes: [pr, stable]
     targets: [windows-x64, macos-arm64, macos-x64]
     exclusions: {}

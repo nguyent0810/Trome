@@ -288,3 +288,34 @@ export function serviceMonogram(name: string): string {
   const words = name.split(/\s+/).filter(Boolean);
   return (words[words.length - 1]?.[0] ?? "?").toUpperCase();
 }
+
+/**
+ * Arrow-key movement through the catalog grid: the tile index to focus, or
+ * null for keys the grid does not handle. Moves stop at the edges.
+ */
+export function catalogGridMove(
+  index: number,
+  key: string,
+  count: number,
+  columns: number,
+): number | null {
+  const last = count - 1;
+  switch (key) {
+    case "ArrowRight":
+      return Math.min(index + 1, last);
+    case "ArrowLeft":
+      return Math.max(index - 1, 0);
+    case "ArrowDown":
+      return Math.floor(index / columns) === Math.floor(last / columns)
+        ? index
+        : Math.min(index + columns, last);
+    case "ArrowUp":
+      return index - columns >= 0 ? index - columns : index;
+    case "Home":
+      return 0;
+    case "End":
+      return last;
+    default:
+      return null;
+  }
+}

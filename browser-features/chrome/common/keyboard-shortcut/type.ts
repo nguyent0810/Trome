@@ -38,7 +38,11 @@ export type Modifiers = t.TypeOf<typeof zModifiers>;
 export type ShortcutConfig = t.TypeOf<typeof zShortcutConfig>;
 export type KeyboardShortcutConfig = t.TypeOf<typeof zKeyboardShortcutConfig>;
 
-export type KeyboardActionFn = (win: Window) => void;
+/**
+ * A shortcut action. Returning false means "nothing to do here" (e.g. Alt+7
+ * with five sidebar apps): the key then reaches the page and other handlers.
+ */
+export type KeyboardActionFn = (win: Window) => void | boolean;
 
 export interface KeyboardOnlyActionRegistration {
   name: string;

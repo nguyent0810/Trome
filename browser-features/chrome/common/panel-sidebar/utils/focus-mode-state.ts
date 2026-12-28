@@ -67,12 +67,20 @@ function createFocusMode() {
     }
   };
 
+  // Timers pause while the machine sleeps: look again on waking, and when
+  // the window comes back to the front.
+  const wakeObserver = { observe: () => evaluate() };
+
   evaluate();
   Services.prefs.addObserver(FOCUS_OVERRIDE_PREF, evaluate);
   Services.prefs.addObserver(FOCUS_SCHEDULE_PREF, evaluate);
+  Services.obs.addObserver(wakeObserver, "wake_notification");
+  globalThis.addEventListener("activate", evaluate);
   onCleanup(() => {
     Services.prefs.removeObserver(FOCUS_OVERRIDE_PREF, evaluate);
     Services.prefs.removeObserver(FOCUS_SCHEDULE_PREF, evaluate);
+    Services.obs.removeObserver(wakeObserver, "wake_notification");
+    globalThis.removeEventListener("activate", evaluate);
     if (timer !== undefined) clearTimeout(timer);
   });
 

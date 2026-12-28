@@ -19,6 +19,13 @@ import {
   KEYBOARD_ONLY_ACTIONS,
 } from "../actions.ts";
 import type { KeyboardShortcutConfig, ShortcutConfig } from "../type.ts";
+import { KeyboardShortcutController } from "../controller.ts";
+import {
+  KEYBOARD_SHORTCUT_CONFIG_PREF,
+  KEYBOARD_SHORTCUT_ENABLED_PREF,
+  setConfig,
+  setEnabled,
+} from "../config.ts";
 
 function testDefaultsPerPlatform(): void {
   const win = createWebPanelShortcuts("win");
@@ -31,8 +38,13 @@ function testDefaultsPerPlatform(): void {
   assertEquals(win[webPanelActionId(9)].key, "Digit9", "ninth");
 
   const mac = createWebPanelShortcuts("macosx")[webPanelActionId(2)];
-  assertEquals(mac.modifiers.ctrl, true, "Ctrl+digit on macOS");
-  assertEquals(mac.modifiers.alt, false, "Option+digit types characters");
+  assertEquals(mac.modifiers.ctrl, true, "Ctrl+Option+digit on macOS");
+  assertEquals(
+    mac.modifiers.alt,
+    true,
+    "plain Ctrl+digit is Mission Control's desktop switch",
+  );
+  assertEquals(mac.modifiers.meta, false, "Cmd+digit selects tabs");
 
   assertEquals(
     Object.keys(createWebPanelShortcuts("linux")).length,
@@ -129,12 +141,107 @@ function testActionsResolve(): void {
   getKeyboardShortcutAction(webPanelActionId(1))!({} as Window);
 }
 
+function testMacMigrationSkipsTakenChord(): void {
+  const taken: ShortcutConfig = {
+    key: "Digit4",
+    modifiers: { alt: true, ctrl: true, meta: false, shift: false },
+    action: "gecko-back",
+  };
+  const merged = addMissingWebPanelShortcuts(
+    config({ mine: taken }),
+    createDefaultConfig("macosx"),
+  );
+  assert(
+    !Object.hasOwn(merged.shortcuts, webPanelActionId(4)),
+    "Ctrl+Option+4 already belongs to the user",
+  );
+  assert(
+    Object.hasOwn(merged.shortcuts, webPanelActionId(5)),
+    "other digits are added",
+  );
+}
+
+/** Press Alt+9 on a detached window with a controller bound to panel 9. */
+function pressAltNine(win: EventTarget): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", {
+    key: "9",
+    code: "Digit9",
+    altKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
+  win.dispatchEvent(event);
+  return event;
+}
+
+function testUnhandledDigitPassesThrough(): void {
+  const prefs = [KEYBOARD_SHORTCUT_ENABLED_PREF, KEYBOARD_SHORTCUT_CONFIG_PREF];
+  const saved = prefs.map((pref) =>
+    Services.prefs.prefHasUserValue(pref)
+      ? Services.prefs.getPrefType(pref) === Services.prefs.PREF_BOOL
+        ? Services.prefs.getBoolPref(pref)
+        : Services.prefs.getStringPref(pref)
+      : null
+  );
+  const controllers: KeyboardShortcutController[] = [];
+  try {
+    const shortcuts = createWebPanelShortcuts("win");
+    const testConfig = config({
+      [webPanelActionId(9)]: shortcuts[webPanelActionId(9)],
+    });
+    Services.prefs.setBoolPref(KEYBOARD_SHORTCUT_ENABLED_PREF, true);
+    Services.prefs.setStringPref(
+      KEYBOARD_SHORTCUT_CONFIG_PREF,
+      JSON.stringify(testConfig),
+    );
+    setEnabled(true);
+    setConfig(testConfig);
+
+    const make = (api?: (n: number) => boolean) => {
+      const win = new EventTarget() as EventTarget & {
+        floorpPanelSidebarToggleNth?: (n: number) => boolean;
+      };
+      if (api) win.floorpPanelSidebarToggleNth = api;
+      controllers.push(
+        new KeyboardShortcutController(win as unknown as Window, null, "win"),
+      );
+      return win;
+    };
+    assertEquals(
+      pressAltNine(make(() => true)).defaultPrevented,
+      true,
+      "an opened panel consumes the key",
+    );
+    assertEquals(
+      pressAltNine(make(() => false)).defaultPrevented,
+      false,
+      "fewer than nine panels: the key passes through",
+    );
+    assertEquals(
+      pressAltNine(make()).defaultPrevented,
+      false,
+      "a window without the sidebar lets the key through",
+    );
+  } finally {
+    for (const controller of controllers) controller.destroy();
+    prefs.forEach((pref, index) => {
+      const value = saved[index];
+      if (value === null) Services.prefs.clearUserPref(pref);
+      else if (typeof value === "boolean") {
+        Services.prefs.setBoolPref(pref, value);
+      } else Services.prefs.setStringPref(pref, value);
+    });
+  }
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "defaults per platform", fn: testDefaultsPerPlatform },
     { name: "existing users", fn: testExistingUsersGetMissingDefaults },
     { name: "no conflicts", fn: testNoConflictsAreCreated },
     { name: "actions resolve", fn: testActionsResolve },
+    { name: "mac migration", fn: testMacMigrationSkipsTakenChord },
+    { name: "unhandled digit passes", fn: testUnhandledDigitPassesThrough },
   ];
   await runTests("keyboardShortcutWebPanel.test.ts", tests);
 }

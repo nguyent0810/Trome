@@ -28,9 +28,9 @@ const webPanelActions: KeyboardOnlyActionRegistration[] = Array.from(
   (_, index) =>
     Object.freeze({
       name: webPanelActionId(index + 1),
-      fn: (win: Window): void => {
-        (win as PanelRailWindow).floorpPanelSidebarToggleNth?.(index + 1);
-      },
+      fn: (win: Window): boolean =>
+        (win as PanelRailWindow).floorpPanelSidebarToggleNth?.(index + 1) ??
+          false,
     }),
 );
 
@@ -45,8 +45,11 @@ export const KEYBOARD_ONLY_ACTIONS: readonly KeyboardOnlyActionRegistration[] =
     ...webPanelActions,
     Object.freeze({
       name: FOCUS_MODE_ACTION,
-      fn: (win: Window): void => {
-        (win as PanelRailWindow).floorpPanelSidebarToggleFocusMode?.();
+      fn: (win: Window): boolean => {
+        const toggle = (win as PanelRailWindow)
+          .floorpPanelSidebarToggleFocusMode;
+        toggle?.();
+        return toggle !== undefined;
       },
     }),
   ]);
