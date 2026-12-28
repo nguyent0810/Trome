@@ -33,8 +33,46 @@ export class NRStartPageChild extends JSWindowActorChild {
       Cu.exportFunction(this.FocusUrlBar.bind(this), window, {
         defineAs: "NRFocusUrlBar",
       });
+      Cu.exportFunction(this.GetSocialApps.bind(this), window, {
+        defineAs: "NRGetSocialApps",
+      });
+      Cu.exportFunction(this.OpenSocialApp.bind(this), window, {
+        defineAs: "NROpenSocialApp",
+      });
     }
   }
+
+  /**
+   * Social rail snapshot as JSON `{ available, apps }`. With `includeIcons`
+   * every app also carries a data: favicon from Places.
+   */
+  GetSocialApps(
+    includeIcons: boolean,
+    callback: (data: string) => void = () => {},
+  ) {
+    const promise = new Promise<string>((resolve) => {
+      this.resolveGetSocialApps = resolve;
+    });
+    this.sendAsyncMessage("NRStartPage:GetSocialApps", {
+      includeIcons: includeIcons === true,
+    });
+    promise.then((data) => callback(data));
+  }
+
+  resolveGetSocialApps: ((data: string) => void) | null = null;
+
+  /** Open a rail app in the right-hand panel; replies JSON `{ opened }`. */
+  OpenSocialApp(panelId: string, callback: (data: string) => void = () => {}) {
+    const promise = new Promise<string>((resolve) => {
+      this.resolveOpenSocialApp = resolve;
+    });
+    this.sendAsyncMessage("NRStartPage:OpenSocialApp", {
+      panelId: String(panelId),
+    });
+    promise.then((data) => callback(data));
+  }
+
+  resolveOpenSocialApp: ((data: string) => void) | null = null;
 
   GetCurrentTopSites(callback: (topSites: string) => void = () => {}) {
     const promise = new Promise<string>((resolve, _reject) => {
@@ -90,6 +128,16 @@ export class NRStartPageChild extends JSWindowActorChild {
       case "NRStartPage:GetRandomImageFromFolder": {
         this.resolveGetRandomImageFromFolder?.(message.data);
         this.resolveGetRandomImageFromFolder = null;
+        break;
+      }
+      case "NRStartPage:GetSocialApps": {
+        this.resolveGetSocialApps?.(message.data);
+        this.resolveGetSocialApps = null;
+        break;
+      }
+      case "NRStartPage:OpenSocialApp": {
+        this.resolveOpenSocialApp?.(message.data);
+        this.resolveOpenSocialApp = null;
         break;
       }
     }

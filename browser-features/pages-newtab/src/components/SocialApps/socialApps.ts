@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import type {
+  SocialAppEntry,
+  SocialAppsReply,
+  SocialAppTile,
+} from "./types.ts";
+
+const UNAVAILABLE: SocialAppsReply = { available: false, apps: [] };
+
+/** Host (without "www.") → brand name, for services people pin most. */
+const KNOWN_SERVICES: [host: string, name: string][] = [
+  ["messenger.com", "Messenger"],
+  ["facebook.com", "Facebook"],
+  ["zalo.me", "Zalo"],
+  ["mail.google.com", "Gmail"],
+  ["whatsapp.com", "WhatsApp"],
+  ["telegram.org", "Telegram"],
+  ["slack.com", "Slack"],
+  ["discord.com", "Discord"],
+  ["instagram.com", "Instagram"],
+  ["x.com", "X"],
+  ["twitter.com", "X"],
+  ["linkedin.com", "LinkedIn"],
+  ["teams.microsoft.com", "Teams"],
+  ["teams.live.com", "Teams"],
+  ["outlook.live.com", "Outlook"],
+  ["outlook.office.com", "Outlook"],
+  ["line.me", "LINE"],
+  ["tiktok.com", "TikTok"],
+  ["notion.so", "Notion"],
+  ["chatgpt.com", "ChatGPT"],
+];
+
+const UNREAD_PREFIX = /^\s*(?:\(\s*\d[\d.,\s]*\+?\s*\)|[*!\u2022])\s*/;
+const SAFE_ICON = /^(?:data:image\/|chrome:|moz-icon:|blob:)/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function str(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function count(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.floor(value)
+    : 0;
+}
+
+function toEntry(value: unknown): SocialAppEntry | null {
+  if (!isRecord(value)) return null;
+  if (typeof value.id !== "string" || typeof value.url !== "string") {
+    return null;
+  }
+  const entry: SocialAppEntry = {
+    id: value.id,
+    url: value.url,
+    title: str(value.title),
+    container: str(value.container),
+    loaded: value.loaded === true,
+    keepAlive: value.keepAlive === true,
+    unreadCount: count(value.unreadCount),
+    unreadDot: value.unreadDot === true,
+  };
+  if (typeof value.icon === "string" && value.icon) entry.icon = value.icon;
+  return entry;
+}
+
+/** Parse the actor's JSON reply; anything malformed means "no rail". */
+export function parseSocialAppsReply(raw: string): SocialAppsReply {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return UNAVAILABLE;
+  }
+  if (!isRecord(data) || data.available !== true || !Array.isArray(data.apps)) {
+    return UNAVAILABLE;
+  }
+  const apps = data.apps
+    .map(toEntry)
+    .filter((e): e is SocialAppEntry => e !== null);
+  return { available: true, apps };
+}
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
+/** Brand name for known services, else the page title, else the host. */
+export function appName(entry: SocialAppEntry): string {
+  const host = hostOf(entry.url);
+  if (host) {
+    for (const [known, name] of KNOWN_SERVICES) {
+      if (host === known || host.endsWith(`.${known}`)) return name;
+    }
+  }
+  const title = entry.title.replace(UNREAD_PREFIX, "").trim();
+  if (title) return title;
+  return host || entry.url;
+}
+
+function badgeText(n: number): string | null {
+  if (n <= 0) return null;
+  return n > 99 ? "99+" : String(n);
+}
+
+/**
+ * Tiles in rail order. The order is the user's own (they arrange the rail),
+ * and keeping it stable stops tiles jumping around as counts change.
+ * Icons are only taken when local (data:, chrome:...) so nothing hits the
+ * network.
+ */
+export function toSocialTiles(
+  entries: readonly SocialAppEntry[],
+  iconCache: ReadonlyMap<string, string>,
+): SocialAppTile[] {
+  return entries.map((entry) => {
+    const candidate = entry.icon ?? iconCache.get(entry.url) ?? "";
+    const badge = badgeText(entry.unreadCount);
+    const name = appName(entry);
+    return {
+      id: entry.id,
+      name,
+      // A container named after the app itself adds nothing.
+      container: entry.container.toLowerCase() === name.toLowerCase()
+        ? ""
+        : entry.container,
+      icon: SAFE_ICON.test(candidate) ? candidate : "",
+      badge,
+      dot: badge === null && entry.unreadDot,
+    };
+  });
+}
+
+export function totalUnread(entries: readonly SocialAppEntry[]): number {
+  return entries.reduce((sum, e) => sum + e.unreadCount, 0);
+}
+
+/** True when some app's icon was never fetched (first load, new app). */
+export function needsIcons(
+  entries: readonly SocialAppEntry[],
+  iconCache: ReadonlyMap<string, string>,
+): boolean {
+  return entries.some((e) => !iconCache.has(e.url));
+}

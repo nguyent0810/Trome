@@ -1,26 +1,36 @@
-import { Clock } from "./Clock/index.tsx";
 import { TopSites } from "./TopSites/index.tsx";
-import { SearchBar } from "./SearchBar/index.tsx";
+import { HomeHeader } from "./TromeHome/HomeHeader.tsx";
+import { HomeSearch } from "./TromeHome/HomeSearch.tsx";
+import { SocialApps } from "./SocialApps/index.tsx";
 import { useComponents } from "@/contexts/ComponentsContext.tsx";
+import { useBackground } from "@/contexts/BackgroundContext.tsx";
 
+/** Trome Home: greeting and clock, search, social apps, quick links. */
 export function DefaultLayout() {
   const { components } = useComponents();
+  const { type: backgroundType } = useBackground();
+  const onImage = backgroundType !== "none";
 
   return (
-    <>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 p-4 w-full">
-        <div className="lg:col-span-2 mb-10">
-          {components.topSites && <TopSites />}
-        </div>
-        <div className="flex justify-center lg:justify-end h-fit">
-          {components.clock && <Clock />}
-        </div>
+    <main
+      className={`trome-home w-full min-h-screen flex flex-col items-center px-6 pt-[12vh] pb-24 ${
+        onImage ? "trome-on-image" : ""
+      }`}
+    >
+      <div className="w-full max-w-3xl flex flex-col items-center gap-8">
+        {components.clock && <HomeHeader />}
+        {components.searchBar && (
+          <div className="w-full max-w-2xl">
+            <HomeSearch />
+          </div>
+        )}
+        {components.socialApps && <SocialApps />}
+        {components.topSites && (
+          <div className="w-full">
+            <TopSites />
+          </div>
+        )}
       </div>
-      <div className="w-full flex justify-center px-4">
-        <div className="w-full max-w-full sm:max-w-lg md:max-w-xl lg:max-w-2xl mt-8 md:mt-16">
-          {components.searchBar && <SearchBar />}
-        </div>
-      </div>
-    </>
+    </main>
   );
 }

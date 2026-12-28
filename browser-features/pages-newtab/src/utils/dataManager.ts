@@ -21,6 +21,8 @@ export interface NewTabSettings {
     topSites: boolean;
     clock: boolean;
     searchBar?: boolean;
+    /** Trome Home row of social rail apps with unread counts. */
+    socialApps?: boolean;
     firefoxLayout?: boolean;
   };
   background: {
@@ -53,22 +55,25 @@ export interface RandomImageResult {
 }
 
 export const DEFAULT_SUGGESTED_SITES: PinnedSite[] = [
-  { url: "https://youtube.com", title: "YouTube" },
-  { url: "https://x.com", title: "X" },
-  { url: "https://www.reddit.com/", title: "Reddit" },
-  { url: "https://wikipedia.org/", title: "Wikipedia" },
-  { url: "https://instagram.com", title: "Instagram" },
+  { url: "https://www.youtube.com/", title: "YouTube" },
+  { url: "https://www.google.com/", title: "Google" },
+  { url: "https://drive.google.com/", title: "Google Drive" },
+  { url: "https://vi.wikipedia.org/", title: "Wikipedia" },
+  { url: "https://shopee.vn/", title: "Shopee" },
 ];
 
+// Trome Home defaults: its own layout, no network background, no sponsored
+// pins.
 const DEFAULT_SETTINGS: NewTabSettings = {
   components: {
     topSites: true,
     clock: true,
     searchBar: true,
-    firefoxLayout: true,
+    socialApps: true,
+    firefoxLayout: false,
   },
   background: {
-    type: "random",
+    type: "none",
     customImage: null,
     fileName: null,
     folderPath: null,
@@ -80,13 +85,7 @@ const DEFAULT_SETTINGS: NewTabSettings = {
     searchEngine: "default",
   },
   topSites: {
-    pinned: [
-      { url: "https://www.cube-soft.jp/", title: "Cubesoft (Sponsor)" },
-      {
-        url: "https://docs.floorp.app/docs/features/",
-        title: "Floorp Support",
-      },
-    ],
+    pinned: [],
     blocked: [],
   },
 };

@@ -3,7 +3,41 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+type RailEntry = { id: string; url: string; [key: string]: unknown };
+
+type RailWindow = Window & {
+  floorpPanelSidebarSnapshot?: () => RailEntry[];
+  floorpPanelSidebarOpen?: (panelId: string) => boolean;
+};
+
+type PlacesFavicon = { dataURI?: nsIURI | null } | null;
+
+const SAFE_ICON = /^(?:data:image\/|chrome:|moz-icon:)/;
+
+/** Favicon of a page as a data: URL from Places, never from the network. */
+async function localFavicon(url: string): Promise<string> {
+  if (!/^https?:\/\//.test(url)) return "";
+  try {
+    const { PlacesUtils } = ChromeUtils.importESModule(
+      "resource://gre/modules/PlacesUtils.sys.mjs",
+    );
+    const favicons = PlacesUtils.favicons as {
+      getFaviconForPage: (uri: nsIURI) => Promise<PlacesFavicon>;
+    };
+    const favicon = await favicons.getFaviconForPage(Services.io.newURI(url));
+    const spec = favicon?.dataURI?.spec ?? "";
+    return SAFE_ICON.test(spec) ? spec : "";
+  } catch {
+    return "";
+  }
+}
+
 export class NRStartPageParent extends JSWindowActorParent {
+  private railWindow(): RailWindow | null {
+    return (this.browsingContext?.topChromeWindow as RailWindow | null) ??
+      null;
+  }
+
   private reply(name: string, data: string): void {
     try {
       this.sendAsyncMessage(name, data);
@@ -41,12 +75,74 @@ export class NRStartPageParent extends JSWindowActorParent {
           );
         }
 
+        // Fill missing icons from Places so the page never fetches remote
+        // favicons.
+        const withIcons = await Promise.all(
+          (topSites as { url?: string; favicon?: string }[]).map(
+            async (site) => {
+              if (
+                typeof site?.url !== "string" ||
+                SAFE_ICON.test(site.favicon ?? "")
+              ) {
+                return site;
+              }
+              const favicon = await localFavicon(site.url);
+              return favicon ? { ...site, favicon } : site;
+            },
+          ),
+        );
+
         this.reply(
           "NRStartPage:GetCurrentTopSites",
           JSON.stringify({
-            topsites: topSites,
+            topsites: withIcons,
           }),
         );
+        break;
+      }
+
+      case "NRStartPage:GetSocialApps": {
+        const includeIcons = message.data?.includeIcons === true;
+        const snapshot = this.railWindow()?.floorpPanelSidebarSnapshot;
+        if (typeof snapshot !== "function") {
+          this.reply(
+            "NRStartPage:GetSocialApps",
+            JSON.stringify({ available: false, apps: [] }),
+          );
+          break;
+        }
+        let apps: RailEntry[] = [];
+        try {
+          apps = snapshot();
+        } catch (e) {
+          console.error("[NRStartPageParent] Social rail snapshot failed:", e);
+        }
+        if (includeIcons) {
+          apps = await Promise.all(
+            apps.map(async (app) => ({
+              ...app,
+              icon: await localFavicon(app.url),
+            })),
+          );
+        }
+        this.reply(
+          "NRStartPage:GetSocialApps",
+          JSON.stringify({ available: true, apps }),
+        );
+        break;
+      }
+
+      case "NRStartPage:OpenSocialApp": {
+        let opened = false;
+        try {
+          const open = this.railWindow()?.floorpPanelSidebarOpen;
+          if (typeof open === "function") {
+            opened = open(String(message.data?.panelId ?? ""));
+          }
+        } catch (e) {
+          console.error("[NRStartPageParent] Opening social app failed:", e);
+        }
+        this.reply("NRStartPage:OpenSocialApp", JSON.stringify({ opened }));
         break;
       }
 
