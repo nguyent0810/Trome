@@ -115,6 +115,18 @@ try {
     # Apply changes to firefox.js
     Move-Item $TempFile $FirefoxJsPath -Force
 
+    # Install the bundled enterprise policies (static/gecko/distribution) next
+    # to the binaries: firefox.js lives in <install>\browser\defaults\preferences
+    # and Firefox reads <install>\distribution\policies.json.
+    $PoliciesSrc = Join-Path $ScriptDir "..\distribution\policies.json"
+    if (Test-Path $PoliciesSrc) {
+        $PrefsDir = Split-Path -Parent (Resolve-Path $FirefoxJsPath)
+        $InstallRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PrefsDir))
+        $DistributionDir = Join-Path $InstallRoot "distribution"
+        New-Item -ItemType Directory -Force -Path $DistributionDir | Out-Null
+        Copy-Item $PoliciesSrc (Join-Path $DistributionDir "policies.json") -Force
+    }
+
 } catch {
     Write-Host "${ColorRed}✗ An error occurred: $($_.Exception.Message)${ColorReset}" -ForegroundColor Red
     Write-Host "${ColorRed}Stack trace:${ColorReset}" -ForegroundColor Red

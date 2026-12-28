@@ -12,6 +12,10 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parent
+POLICIES = ROOT.parent / "distribution" / "policies.json"
+# On Windows, a bare "bash" resolves to WSL's System32 bash before PATH; use
+# the bash on PATH (Git Bash) so the fixture paths stay valid.
+BASH = shutil.which("bash") or "bash"
 
 
 class OverrideTests(unittest.TestCase):
@@ -26,7 +30,7 @@ class OverrideTests(unittest.TestCase):
             values = []
             for _ in range(3):
                 subprocess.run(
-                    ["bash", str(root / "override.sh"), str(output)],
+                    [BASH, str(root / "override.sh"), str(output)],
                     check=True, capture_output=True, text=True,
                 )
                 outputs.append(output.read_text(encoding="utf-8"))
@@ -57,10 +61,70 @@ console.log(JSON.stringify(values));
             "flexRatios": [0.5, 0.5], "gridColRatio": 0.5, "gridRowRatio": 0.5,
         })
         self.assertEqual(json.loads(values["floorp.memory.idleReclaim"]), {
-            "enabled": False, "idleThresholdSec": 60, "pollIntervalSec": 60,
+            "enabled": True, "idleThresholdSec": 60, "pollIntervalSec": 60,
             "minIntervalSec": 300, "minResidentMB": 400,
             "reclaimOnGhostWindows": True,
         })
+        self.assertEqual(json.loads(values["floorp.tabs.autoUnload"]), {
+            "enabled": True, "memoryThresholdMB": 2048,
+            "minInactiveMinutes": 10,
+            "excludePatterns": [
+                "zalo.me", "messenger.com", "mail.google.com",
+                "web.whatsapp.com", "web.telegram.org", "app.slack.com",
+            ],
+        })
+
+    def test_trome_defaults(self):
+        values = self.run_fixture((ROOT / "override.ini").read_text())
+        expected = {
+            "sidebar.revamp": True,
+            "sidebar.verticalTabs": True,
+            "dom.security.https_first": True,
+            "dom.security.https_only_mode": False,
+            "browser.contentblocking.category": "standard",
+            "browser.newtabpage.activity-stream.feeds.section.topstories": False,
+            "browser.shell.checkDefaultBrowser": False,
+            "datareporting.usage.uploadEnabled": False,
+            "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features": False,
+        }
+        for name, value in expected.items():
+            self.assertEqual(values.get(name), value, name)
+
+    def test_each_pref_is_set_once(self):
+        names = []
+        for line in (ROOT / "override.ini").read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                names.append(line.split("=", 1)[0].strip().lstrip("@"))
+        duplicates = sorted({name for name in names if names.count(name) > 1})
+        self.assertEqual(duplicates, [])
+
+    def test_bundled_policies_install_ublock(self):
+        policies = json.loads(POLICIES.read_text(encoding="utf-8"))
+        ublock = policies["policies"]["ExtensionSettings"]["uBlock0@raymondhill.net"]
+        self.assertEqual(ublock["installation_mode"], "normal_installed")
+        self.assertTrue(ublock["install_url"].startswith(
+            "https://addons.mozilla.org/firefox/downloads/latest/"))
+
+    def test_override_installs_bundled_policies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "pref").mkdir()
+            (root / "distribution").mkdir()
+            shutil.copy2(ROOT / "override.sh", root / "pref" / "override.sh")
+            (root / "pref" / "override.ini").write_text("a.b = 1\n")
+            (root / "distribution" / "policies.json").write_text('{"policies":{}}')
+            prefs = root / "app" / "browser" / "defaults" / "preferences"
+            prefs.mkdir(parents=True)
+            (prefs / "firefox.js").write_text("")
+            for _ in range(2):
+                subprocess.run(
+                    [BASH, str(root / "pref" / "override.sh"),
+                     str(prefs / "firefox.js")],
+                    check=True, capture_output=True, text=True,
+                )
+            installed = root / "app" / "distribution" / "policies.json"
+            self.assertEqual(installed.read_text(), '{"policies":{}}')
 
     def test_existing_preferences_and_replacement_metacharacters(self):
         ini = r'''test.json = "{\"key\":\"a&b|c\"}"

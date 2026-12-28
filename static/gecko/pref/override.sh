@@ -124,3 +124,14 @@ if ! mv "$TEMP_FILE" "$FIREFOX_JS_PATH" 2>/dev/null; then
     echo -e "${COLOR_RED}→ Check file permissions for: $FIREFOX_JS_PATH${COLOR_RESET}" >&2
     exit 1
 fi
+
+# Install the bundled enterprise policies (static/gecko/distribution) next to
+# the binaries: firefox.js lives in <install>/browser/defaults/preferences and
+# Firefox reads <install>/distribution/policies.json. Skipped when the script
+# runs without the repository layout (e.g. copied alone into a workspace).
+POLICIES_SRC="${SCRIPT_DIR}/../distribution/policies.json"
+if [[ -f "$POLICIES_SRC" ]]; then
+    INSTALL_ROOT="$(cd "$(dirname "$FIREFOX_JS_PATH")/../../.." && pwd)"
+    mkdir -p "${INSTALL_ROOT}/distribution"
+    cp "$POLICIES_SRC" "${INSTALL_ROOT}/distribution/policies.json"
+fi
