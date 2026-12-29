@@ -174,3 +174,52 @@ delay as a user setting.
 - The final Trome will also ship the Vietnamese language pack (policy
   `RequestedLocales` from another branch, downloaded from AMO in the first
   ~30 s of a new profile). Neither measured build includes it.
+
+## Round 4, phase 1 (2026-12-29): PGO, skeleton UI, pref candidates
+
+Not the final benchmark (that runs after all round-4 branches are merged).
+Raw data: `C:\Users\Admin\Downloads\temp\trome-shots\R4-P-ab\`.
+
+**PGO.** The installed build uses Floorp-Runtime `daily-1260`
+(artifact sha256 `e1d8dfce...bd6e`, equal to the cached file). Its run
+51949123173 is "Daily Runtime Build [PGO]" with jobs "Windows x64 PGO
+Stage 1/2/3" all successful; stage 3 builds with `--enable-profile-use=cross`
+and `MOZ_LTO=cross` (`.github/workflows/scripts/setup-floorp.sh`). So the
+build already has PGO + LTO; no before/after to measure. The download used
+`releases/latest`, which can be a non-PGO build (`daily-1237` was a manual
+non-PGO dispatch published as a normal release), so packaging now picks the
+newest successful [PGO] release built from the checked-out Runtime commit
+(`tools/local-package/runtime_release.py`) and checks its sha256.
+
+**Skeleton UI.** `PreXULSkeletonUI.cpp` reads `%APPDATA%\<vendor>\<name>\profiles.ini`
+= `%APPDATA%\Ablaze\Floorp\profiles.ini` to check `StartWithLastProfile`,
+but Floorp keeps profiles in `%APPDATA%\Floorp` (`Profile=Floorp` in
+application.ini). That file does not exist, so a normal start (shortcut,
+no `-profile`) fails with `FilesystemFailure` and shows **no** skeleton
+window, although the registry has `<Trome floorp.exe>|Enabled = 1`. With an
+explicit profile (`-marionette -profile`) the check is skipped. The code is
+in the prebuilt Runtime (mozglue), so an artifact build cannot patch it;
+the fix belongs in Floorp-Runtime (use `MOZ_APP_PROFILE` for that path).
+
+**Pref candidates** (sidebar scenario, sample at 150 s, 2 runs each,
+interleaved, about:memory per process; `all-candidates.user.js` =
+`browser.ml.enable`, `browser.ml.chat.enabled`, `browser.ml.linkPreview.enabled`,
+`browser.tabs.groups.smart.enabled` = false, `image.mem.surfacecache.max_size_kb`
+= 524288, `gfx.canvas.accelerated.cache-size` = 128,
+`dom.ipc.processCount.webIsolated` = 1, `browser.sessionstore.max_tabs_undo` = 10):
+
+| Median | default | all candidates |
+|---|---|---|
+| Private (process tree) | 3299 MB | 3325 MB |
+| about:memory explicit | 1994 MB | 1973 MB |
+| Main process explicit | 366 MB | 376 MB |
+| GPU process explicit | 21.5 MB | 21.6 MB |
+| Content processes (webIsolated) | 11, 1202 MB | 12, 1224 MB |
+
+No candidate gives a measurable gain here: no inference (ML) process is
+started without using an AI feature; decoded images total about 27 MB, far
+below either surface-cache cap; the GPU process holds about 22 MB explicit,
+so the canvas cache is nowhere near 256 MB. None was added to
+`override.ini`; each one only trades a feature or smoothness for a
+worst-case cap. `restore_pinned_tabs_on_demand` was not changed because a
+pinned chat tab would then get no messages until clicked.

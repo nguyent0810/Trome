@@ -347,6 +347,8 @@ def launch(browser, profile, args, urls, marionette):
                                         alive=lambda: bool(tree(roots)))
             client.chrome()
             ready = ready_epoch(client)
+            timings["skeleton_ui"] = client.script(
+                "return Services.startup.showedPreXULSkeletonUI;")
         except Exception:
             close_browser(roots, timeout=5, client=client)
             raise
