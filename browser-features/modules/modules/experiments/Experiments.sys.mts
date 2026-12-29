@@ -43,6 +43,11 @@ const { setTimeout, clearTimeout } = ChromeUtils.importESModule(
 );
 
 import type { Experiment, Variant } from "./types.ts";
+import {
+  EXPERIMENTS_ENABLED_DEFAULT,
+  EXPERIMENTS_ENABLED_PREF,
+  mayFetchExperimentsManifest,
+} from "./network-policy.ts";
 export type { Experiment } from "./types.ts";
 type Assignment = {
   installId: string | null;
@@ -551,8 +556,14 @@ export class ExperimentsClient {
     this.forceEnrolledExperiments = this.loadForceEnrolledExperiments();
 
     if (
-      this.experimentsUrl === DEFAULT_EXPERIMENTS_URL &&
-      nonLocalConnectionsDisabled()
+      !mayFetchExperimentsManifest({
+        enabled: Services.prefs.getBoolPref(
+          EXPERIMENTS_ENABLED_PREF,
+          EXPERIMENTS_ENABLED_DEFAULT,
+        ),
+        manifestOverride: prefUrl,
+        nonLocalConnectionsDisabled: nonLocalConnectionsDisabled(),
+      })
     ) {
       return this;
     }
