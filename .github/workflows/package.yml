@@ -1764,6 +1764,13 @@ jobs:
             fi
           fi
           cd ..
+          # Ship Trome's enterprise policies (uBlock Origin install). mach package
+          # only copies files listed in the package manifest, so list the file.
+          MANIFEST="./browser/installer/package-manifest.in"
+          if [ -f ./noraneko/static/gecko/distribution/policies.json ] && ! grep -q "distribution/policies.json" "$MANIFEST"; then
+            sed -i 's|^@RESPATH@/browser/defaults/settings$|&\n@RESPATH@/distribution/policies.json|' "$MANIFEST"
+            grep -q "distribution/policies.json" "$MANIFEST" || { echo "failed to list policies.json" >&2; exit 1; }
+          fi
 
       - name: Replace Icon (Beta)
         run: |
