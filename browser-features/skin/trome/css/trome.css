@@ -58,8 +58,10 @@
    * (#0E7553 5.7:1, #1A6788 6.3:1) in light and dark. */
   --trome-button-gradient: linear-gradient(135deg, #0E7553, #1A6788);
   --trome-button-text: #FFFFFF;
-  /* Unread badges: warm red, white text 4.9:1. */
+  /* Unread badges: warm red, white text 4.9:1. --trome-unread is the name
+   * the panel-sidebar sheet and command palette read. */
   --trome-badge: #D1343F;
+  --trome-unread: var(--trome-badge);
   --trome-accent-ring: color-mix(in srgb, var(--trome-accent) 30%, transparent);
   --trome-accent-soft: color-mix(in srgb, var(--trome-accent) 14%, transparent);
 
@@ -479,46 +481,17 @@ findbar {
 }
 
 /* ---------------------------------------------------------------------------
- * Social app rail: badges, focus mode and the "add an app" catalog in the
- * Đại Lâm Mộc palette (the panel-sidebar sheet keeps neutral defaults).
+ * Social app rail: the panel-sidebar sheet reads --trome-accent,
+ * --trome-accent-soft and --trome-unread (with neutral fallbacks), so the
+ * badges, focus-mode switch and catalog follow the palette from here. Only
+ * the badge ring needs the rail's own surface.
  * ------------------------------------------------------------------------- */
 #panel-sidebar-select-box .panel-sidebar-unread-badge {
-  background: var(--trome-badge);
-  color: #FFFFFF;
   box-shadow: 0 0 0 1.5px var(--trome-surface);
 }
 
 #panel-sidebar-select-box .panel-sidebar-panel[data-checked="true"] .panel-sidebar-unread-badge {
   box-shadow: 0 0 0 1.5px var(--trome-raised);
-}
-
-#panel-sidebar-focus-mode[data-focus="true"] {
-  color: var(--trome-accent);
-  background-color: var(--trome-accent-soft);
-}
-
-.trome-catalog-tile {
-  transition:
-    background-color var(--trome-duration) var(--trome-ease),
-    border-color var(--trome-duration) var(--trome-ease);
-}
-
-.trome-catalog-tile:hover {
-  background-color: var(--trome-hover);
-}
-
-.trome-catalog-tile:focus-visible {
-  outline-color: var(--trome-accent);
-}
-
-.trome-catalog-state {
-  color: var(--trome-accent);
-}
-
-.trome-catalog-tile[data-added="true"] .trome-catalog-monogram {
-  box-shadow:
-    0 0 0 2px var(--arrowpanel-background, Canvas),
-    0 0 0 4px var(--trome-accent);
 }
 
 @media (prefers-contrast: more) {

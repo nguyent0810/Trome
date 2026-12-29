@@ -452,7 +452,7 @@
   padding: 0 4px;
   box-sizing: border-box;
   border-radius: 8px;
-  background: #e5303f;
+  background: var(--trome-unread, #e5303f);
   color: #fff;
   font: 700 9px/15px system-ui, sans-serif;
   text-align: center;
@@ -492,8 +492,8 @@
 
 #panel-sidebar-focus-mode[data-focus="true"] {
   list-style-image: url("chrome://browser/skin/notification-icons/desktop-notification-blocked.svg");
-  color: #0ea5a4;
-  background-color: color-mix(in srgb, #0ea5a4 16%, transparent);
+  color: var(--trome-accent, #1FA67A);
+  background-color: var(--trome-accent-soft, color-mix(in srgb, #1FA67A 16%, transparent));
 }
 
 /* "Add an app" catalog, opened from the rail's "+" button. */
@@ -555,7 +555,7 @@
 }
 
 .trome-catalog-tile:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--trome-accent, #1FA67A);
   outline-offset: -2px;
 }
 
@@ -582,12 +582,12 @@
 .trome-catalog-state {
   min-height: 1.2em;
   font-size: 0.75em;
-  color: #0ea5a4;
+  color: var(--trome-accent, #1FA67A);
 }
 
 .trome-catalog-tile[data-added="true"] .trome-catalog-monogram {
   box-shadow: 0 0 0 2px var(--arrowpanel-background, Canvas),
-    0 0 0 4px #0ea5a4;
+    0 0 0 4px var(--trome-accent, #1FA67A);
 }
 
 .trome-catalog-other {
