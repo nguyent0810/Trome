@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import i18next from "i18next";
+import { splitSelectedWith } from "#features-chrome/common/split-view/utils/split-entry.ts";
+import type { EntryGBrowser, EntryTab } from "#features-chrome/common/split-view/utils/split-entry.ts";
+import type { PeekOpenOptions, PeekView, PeekViewActions } from "./types.ts";
+
+export const PEEK_ROOT_ID = "trome-peek";
+/** Set on #tabbrowser-tabbox while a sheet is shown (positions the sheet). */
+export const PEEK_HOST_ATTR = "trome-peek-open";
+const CLOSE_MS = 120;
+
+type PeekBrowser = XULBrowserElement & {
+  loadURI(uri: nsIURI, params: { triggeringPrincipal: nsIPrincipal }): void;
+  swapDocShells(other: XULBrowserElement): void;
+  readonly isRemoteBrowser: boolean;
+  readonly remoteType: string | null;
+  readonly currentURI: nsIURI | null;
+  readonly contentTitle: string;
+  webProgress: {
+    addProgressListener(listener: object, mask: number): void;
+    removeProgressListener(listener: object): void;
+  } | null;
+  browsingContext: { usePrivateBrowsing: boolean } | null;
+};
+
+type PeekTab = EntryTab & XULElement & { linkedBrowser: PeekBrowser };
+
+type PeekGBrowser = EntryGBrowser & {
+  selectedTab: PeekTab;
+  selectedBrowser: PeekBrowser & { getAttribute(name: string): string | null };
+  addTab(url: string, params: Record<string, unknown>): PeekTab;
+  setTabTitle(tab: PeekTab): void;
+  removeTab(tab: PeekTab): void;
+};
+
+function t(key: string, fallback: string, vars?: Record<string, string>): string {
+  return i18next.t(key, { defaultValue: fallback, ...(vars ?? {}) }) as string;
+}
+
+function prefersReducedMotion(win: Window): boolean {
+  return win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+}
+
+/** Host, path and "opened from" for the bar. */
+export function describeUrl(spec: string): { host: string; path: string } {
+  try {
+    const url = new URL(spec);
+    const path = `${url.pathname}${url.search}`;
+    return { host: url.hostname, path: path === "/" ? "" : path };
+  } catch {
+    return { host: spec, path: "" };
+  }
+}
+
+/**
+ * The real sheet: an overlay inside #tabbrowser-tabbox holding one remote
+ * `<browser>`. It is created on the first open and removed on close.
+ */
+export class PeekSheetView implements PeekView {
+  readonly #win: Window;
+  readonly #root: HTMLElement;
+  readonly #hostLabel: HTMLElement;
+  readonly #pathLabel: HTMLElement;
+  readonly #sourceLabel: HTMLElement;
+  readonly #tabbox: Element;
+  #browser: PeekBrowser | null = null;
+  #userContextId = 0;
+  #returnFocus: Element | null = null;
+  #progressListener: object | null = null;
+
+  constructor(win: Window, readonly actions: PeekViewActions) {
+    this.#win = win;
+    const doc = win.document;
+    const tabbox = doc.getElementById("tabbrowser-tabbox");
+    if (!tabbox) throw new Error("[peek] #tabbrowser-tabbox not found");
+    this.#tabbox = tabbox;
+    this.#returnFocus = doc.activeElement;
+
+    const html = (tag: string, cls?: string) => {
+      const el = doc.createElementNS("http://www.w3.org/1999/xhtml", tag) as HTMLElement;
+      if (cls) el.className = cls;
+      return el;
+    };
+
+    const root = html("div", "trome-peek");
+    root.id = PEEK_ROOT_ID;
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-label", t("peek.title", "Peek"));
+
+    const bar = html("div", "trome-peek-bar");
+    const shield = html("span", "trome-peek-shield");
+    shield.setAttribute("aria-hidden", "true");
+    const where = html("span", "trome-peek-where");
+    this.#hostLabel = html("span", "trome-peek-host");
+    this.#pathLabel = html("span", "trome-peek-path");
+    this.#sourceLabel = html("span", "trome-peek-source");
+    where.append(this.#hostLabel, this.#pathLabel, this.#sourceLabel);
+
+    const acts = html("span", "trome-peek-actions");
+    const button = (cls: string, label: string, title: string, onClick: () => void) => {
+      const b = html("button", `trome-peek-btn ${cls}`) as HTMLButtonElement;
+      b.type = "button";
+      const icon = html("span", "trome-peek-icon");
+      icon.setAttribute("aria-hidden", "true");
+      b.append(icon);
+      if (label) {
+        const text = html("span", "trome-peek-label");
+        text.textContent = label;
+        b.append(text);
+      }
+      b.title = title;
+      b.setAttribute("aria-label", title);
+      b.addEventListener("click", onClick);
+      return b;
+    };
+    acts.append(
+      button(
+        "trome-peek-split",
+        t("peek.split", "Split"),
+        t("peek.splitTooltip", "Show beside the current tab"),
+        () => this.actions.split(),
+      ),
+      button(
+        "trome-peek-open-tab trome-peek-primary",
+        t("peek.openAsTab", "Open as tab"),
+        t("peek.openAsTabTooltip", "Open as tab (Ctrl+Enter)"),
+        () => this.actions.openAsTab(),
+      ),
+      button(
+        "trome-peek-close",
+        "",
+        t("peek.closeTooltip", "Close (Esc)"),
+        () => this.actions.close(),
+      ),
+    );
+    bar.append(shield, where, acts);
+    root.append(bar);
+    this.#root = root;
+    tabbox.setAttribute(PEEK_HOST_ATTR, "true");
+    tabbox.append(root);
+  }
+
+  get browser(): PeekBrowser | null {
+    return this.#browser;
+  }
+
+  get root(): HTMLElement {
+    return this.#root;
+  }
+
+  #gBrowser(): PeekGBrowser | null {
+    return (this.#win as Window & { gBrowser?: PeekGBrowser }).gBrowser ?? null;
+  }
+
+  #defaultUserContextId(): number {
+    const attr = this.#gBrowser()?.selectedBrowser?.getAttribute("usercontextid");
+    const id = Number(attr ?? 0);
+    return Number.isFinite(id) && id > 0 ? id : 0;
+  }
+
+  /** A new remote browser in the window's own (private or not) context. */
+  #createBrowser(userContextId: number): PeekBrowser {
+    const doc = this.#win.document;
+    const b = doc.createXULElement("browser") as unknown as PeekBrowser;
+    b.setAttribute("type", "content");
+    b.setAttribute("remote", "true");
+    b.setAttribute("maychangeremoteness", "true");
+    b.setAttribute("messagemanagergroup", "browsers");
+    b.setAttribute("nodefaultsrc", "true");
+    b.setAttribute("flex", "1");
+    b.setAttribute("tooltip", "aHTMLTooltip");
+    b.setAttribute("autocompletepopup", "PopupAutoComplete");
+    b.setAttribute("disablefullscreen", "true");
+    b.setAttribute("usercontextid", String(userContextId));
+    b.classList.add("trome-peek-browser");
+    this.#root.append(b);
+    this.#watchLocation(b);
+    return b;
+  }
+
+  #watchLocation(b: PeekBrowser): void {
+    const update = () => this.#showLocation(b.currentURI?.spec ?? "");
+    const listener = {
+      QueryInterface: ChromeUtils.generateQI([
+        "nsIWebProgressListener",
+        "nsISupportsWeakReference",
+      ]),
+      onLocationChange: update,
+      onStateChange() {},
+      onProgressChange() {},
+      onStatusChange() {},
+      onSecurityChange() {},
+      onContentBlockingEvent() {},
+    };
+    try {
+      b.webProgress?.addProgressListener(
+        listener,
+        Ci.nsIWebProgress.NOTIFY_LOCATION ?? 0x80,
+      );
+      this.#progressListener = listener;
+    } catch (error) {
+      console.warn("[peek] location listener unavailable", error);
+    }
+  }
+
+  #showLocation(spec: string): void {
+    const { host, path } = describeUrl(spec);
+    this.#hostLabel.textContent = host;
+    this.#pathLabel.textContent = path;
+  }
+
+  load(url: string, opts: PeekOpenOptions): void {
+    const userContextId = opts.userContextId ?? this.#defaultUserContextId();
+    // A different container needs a different browser: replace it.
+    if (this.#browser && userContextId !== this.#userContextId) {
+      this.#removeBrowser();
+    }
+    this.#userContextId = userContextId;
+    const browser = this.#browser ?? this.#createBrowser(userContextId);
+    this.#browser = browser;
+    this.#showLocation(url);
+    this.#sourceLabel.textContent = opts.sourceLabel
+      ? t("peek.openedFrom", "· from {{source}}", { source: opts.sourceLabel })
+      : "";
+    const principal = opts.triggeringPrincipal ??
+      Services.scriptSecurityManager.createNullPrincipal({ userContextId });
+    browser.loadURI(Services.io.newURI(url), { triggeringPrincipal: principal });
+    browser.focus();
+  }
+
+  /** New tab holding this page; swaps the docshell so nothing reloads. */
+  #moveToTab(select: boolean): PeekTab | null {
+    const gBrowser = this.#gBrowser();
+    const browser = this.#browser;
+    const spec = browser?.currentURI?.spec;
+    if (!gBrowser || !browser || !spec) return null;
+    const tab = gBrowser.addTab("about:blank", {
+      userContextId: this.#userContextId,
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+      inBackground: !select,
+      skipAnimation: true,
+      remoteType: browser.remoteType ?? undefined,
+    });
+    try {
+      tab.linkedBrowser.swapDocShells(browser);
+      gBrowser.setTabTitle(tab);
+    } catch (error) {
+      // Swap refused (e.g. remoteness differs): load the URL instead.
+      console.warn("[peek] docshell swap failed, reloading in tab", error);
+      tab.linkedBrowser.loadURI(Services.io.newURI(spec), {
+        triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({
+          userContextId: this.#userContextId,
+        }),
+      });
+    }
+    if (select) gBrowser.selectedTab = tab;
+    return tab;
+  }
+
+  openAsTab(): boolean {
+    return this.#moveToTab(true) !== null;
+  }
+
+  splitWithCurrent(): boolean {
+    const gBrowser = this.#gBrowser();
+    const tab = this.#moveToTab(false);
+    if (!gBrowser || !tab) return false;
+    const splitOn = Services.prefs.getBoolPref("browser.tabs.splitView.enabled", false);
+    if (!splitOn || splitSelectedWith(gBrowser, tab) !== "created") {
+      gBrowser.selectedTab = tab;
+    }
+    return true;
+  }
+
+  /** Detach the browser; `keepElement` leaves it to fade out with the sheet. */
+  #removeBrowser(keepElement = false): void {
+    const b = this.#browser;
+    this.#browser = null;
+    if (!b) return;
+    if (this.#progressListener) {
+      try {
+        b.webProgress?.removeProgressListener(this.#progressListener);
+      } catch {
+        // The browser may already be torn down.
+      }
+      this.#progressListener = null;
+    }
+    // Removing the element destroys its frame loader and content.
+    if (!keepElement) b.remove();
+  }
+
+  destroy(): void {
+    this.#removeBrowser(true);
+    const root = this.#root;
+    const finish = () => {
+      // Removes the <browser> too: its frame loader and page are destroyed.
+      root.remove();
+      if (!this.#tabbox.querySelector(`#${PEEK_ROOT_ID}`)) {
+        this.#tabbox.removeAttribute(PEEK_HOST_ATTR);
+      }
+    };
+    root.removeAttribute("id");
+    const focusTarget = this.#returnFocus as (Element & { focus?: () => void }) | null;
+    if (focusTarget?.isConnected) focusTarget.focus?.();
+    if (prefersReducedMotion(this.#win)) {
+      finish();
+      return;
+    }
+    root.classList.add("trome-peek-closing");
+    this.#win.setTimeout(finish, CLOSE_MS);
+  }
+}

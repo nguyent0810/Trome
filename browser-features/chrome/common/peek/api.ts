@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * Public entry for other chrome features (see README.md):
+ *
+ *   import { openPeek } from "#features-chrome/common/peek/api.ts";
+ *   if (!openPeek(url, { userContextId, sourceLabel: "Zalo" })) openTab(url);
+ *
+ * Nothing is created until the first openPeek(); closing removes it all.
+ */
+import { createPeekController, type PeekController } from "./controller.ts";
+import { PEEK_ENABLED_PREF } from "./policy.ts";
+import { PeekSheetView } from "./view.ts";
+import type { PeekApi, PeekOpenOptions, PeekView, PeekViewActions } from "./types.ts";
+import style from "./style.css?inline";
+
+const STYLE_ID = "trome-peek-style";
+
+function ensureStyle(doc: Document): void {
+  if (doc.getElementById(STYLE_ID)) return;
+  const el = doc.createElementNS("http://www.w3.org/1999/xhtml", "style");
+  el.id = STYLE_ID;
+  el.textContent = style;
+  (doc.head ?? doc.documentElement)?.appendChild(el);
+}
+
+function createWindowController(win: Window): PeekController {
+  let controller: PeekController;
+  const onKey = (event: KeyboardEvent) => {
+    if (controller.handleKey(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  controller = createPeekController({
+    isEnabled: () => Services.prefs.getBoolPref(PEEK_ENABLED_PREF, true),
+    createView(actions: PeekViewActions): PeekView {
+      ensureStyle(win.document);
+      const sheet = new PeekSheetView(win, actions);
+      win.addEventListener("keydown", onKey, true);
+      return {
+        load: (url, opts) => sheet.load(url, opts),
+        openAsTab: () => sheet.openAsTab(),
+        splitWithCurrent: () => sheet.splitWithCurrent(),
+        destroy: () => {
+          win.removeEventListener("keydown", onKey, true);
+          sheet.destroy();
+        },
+      };
+    },
+  });
+  return controller;
+}
+
+const controllers = new WeakMap<Window, PeekController>();
+
+function controllerFor(win: Window): PeekController {
+  let controller = controllers.get(win);
+  if (!controller) {
+    controller = createWindowController(win);
+    controllers.set(win, controller);
+  }
+  return controller;
+}
+
+function currentWindow(): Window {
+  return globalThis as unknown as Window;
+}
+
+export function openPeek(url: string, opts?: PeekOpenOptions, win = currentWindow()): boolean {
+  return controllerFor(win).openPeek(url, opts);
+}
+
+export function closePeek(win = currentWindow()): void {
+  controllers.get(win)?.closePeek();
+}
+
+export function isPeekOpen(win = currentWindow()): boolean {
+  return controllers.get(win)?.isPeekOpen() ?? false;
+}
+
+/** The same API bound to one window, published as `window.gTromePeek`. */
+export function peekApiFor(win: Window): PeekApi {
+  return {
+    openPeek: (url, opts) => openPeek(url, opts, win),
+    closePeek: () => closePeek(win),
+    isPeekOpen: () => isPeekOpen(win),
+  };
+}
+
+export type { PeekApi, PeekOpenOptions } from "./types.ts";
