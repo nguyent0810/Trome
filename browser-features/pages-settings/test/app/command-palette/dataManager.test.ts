@@ -914,17 +914,22 @@ function testReservedPrefixCaseSensitive(): void {
   );
 }
 
-/** The exported list has exactly the documented shape ["s", "t", "b", "h"]. */
+/** The exported list has exactly the documented shape ["s", "t", "b", "h", "a"]. */
 function testReservedPrefixesExport(): void {
   assertEquals(
     RESERVED_SHORTCUT_PREFIXES.length,
-    4,
-    "RESERVED_SHORTCUT_PREFIXES should have exactly 4 entries",
+    5,
+    "RESERVED_SHORTCUT_PREFIXES should have exactly 5 entries",
   );
   assertStringArrayEqual(
     [...RESERVED_SHORTCUT_PREFIXES],
-    ["s", "t", "b", "h"],
-    "RESERVED_SHORTCUT_PREFIXES must equal ['s', 't', 'b', 'h']",
+    ["s", "t", "b", "h", "a"],
+    "RESERVED_SHORTCUT_PREFIXES must equal ['s', 't', 'b', 'h', 'a']",
+  );
+  assertEquals(
+    isReservedShortcutPrefix("a"),
+    true,
+    "'a' (@a sidebar apps search) should be reserved",
   );
 }
 
