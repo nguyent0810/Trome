@@ -1,0 +1,4610 @@
+{
+ "meta": {
+  "tag": "after: Trome build 20261229-0654 (bfcache cap 4)",
+  "started": "2026-12-29T13:55:31",
+  "machine": {
+   "cpu": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+   "ram_mb": 16243,
+   "windows": "10.0.26300"
+  },
+  "versions": {
+   "trome": "12.21.6@162.0.1",
+   "chrome": "159.0.8154.113"
+  },
+  "user_js": null,
+  "settle_s": 90,
+  "late_s": 300,
+  "long_s": 750,
+  "urls": [
+   "https://www.messenger.com/",
+   "https://chat.zalo.me/",
+   "https://web.whatsapp.com/",
+   "https://www.facebook.com/",
+   "https://mail.google.com/",
+   "https://app.slack.com/",
+   "https://web.telegram.org/",
+   "https://www.youtube.com/",
+   "https://vnexpress.net/",
+   "https://www.wikipedia.org/",
+   "https://github.com/",
+   "https://www.google.com/maps",
+   "https://shopee.vn/",
+   "https://tiki.vn/",
+   "https://www.reddit.com/"
+  ]
+ },
+ "summary": {
+  "trome": {
+   "runs": 3,
+   "startup_s": 1.438,
+   "settled.private_mb": 3508.1,
+   "settled.working_set_mb": 4477.4,
+   "settled.processes": 29,
+   "late.private_mb": 3518.1,
+   "late.working_set_mb": 4086.1,
+   "late.processes": 28,
+   "long.private_mb": 2809.5,
+   "long.working_set_mb": 3149.0,
+   "long.processes": 23,
+   "tabs": 16
+  },
+  "chrome": {
+   "runs": 3,
+   "startup_s": 0.384,
+   "settled.private_mb": 2692.8,
+   "settled.working_set_mb": 3686.2,
+   "settled.processes": 32,
+   "late.private_mb": 2622.2,
+   "late.working_set_mb": 3630.9,
+   "late.processes": 32,
+   "long.private_mb": 2481.6,
+   "long.working_set_mb": 3417.1,
+   "long.processes": 32,
+   "tabs": null
+  }
+ },
+ "runs": [
+  {
+   "label": "trome",
+   "run": 1,
+   "startup_s": 1.712,
+   "first_title": "Trome",
+   "samples": {
+    "settled": {
+     "private_mb": 3508.1,
+     "working_set_mb": 4477.4,
+     "processes": 29,
+     "by_kind": {
+      "crashhelper": {
+       "count": 1,
+       "private_mb": 2.3,
+       "working_set_mb": 9.9
+      },
+      "gpu": {
+       "count": 1,
+       "private_mb": 635.0,
+       "working_set_mb": 289.9
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 401.3,
+       "working_set_mb": 747.2
+      },
+      "rdd": {
+       "count": 1,
+       "private_mb": 59.1,
+       "working_set_mb": 225.7
+      },
+      "tab": {
+       "count": 22,
+       "private_mb": 2385.7,
+       "working_set_mb": 3135.5
+      },
+      "utility": {
+       "count": 3,
+       "private_mb": 24.7,
+       "working_set_mb": 68.9
+      }
+     },
+     "system_available_mb": 2070,
+     "system_total_mb": 16243,
+     "input_idle_s": 1714.531,
+     "per_process": [
+      {
+       "pid": 2600,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 24.4,
+       "working_set_mb": 44.4
+      },
+      {
+       "pid": 3304,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 132.5,
+       "working_set_mb": 184.4
+      },
+      {
+       "pid": 4840,
+       "image": "floorp.exe",
+       "kind": "rdd",
+       "private_mb": 59.1,
+       "working_set_mb": 225.7
+      },
+      {
+       "pid": 9040,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 75.3,
+       "working_set_mb": 124.2
+      },
+      {
+       "pid": 9148,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 61.4,
+       "working_set_mb": 100.7
+      },
+      {
+       "pid": 10088,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 136.1,
+       "working_set_mb": 192.4
+      },
+      {
+       "pid": 10888,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 322.1,
+       "working_set_mb": 263.4
+      },
+      {
+       "pid": 11480,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 117.6,
+       "working_set_mb": 139.7
+      },
+      {
+       "pid": 11792,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.8,
+       "working_set_mb": 20.7
+      },
+      {
+       "pid": 16276,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 39.5,
+       "working_set_mb": 79.9
+      },
+      {
+       "pid": 16956,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 7.6,
+       "working_set_mb": 21.9
+      },
+      {
+       "pid": 17000,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 116.8,
+       "working_set_mb": 175.3
+      },
+      {
+       "pid": 17528,
+       "image": "floorp.exe",
+       "kind": "gpu",
+       "private_mb": 635.0,
+       "working_set_mb": 289.9
+      },
+      {
+       "pid": 17772,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 94.4,
+       "working_set_mb": 137.5
+      },
+      {
+       "pid": 18544,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 80.3,
+       "working_set_mb": 125.1
+      },
+      {
+       "pid": 21476,
+       "image": "floorp.exe",
+       "kind": "main",
+       "private_mb": 401.3,
+       "working_set_mb": 747.2
+      },
+      {
+       "pid": 22800,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 150.0,
+       "working_set_mb": 200.8
+      },
+      {
+       "pid": 22872,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 182.2,
+       "working_set_mb": 233.2
+      },
+      {
+       "pid": 22928,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 151.2,
+       "working_set_mb": 162.6
+      },
+      {
+       "pid": 23436,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 24.9,
+       "working_set_mb": 47.2
+      },
+      {
+       "pid": 24180,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 144.3,
+       "working_set_mb": 190.2
+      },
+      {
+       "pid": 24620,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 125.8,
+       "working_set_mb": 172.9
+      },
+      {
+       "pid": 24632,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.3,
+       "working_set_mb": 26.3
+      },
+      {
+       "pid": 24904,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 243.9,
+       "working_set_mb": 278.6
+      },
+      {
+       "pid": 25256,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 65.9,
+       "working_set_mb": 110.9
+      },
+      {
+       "pid": 25644,
+       "image": "crashhelper.exe",
+       "kind": "crashhelper",
+       "private_mb": 2.3,
+       "working_set_mb": 9.9
+      },
+      {
+       "pid": 25736,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 40.3,
+       "working_set_mb": 66.8
+      },
+      {
+       "pid": 25912,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 27.8,
+       "working_set_mb": 48.9
+      },
+      {
+       "pid": 26276,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 29.0,
+       "working_set_mb": 56.4
+      }
+     ]
+    },
+    "late": {
+     "private_mb": 3518.1,
+     "working_set_mb": 2996.0,
+     "processes": 28,
+     "by_kind": {
+      "crashhelper": {
+       "count": 1,
+       "private_mb": 2.3,
+       "working_set_mb": 9.2
+      },
+      "gpu": {
+       "count": 1,
+       "private_mb": 643.2,
+       "working_set_mb": 131.3
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 386.1,
+       "working_set_mb": 523.6
+      },
+      "rdd": {
+       "count": 1,
+       "private_mb": 59.1,
+       "working_set_mb": 182.1
+      },
+      "tab": {
+       "count": 21,
+       "private_mb": 2402.7,
+       "working_set_mb": 2088.8
+      },
+      "utility": {
+       "count": 3,
+       "private_mb": 24.7,
+       "working_set_mb": 60.9
+      }
+     },
+     "system_available_mb": 1496,
+     "system_total_mb": 16243,
+     "input_idle_s": 2014.547,
+     "per_process": [
+      {
+       "pid": 3304,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 131.9,
+       "working_set_mb": 109.8
+      },
+      {
+       "pid": 4840,
+       "image": "floorp.exe",
+       "kind": "rdd",
+       "private_mb": 59.1,
+       "working_set_mb": 182.1
+      },
+      {
+       "pid": 9040,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 75.1,
+       "working_set_mb": 79.9
+      },
+      {
+       "pid": 9148,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 61.2,
+       "working_set_mb": 68.2
+      },
+      {
+       "pid": 10088,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 146.5,
+       "working_set_mb": 150.9
+      },
+      {
+       "pid": 10888,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 320.7,
+       "working_set_mb": 144.0
+      },
+      {
+       "pid": 11480,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 117.5,
+       "working_set_mb": 102.2
+      },
+      {
+       "pid": 11792,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.8,
+       "working_set_mb": 17.8
+      },
+      {
+       "pid": 16276,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 39.4,
+       "working_set_mb": 59.8
+      },
+      {
+       "pid": 16956,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 7.7,
+       "working_set_mb": 19.3
+      },
+      {
+       "pid": 17000,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 115.7,
+       "working_set_mb": 102.6
+      },
+      {
+       "pid": 17528,
+       "image": "floorp.exe",
+       "kind": "gpu",
+       "private_mb": 643.2,
+       "working_set_mb": 131.3
+      },
+      {
+       "pid": 17772,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 95.8,
+       "working_set_mb": 109.7
+      },
+      {
+       "pid": 18544,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 79.3,
+       "working_set_mb": 79.4
+      },
+      {
+       "pid": 19144,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 24.6,
+       "working_set_mb": 44.8
+      },
+      {
+       "pid": 20032,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 27.5,
+       "working_set_mb": 48.3
+      },
+      {
+       "pid": 21476,
+       "image": "floorp.exe",
+       "kind": "main",
+       "private_mb": 386.1,
+       "working_set_mb": 523.6
+      },
+      {
+       "pid": 22800,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 150.0,
+       "working_set_mb": 126.1
+      },
+      {
+       "pid": 22872,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 189.2,
+       "working_set_mb": 159.4
+      },
+      {
+       "pid": 22928,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 122.9,
+       "working_set_mb": 91.0
+      },
+      {
+       "pid": 24180,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 144.6,
+       "working_set_mb": 103.4
+      },
+      {
+       "pid": 24620,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 125.8,
+       "working_set_mb": 84.1
+      },
+      {
+       "pid": 24632,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.2,
+       "working_set_mb": 23.8
+      },
+      {
+       "pid": 24904,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 299.7,
+       "working_set_mb": 245.9
+      },
+      {
+       "pid": 25256,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 66.0,
+       "working_set_mb": 79.6
+      },
+      {
+       "pid": 25644,
+       "image": "crashhelper.exe",
+       "kind": "crashhelper",
+       "private_mb": 2.3,
+       "working_set_mb": 9.2
+      },
+      {
+       "pid": 25736,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 40.4,
+       "working_set_mb": 54.9
+      },
+      {
+       "pid": 26276,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 28.9,
+       "working_set_mb": 44.8
+      }
+     ]
+    },
+    "long": {
+     "private_mb": 2809.5,
+     "working_set_mb": 2187.5,
+     "processes": 23,
+     "by_kind": {
+      "crashhelper": {
+       "count": 1,
+       "private_mb": 2.3,
+       "working_set_mb": 9.2
+      },
+      "gpu": {
+       "count": 1,
+       "private_mb": 630.6,
+       "working_set_mb": 121.4
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 379.6,
+       "working_set_mb": 508.3
+      },
+      "rdd": {
+       "count": 1,
+       "private_mb": 59.0,
+       "working_set_mb": 182.0
+      },
+      "tab": {
+       "count": 16,
+       "private_mb": 1713.5,
+       "working_set_mb": 1305.3
+      },
+      "utility": {
+       "count": 3,
+       "private_mb": 24.5,
+       "working_set_mb": 61.4
+      }
+     },
+     "system_available_mb": 3466,
+     "system_total_mb": 16243,
+     "input_idle_s": 2374.547,
+     "per_process": [
+      {
+       "pid": 3304,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 132.5,
+       "working_set_mb": 92.2
+      },
+      {
+       "pid": 4840,
+       "image": "floorp.exe",
+       "kind": "rdd",
+       "private_mb": 59.0,
+       "working_set_mb": 182.0
+      },
+      {
+       "pid": 9040,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 75.1,
+       "working_set_mb": 72.3
+      },
+      {
+       "pid": 9148,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 61.3,
+       "working_set_mb": 62.1
+      },
+      {
+       "pid": 11480,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 130.3,
+       "working_set_mb": 97.2
+      },
+      {
+       "pid": 11792,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.7,
+       "working_set_mb": 18.0
+      },
+      {
+       "pid": 16276,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 39.3,
+       "working_set_mb": 55.3
+      },
+      {
+       "pid": 16956,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 7.6,
+       "working_set_mb": 19.5
+      },
+      {
+       "pid": 17000,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 115.9,
+       "working_set_mb": 83.6
+      },
+      {
+       "pid": 17528,
+       "image": "floorp.exe",
+       "kind": "gpu",
+       "private_mb": 630.6,
+       "working_set_mb": 121.4
+      },
+      {
+       "pid": 18544,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 79.7,
+       "working_set_mb": 70.6
+      },
+      {
+       "pid": 19904,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 26.0,
+       "working_set_mb": 45.5
+      },
+      {
+       "pid": 21476,
+       "image": "floorp.exe",
+       "kind": "main",
+       "private_mb": 379.6,
+       "working_set_mb": 508.3
+      },
+      {
+       "pid": 22872,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 221.1,
+       "working_set_mb": 153.8
+      },
+      {
+       "pid": 22928,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 126.1,
+       "working_set_mb": 74.0
+      },
+      {
+       "pid": 24180,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 144.8,
+       "working_set_mb": 85.1
+      },
+      {
+       "pid": 24620,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 125.9,
+       "working_set_mb": 75.7
+      },
+      {
+       "pid": 24632,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.2,
+       "working_set_mb": 23.9
+      },
+      {
+       "pid": 24904,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 299.5,
+       "working_set_mb": 169.6
+      },
+      {
+       "pid": 25256,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 66.4,
+       "working_set_mb": 73.2
+      },
+      {
+       "pid": 25644,
+       "image": "crashhelper.exe",
+       "kind": "crashhelper",
+       "private_mb": 2.3,
+       "working_set_mb": 9.2
+      },
+      {
+       "pid": 25736,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 40.6,
+       "working_set_mb": 53.9
+      },
+      {
+       "pid": 26276,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 29.0,
+       "working_set_mb": 41.2
+      }
+     ]
+    }
+   },
+   "tabs": 16,
+   "tab_urls": [
+    "about:blank",
+    "https://www.reddit.com/?solution=fc7018df3ff05f25fc7018df3ff05f25&js_challenge=1&jsc_token=2824be10929bdc604753c70a67a1c331f7751dba8519c74d69d6b347908b7986&jsc_orig_r=",
+    "https://tiki.vn/",
+    "https://shopee.vn/verify/captcha?anti_bot_tracking_id=gqRjZGVrxHSFomtptTE0MjUxOnRyYWNraW5nX2lkX2tleaJrdtEAAqRhbGdv0gAAAGSjZGVrwKJjdMRAAAAADEQIaecnC5IODcQkMoykmHc93aEsTI2bd-GELMnkLa_aUc2NgQ99A6DA0u5JHWQI_HIkXsgK8xgDWTmPPapjaXBoZXJ0ZXh0xQKpAAAADNU_Ugz2oVaZysCPbtX4Y4GtL1jelTcLwvcwJPkbG2yttIF-XyPzQrgB4weaxlI744cIEDs0kAaWxd2fRsW1pb0BVCIgLmEa_hDRxZ8qQuro7BkqKQSx15ERgnSRQLJ1xbOPuZDRJt61kus8t2I0LTGUNevEEsFbtgLSjyfj9rBE-A3CLBJovor4T83fZG0cb9r1WhiTQIg6QrR9LesNxYhXzRXGoUFRvuiRIHX9l5Qk2STq3wvP5VXRGTZ65LcudGhx8IPHp4ET1XAle-QYEMbsnWGK_RDm5pMu6tHLim2OmJ9xoSQkQZiP9GmGFJwMX5OGC8DlK-loecWYd7GCdZzPCwLZ0EoDJkyY058g9-wBWHSp3l3SXvhmgZs1jh0ANNK7bcnsOMGkbC_WLIhgkzEU-EabeLSeXbiTSNlmxxPlP1MYImafIknc8WDgLPldW8BgCngeyw4zQzzL6w2sRJwRfR1gQixxyADtD5R6o7taRqG2YKk1OjzugKv01CmlMaS_QNY8hpJgid9D-wtQhGDOhPyuWrwtoHRtNGKHXVZGwT-Afm1_VBr5e7xMNxCkPgC4UoP0HavdeAvCuTrdHEqKfzMe8p8dGwIXCrCGor4y6kmkWS6qBiS24wAR-JyOaC458r1vcwzZMuNmLxfl9PajSwI_cZmMAeYxMMozf8otrpuHrS79c2e_-bhwBXWzw_VVCtXlUOyl9bhXDPdgK-SEinaKTTBqYpjHt7WZ7F84062ZrkK_0l54ubRbfIIXuJYmti4_1JbYKhBPFAwusfWqswLZv4dQYgymOK8wnloiohIHjWyt2ya-XqVrIH93hfNdall--mUz9jn-qS7eXXDc1rha-o6UGbFXe5JmkxWQ1a1LqQmuc1u7UJTl3WNyxnwdNzQm&app_key=FlashSale.PC&client_id=1&next=https%3A%2F%2Fshopee.vn%2Fverify%2Ftraffic%3F%3Fclient_id%3D%26next%3Dhttps%253A%252F%252Fshopee.vn%252F%26redirect_type%3D2%26should_replace_history%3Dfalse&redirect_type=2&scene=crawler_item&should_replace_history=false",
+    "https://www.google.com/maps/@16.0530432,108.2195968,11z?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D",
+    "https://github.com/",
+    "https://www.wikipedia.org/",
+    "https://vnexpress.net/",
+    "https://www.youtube.com/",
+    "https://web.telegram.org/a/",
+    "https://app.slack.com/",
+    "https://workspace.google.com/intl/en-US/gmail/",
+    "https://www.facebook.com/",
+    "https://web.whatsapp.com/",
+    "https://id.zalo.me/account?continue=https%3A%2F%2Fchat.zalo.me%2F",
+    "https://www.messenger.com/"
+   ],
+   "close": "closed"
+  },
+  {
+   "label": "chrome",
+   "run": 1,
+   "startup_s": 1.008,
+   "first_title": "Untitled - Google Chrome",
+   "samples": {
+    "settled": {
+     "private_mb": 2692.8,
+     "working_set_mb": 3686.2,
+     "processes": 32,
+     "by_kind": {
+      "crashpad-handler": {
+       "count": 1,
+       "private_mb": 2.7,
+       "working_set_mb": 9.9
+      },
+      "gpu-process": {
+       "count": 1,
+       "private_mb": 420.6,
+       "working_set_mb": 239.5
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 136.7,
+       "working_set_mb": 263.5
+      },
+      "renderer": {
+       "count": 25,
+       "private_mb": 2020.5,
+       "working_set_mb": 3007.7
+      },
+      "utility": {
+       "count": 4,
+       "private_mb": 112.0,
+       "working_set_mb": 165.5
+      }
+     },
+     "system_available_mb": 3221,
+     "system_total_mb": 16243,
+     "input_idle_s": 2481.547,
+     "per_process": [
+      {
+       "pid": 6168,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 156.2,
+       "working_set_mb": 206.6
+      },
+      {
+       "pid": 7072,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 23.7,
+       "working_set_mb": 52.9
+      },
+      {
+       "pid": 7184,
+       "image": "chrome.exe",
+       "kind": "crashpad-handler",
+       "private_mb": 2.7,
+       "working_set_mb": 9.9
+      },
+      {
+       "pid": 7504,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 31.4,
+       "working_set_mb": 69.5
+      },
+      {
+       "pid": 8668,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 39.9,
+       "working_set_mb": 71.1
+      },
+      {
+       "pid": 10708,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 32.0,
+       "working_set_mb": 72.5
+      },
+      {
+       "pid": 13716,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 80.6,
+       "working_set_mb": 133.5
+      },
+      {
+       "pid": 14172,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 74.9,
+       "working_set_mb": 132.5
+      },
+      {
+       "pid": 15080,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 314.0,
+       "working_set_mb": 271.5
+      },
+      {
+       "pid": 15860,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 122.8,
+       "working_set_mb": 187.7
+      },
+      {
+       "pid": 16036,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 56.5,
+       "working_set_mb": 106.9
+      },
+      {
+       "pid": 16320,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 48.9,
+       "working_set_mb": 104.7
+      },
+      {
+       "pid": 17224,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 45.9,
+       "working_set_mb": 93.3
+      },
+      {
+       "pid": 19012,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 15.2,
+       "working_set_mb": 38.3
+      },
+      {
+       "pid": 19080,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 53.2,
+       "working_set_mb": 51.3
+      },
+      {
+       "pid": 19204,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 153.9,
+       "working_set_mb": 211.4
+      },
+      {
+       "pid": 19332,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 21.0,
+       "working_set_mb": 48.4
+      },
+      {
+       "pid": 19768,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 8.2,
+       "working_set_mb": 21.4
+      },
+      {
+       "pid": 20104,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 21.9,
+       "working_set_mb": 61.9
+      },
+      {
+       "pid": 20112,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 154.3,
+       "working_set_mb": 224.4
+      },
+      {
+       "pid": 20852,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 29.9,
+       "working_set_mb": 76.3
+      },
+      {
+       "pid": 21384,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 53.0,
+       "working_set_mb": 78.6
+      },
+      {
+       "pid": 21532,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 86.2,
+       "working_set_mb": 141.2
+      },
+      {
+       "pid": 22016,
+       "image": "chrome.exe",
+       "kind": "main",
+       "private_mb": 136.7,
+       "working_set_mb": 263.5
+      },
+      {
+       "pid": 22532,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 10.7,
+       "working_set_mb": 21.7
+      },
+      {
+       "pid": 23120,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 55.1,
+       "working_set_mb": 104.6
+      },
+      {
+       "pid": 23400,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 34.0,
+       "working_set_mb": 78.1
+      },
+      {
+       "pid": 23444,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 268.8,
+       "working_set_mb": 272.5
+      },
+      {
+       "pid": 24992,
+       "image": "chrome.exe",
+       "kind": "gpu-process",
+       "private_mb": 420.6,
+       "working_set_mb": 239.5
+      },
+      {
+       "pid": 25176,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 17.1,
+       "working_set_mb": 42.4
+      },
+      {
+       "pid": 25272,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 109.3,
+       "working_set_mb": 168.5
+      },
+      {
+       "pid": 25928,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 13.9,
+       "working_set_mb": 29.5
+      }
+     ]
+    },
+    "late": {
+     "private_mb": 2652.7,
+     "working_set_mb": 3630.9,
+     "processes": 32,
+     "by_kind": {
+      "crashpad-handler": {
+       "count": 1,
+       "private_mb": 2.7,
+       "working_set_mb": 10.1
+      },
+      "gpu-process": {
+       "count": 1,
+       "private_mb": 439.7,
+       "working_set_mb": 247.3
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 158.1,
+       "working_set_mb": 285.9
+      },
+      "renderer": {
+       "count": 25,
+       "private_mb": 1942.3,
+       "working_set_mb": 2923.3
+      },
+      "utility": {
+       "count": 4,
+       "private_mb": 109.8,
+       "working_set_mb": 164.3
+      }
+     },
+     "system_available_mb": 4265,
+     "system_total_mb": 16243,
+     "input_idle_s": 2781.547,
+     "per_process": [
+      {
+       "pid": 6168,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 153.9,
+       "working_set_mb": 206.5
+      },
+      {
+       "pid": 7072,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 23.6,
+       "working_set_mb": 53.3
+      },
+      {
+       "pid": 7184,
+       "image": "chrome.exe",
+       "kind": "crashpad-handler",
+       "private_mb": 2.7,
+       "working_set_mb": 10.1
+      },
+      {
+       "pid": 7504,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 31.4,
+       "working_set_mb": 72.1
+      },
+      {
+       "pid": 8392,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 14.3,
+       "working_set_mb": 29.7
+      },
+      {
+       "pid": 8668,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 37.7,
+       "working_set_mb": 69.3
+      },
+      {
+       "pid": 10708,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 30.3,
+       "working_set_mb": 70.6
+      },
+      {
+       "pid": 13716,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 73.5,
+       "working_set_mb": 125.7
+      },
+      {
+       "pid": 14172,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 73.6,
+       "working_set_mb": 127.7
+      },
+      {
+       "pid": 15080,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 294.8,
+       "working_set_mb": 252.9
+      },
+      {
+       "pid": 15860,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 114.8,
+       "working_set_mb": 176.7
+      },
+      {
+       "pid": 16036,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 53.3,
+       "working_set_mb": 103.8
+      },
+      {
+       "pid": 16320,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 43.7,
+       "working_set_mb": 97.8
+      },
+      {
+       "pid": 17224,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 44.2,
+       "working_set_mb": 91.7
+      },
+      {
+       "pid": 17840,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 59.2,
+       "working_set_mb": 83.6
+      },
+      {
+       "pid": 19012,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 15.4,
+       "working_set_mb": 41.3
+      },
+      {
+       "pid": 19080,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 53.2,
+       "working_set_mb": 51.6
+      },
+      {
+       "pid": 19204,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 134.4,
+       "working_set_mb": 192.9
+      },
+      {
+       "pid": 19332,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 21.1,
+       "working_set_mb": 51.5
+      },
+      {
+       "pid": 19768,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 8.2,
+       "working_set_mb": 21.6
+      },
+      {
+       "pid": 20104,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 21.4,
+       "working_set_mb": 61.6
+      },
+      {
+       "pid": 20112,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 149.2,
+       "working_set_mb": 212.2
+      },
+      {
+       "pid": 20852,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 29.9,
+       "working_set_mb": 75.0
+      },
+      {
+       "pid": 21532,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 83.6,
+       "working_set_mb": 138.6
+      },
+      {
+       "pid": 22016,
+       "image": "chrome.exe",
+       "kind": "main",
+       "private_mb": 158.1,
+       "working_set_mb": 285.9
+      },
+      {
+       "pid": 22532,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 10.7,
+       "working_set_mb": 21.8
+      },
+      {
+       "pid": 23120,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 52.3,
+       "working_set_mb": 101.3
+      },
+      {
+       "pid": 23400,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 33.1,
+       "working_set_mb": 76.9
+      },
+      {
+       "pid": 23444,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 269.3,
+       "working_set_mb": 272.0
+      },
+      {
+       "pid": 24992,
+       "image": "chrome.exe",
+       "kind": "gpu-process",
+       "private_mb": 439.7,
+       "working_set_mb": 247.3
+      },
+      {
+       "pid": 25176,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 17.5,
+       "working_set_mb": 45.8
+      },
+      {
+       "pid": 25272,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 104.5,
+       "working_set_mb": 162.1
+      }
+     ]
+    },
+    "long": {
+     "private_mb": 2481.6,
+     "working_set_mb": 3524.5,
+     "processes": 32,
+     "by_kind": {
+      "crashpad-handler": {
+       "count": 1,
+       "private_mb": 2.6,
+       "working_set_mb": 10.1
+      },
+      "gpu-process": {
+       "count": 1,
+       "private_mb": 450.1,
+       "working_set_mb": 257.0
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 156.9,
+       "working_set_mb": 284.7
+      },
+      "renderer": {
+       "count": 25,
+       "private_mb": 1763.5,
+       "working_set_mb": 2808.5
+      },
+      "utility": {
+       "count": 4,
+       "private_mb": 108.6,
+       "working_set_mb": 164.1
+      }
+     },
+     "system_available_mb": 8535,
+     "system_total_mb": 16243,
+     "input_idle_s": 3141.547,
+     "per_process": [
+      {
+       "pid": 6168,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 159.6,
+       "working_set_mb": 212.7
+      },
+      {
+       "pid": 7072,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 23.8,
+       "working_set_mb": 53.3
+      },
+      {
+       "pid": 7184,
+       "image": "chrome.exe",
+       "kind": "crashpad-handler",
+       "private_mb": 2.6,
+       "working_set_mb": 10.1
+      },
+      {
+       "pid": 7504,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 31.6,
+       "working_set_mb": 72.1
+      },
+      {
+       "pid": 8392,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 14.0,
+       "working_set_mb": 29.6
+      },
+      {
+       "pid": 8668,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 36.8,
+       "working_set_mb": 69.1
+      },
+      {
+       "pid": 10708,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 30.2,
+       "working_set_mb": 70.6
+      },
+      {
+       "pid": 13716,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 73.5,
+       "working_set_mb": 125.7
+      },
+      {
+       "pid": 14172,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 76.2,
+       "working_set_mb": 130.4
+      },
+      {
+       "pid": 15080,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 294.7,
+       "working_set_mb": 252.9
+      },
+      {
+       "pid": 15860,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 114.7,
+       "working_set_mb": 176.7
+      },
+      {
+       "pid": 16036,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 53.5,
+       "working_set_mb": 103.7
+      },
+      {
+       "pid": 16320,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 43.6,
+       "working_set_mb": 97.8
+      },
+      {
+       "pid": 17224,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 44.2,
+       "working_set_mb": 91.8
+      },
+      {
+       "pid": 17840,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 46.0,
+       "working_set_mb": 73.1
+      },
+      {
+       "pid": 19012,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 15.3,
+       "working_set_mb": 41.3
+      },
+      {
+       "pid": 19080,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 53.1,
+       "working_set_mb": 51.6
+      },
+      {
+       "pid": 19204,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 128.2,
+       "working_set_mb": 188.6
+      },
+      {
+       "pid": 19332,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 21.3,
+       "working_set_mb": 51.5
+      },
+      {
+       "pid": 19768,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 8.0,
+       "working_set_mb": 21.5
+      },
+      {
+       "pid": 20104,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 21.6,
+       "working_set_mb": 61.6
+      },
+      {
+       "pid": 20112,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 137.2,
+       "working_set_mb": 202.0
+      },
+      {
+       "pid": 20852,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 29.9,
+       "working_set_mb": 75.1
+      },
+      {
+       "pid": 21532,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 84.3,
+       "working_set_mb": 139.2
+      },
+      {
+       "pid": 22016,
+       "image": "chrome.exe",
+       "kind": "main",
+       "private_mb": 156.9,
+       "working_set_mb": 284.7
+      },
+      {
+       "pid": 22532,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 10.7,
+       "working_set_mb": 21.9
+      },
+      {
+       "pid": 23120,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 52.5,
+       "working_set_mb": 101.4
+      },
+      {
+       "pid": 23400,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 33.3,
+       "working_set_mb": 76.9
+      },
+      {
+       "pid": 23444,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 113.7,
+       "working_set_mb": 173.3
+      },
+      {
+       "pid": 24992,
+       "image": "chrome.exe",
+       "kind": "gpu-process",
+       "private_mb": 450.1,
+       "working_set_mb": 257.0
+      },
+      {
+       "pid": 25176,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 17.6,
+       "working_set_mb": 45.8
+      },
+      {
+       "pid": 25272,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 103.0,
+       "working_set_mb": 161.4
+      }
+     ]
+    }
+   },
+   "tabs": null,
+   "close": "closed"
+  },
+  {
+   "label": "trome",
+   "run": 2,
+   "startup_s": 1.438,
+   "first_title": "Trome",
+   "samples": {
+    "settled": {
+     "private_mb": 3575.7,
+     "working_set_mb": 4507.8,
+     "processes": 29,
+     "by_kind": {
+      "crashhelper": {
+       "count": 1,
+       "private_mb": 2.3,
+       "working_set_mb": 9.9
+      },
+      "gpu": {
+       "count": 1,
+       "private_mb": 661.8,
+       "working_set_mb": 299.0
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 392.6,
+       "working_set_mb": 719.7
+      },
+      "rdd": {
+       "count": 1,
+       "private_mb": 61.3,
+       "working_set_mb": 226.3
+      },
+      "tab": {
+       "count": 22,
+       "private_mb": 2433.5,
+       "working_set_mb": 3184.2
+      },
+      "utility": {
+       "count": 3,
+       "private_mb": 24.4,
+       "working_set_mb": 68.7
+      }
+     },
+     "system_available_mb": 7199,
+     "system_total_mb": 16243,
+     "input_idle_s": 3247.516,
+     "per_process": [
+      {
+       "pid": 1668,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 25.2,
+       "working_set_mb": 47.5
+      },
+      {
+       "pid": 1804,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 117.1,
+       "working_set_mb": 137.9
+      },
+      {
+       "pid": 3460,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 133.7,
+       "working_set_mb": 180.8
+      },
+      {
+       "pid": 5752,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 304.3,
+       "working_set_mb": 261.5
+      },
+      {
+       "pid": 5764,
+       "image": "floorp.exe",
+       "kind": "rdd",
+       "private_mb": 61.3,
+       "working_set_mb": 226.3
+      },
+      {
+       "pid": 6340,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 66.2,
+       "working_set_mb": 111.4
+      },
+      {
+       "pid": 6620,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 29.5,
+       "working_set_mb": 49.4
+      },
+      {
+       "pid": 9732,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 81.7,
+       "working_set_mb": 121.0
+      },
+      {
+       "pid": 11212,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.9,
+       "working_set_mb": 20.8
+      },
+      {
+       "pid": 11612,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 124.3,
+       "working_set_mb": 164.6
+      },
+      {
+       "pid": 14804,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 139.4,
+       "working_set_mb": 192.9
+      },
+      {
+       "pid": 14980,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 153.0,
+       "working_set_mb": 203.4
+      },
+      {
+       "pid": 17832,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 149.3,
+       "working_set_mb": 162.0
+      },
+      {
+       "pid": 17884,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 117.7,
+       "working_set_mb": 175.5
+      },
+      {
+       "pid": 17888,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 41.3,
+       "working_set_mb": 79.9
+      },
+      {
+       "pid": 19304,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 194.8,
+       "working_set_mb": 245.3
+      },
+      {
+       "pid": 19936,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 79.2,
+       "working_set_mb": 124.1
+      },
+      {
+       "pid": 20144,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.3,
+       "working_set_mb": 26.3
+      },
+      {
+       "pid": 20844,
+       "image": "floorp.exe",
+       "kind": "gpu",
+       "private_mb": 661.8,
+       "working_set_mb": 299.0
+      },
+      {
+       "pid": 21868,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 40.2,
+       "working_set_mb": 66.8
+      },
+      {
+       "pid": 22096,
+       "image": "floorp.exe",
+       "kind": "main",
+       "private_mb": 392.6,
+       "working_set_mb": 719.7
+      },
+      {
+       "pid": 23096,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 241.8,
+       "working_set_mb": 275.8
+      },
+      {
+       "pid": 23364,
+       "image": "crashhelper.exe",
+       "kind": "crashhelper",
+       "private_mb": 2.3,
+       "working_set_mb": 9.9
+      },
+      {
+       "pid": 23572,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 29.0,
+       "working_set_mb": 56.2
+      },
+      {
+       "pid": 24520,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 76.7,
+       "working_set_mb": 124.6
+      },
+      {
+       "pid": 24804,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 126.1,
+       "working_set_mb": 171.0
+      },
+      {
+       "pid": 25076,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 27.5,
+       "working_set_mb": 48.6
+      },
+      {
+       "pid": 25108,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 7.2,
+       "working_set_mb": 21.6
+      },
+      {
+       "pid": 25644,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 135.5,
+       "working_set_mb": 184.0
+      }
+     ]
+    },
+    "late": {
+     "private_mb": 3619.4,
+     "working_set_mb": 4468.5,
+     "processes": 28,
+     "by_kind": {
+      "crashhelper": {
+       "count": 1,
+       "private_mb": 2.3,
+       "working_set_mb": 10.1
+      },
+      "gpu": {
+       "count": 1,
+       "private_mb": 741.7,
+       "working_set_mb": 358.8
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 371.2,
+       "working_set_mb": 688.4
+      },
+      "rdd": {
+       "count": 1,
+       "private_mb": 60.6,
+       "working_set_mb": 216.1
+      },
+      "tab": {
+       "count": 21,
+       "private_mb": 2419.0,
+       "working_set_mb": 3126.0
+      },
+      "utility": {
+       "count": 3,
+       "private_mb": 24.7,
+       "working_set_mb": 69.6
+      }
+     },
+     "system_available_mb": 7420,
+     "system_total_mb": 16243,
+     "input_idle_s": 3547.516,
+     "per_process": [
+      {
+       "pid": 1804,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 114.4,
+       "working_set_mb": 135.7
+      },
+      {
+       "pid": 3460,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 134.2,
+       "working_set_mb": 180.6
+      },
+      {
+       "pid": 5752,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 302.8,
+       "working_set_mb": 258.2
+      },
+      {
+       "pid": 5764,
+       "image": "floorp.exe",
+       "kind": "rdd",
+       "private_mb": 60.6,
+       "working_set_mb": 216.1
+      },
+      {
+       "pid": 6340,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 66.2,
+       "working_set_mb": 110.7
+      },
+      {
+       "pid": 9732,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 81.3,
+       "working_set_mb": 118.4
+      },
+      {
+       "pid": 11212,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.9,
+       "working_set_mb": 20.7
+      },
+      {
+       "pid": 11612,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 115.0,
+       "working_set_mb": 154.8
+      },
+      {
+       "pid": 14804,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 143.4,
+       "working_set_mb": 191.7
+      },
+      {
+       "pid": 14980,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 153.1,
+       "working_set_mb": 202.1
+      },
+      {
+       "pid": 17832,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 119.3,
+       "working_set_mb": 136.7
+      },
+      {
+       "pid": 17884,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 116.6,
+       "working_set_mb": 171.2
+      },
+      {
+       "pid": 17888,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 41.2,
+       "working_set_mb": 79.3
+      },
+      {
+       "pid": 19304,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 196.1,
+       "working_set_mb": 245.0
+      },
+      {
+       "pid": 19936,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 78.0,
+       "working_set_mb": 122.7
+      },
+      {
+       "pid": 20144,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.4,
+       "working_set_mb": 26.9
+      },
+      {
+       "pid": 20844,
+       "image": "floorp.exe",
+       "kind": "gpu",
+       "private_mb": 741.7,
+       "working_set_mb": 358.8
+      },
+      {
+       "pid": 21868,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 40.3,
+       "working_set_mb": 66.7
+      },
+      {
+       "pid": 22096,
+       "image": "floorp.exe",
+       "kind": "main",
+       "private_mb": 371.2,
+       "working_set_mb": 688.4
+      },
+      {
+       "pid": 22128,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 27.4,
+       "working_set_mb": 48.5
+      },
+      {
+       "pid": 23096,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 297.9,
+       "working_set_mb": 326.8
+      },
+      {
+       "pid": 23364,
+       "image": "crashhelper.exe",
+       "kind": "crashhelper",
+       "private_mb": 2.3,
+       "working_set_mb": 10.1
+      },
+      {
+       "pid": 23572,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 28.9,
+       "working_set_mb": 55.9
+      },
+      {
+       "pid": 24520,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 76.5,
+       "working_set_mb": 123.5
+      },
+      {
+       "pid": 24804,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 126.0,
+       "working_set_mb": 169.6
+      },
+      {
+       "pid": 25108,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 7.4,
+       "working_set_mb": 22.0
+      },
+      {
+       "pid": 25400,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 27.2,
+       "working_set_mb": 46.0
+      },
+      {
+       "pid": 25644,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 133.2,
+       "working_set_mb": 181.9
+      }
+     ]
+    },
+    "long": {
+     "private_mb": 2950.3,
+     "working_set_mb": 3746.6,
+     "processes": 24,
+     "by_kind": {
+      "crashhelper": {
+       "count": 1,
+       "private_mb": 2.2,
+       "working_set_mb": 10.0
+      },
+      "gpu": {
+       "count": 1,
+       "private_mb": 728.2,
+       "working_set_mb": 355.7
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 369.2,
+       "working_set_mb": 685.7
+      },
+      "rdd": {
+       "count": 1,
+       "private_mb": 60.5,
+       "working_set_mb": 216.1
+      },
+      "tab": {
+       "count": 17,
+       "private_mb": 1765.5,
+       "working_set_mb": 2409.4
+      },
+      "utility": {
+       "count": 3,
+       "private_mb": 24.7,
+       "working_set_mb": 69.6
+      }
+     },
+     "system_available_mb": 7924,
+     "system_total_mb": 16243,
+     "input_idle_s": 3907.5,
+     "per_process": [
+      {
+       "pid": 1804,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 129.4,
+       "working_set_mb": 148.7
+      },
+      {
+       "pid": 3460,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 134.4,
+       "working_set_mb": 180.9
+      },
+      {
+       "pid": 5752,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 50.7,
+       "working_set_mb": 102.5
+      },
+      {
+       "pid": 5764,
+       "image": "floorp.exe",
+       "kind": "rdd",
+       "private_mb": 60.5,
+       "working_set_mb": 216.1
+      },
+      {
+       "pid": 6340,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 66.5,
+       "working_set_mb": 111.0
+      },
+      {
+       "pid": 9732,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 58.9,
+       "working_set_mb": 103.0
+      },
+      {
+       "pid": 11212,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.8,
+       "working_set_mb": 20.7
+      },
+      {
+       "pid": 17832,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 124.3,
+       "working_set_mb": 141.2
+      },
+      {
+       "pid": 17884,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 116.8,
+       "working_set_mb": 171.4
+      },
+      {
+       "pid": 17888,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 41.2,
+       "working_set_mb": 79.3
+      },
+      {
+       "pid": 19304,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 228.9,
+       "working_set_mb": 274.4
+      },
+      {
+       "pid": 19888,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 25.9,
+       "working_set_mb": 45.4
+      },
+      {
+       "pid": 19936,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 78.4,
+       "working_set_mb": 123.0
+      },
+      {
+       "pid": 20144,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.6,
+       "working_set_mb": 26.9
+      },
+      {
+       "pid": 20844,
+       "image": "floorp.exe",
+       "kind": "gpu",
+       "private_mb": 728.2,
+       "working_set_mb": 355.7
+      },
+      {
+       "pid": 21868,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 40.6,
+       "working_set_mb": 67.0
+      },
+      {
+       "pid": 22096,
+       "image": "floorp.exe",
+       "kind": "main",
+       "private_mb": 369.2,
+       "working_set_mb": 685.7
+      },
+      {
+       "pid": 23096,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 302.6,
+       "working_set_mb": 329.4
+      },
+      {
+       "pid": 23364,
+       "image": "crashhelper.exe",
+       "kind": "crashhelper",
+       "private_mb": 2.2,
+       "working_set_mb": 10.0
+      },
+      {
+       "pid": 23572,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 28.9,
+       "working_set_mb": 55.8
+      },
+      {
+       "pid": 24520,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 76.4,
+       "working_set_mb": 123.5
+      },
+      {
+       "pid": 24804,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 126.1,
+       "working_set_mb": 169.7
+      },
+      {
+       "pid": 25108,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 7.3,
+       "working_set_mb": 22.0
+      },
+      {
+       "pid": 25644,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 135.5,
+       "working_set_mb": 183.2
+      }
+     ]
+    }
+   },
+   "tabs": 16,
+   "tab_urls": [
+    "about:blank",
+    "https://www.reddit.com/?solution=e8fa8afa57ff6548e8fa8afa57ff6548&js_challenge=1&jsc_token=2824be10929bdc604753c70a67a1c3310cae24dcef56af4927d4ee6ddf328899&jsc_orig_r=",
+    "https://tiki.vn/",
+    "https://shopee.vn/verify/captcha?anti_bot_tracking_id=gqRjZGVrxHSFomtptTE0MjUxOnRyYWNraW5nX2lkX2tleaJrdtEAAqRhbGdv0gAAAGSjZGVrwKJjdMRAAAAADEQIaecnC5IODcQkMoykmHc93aEsTI2bd-GELMnkLa_aUc2NgQ99A6DA0u5JHWQI_HIkXsgK8xgDWTmPPapjaXBoZXJ0ZXh0xQKiAAAADF5hs-GVHPMXZPprf6j-umJiK2lV-nk8pcVIFt7gwgL1c9D5nWDacJfcv-jwMl3Z6jYW0osbmX0Oak5fopUbtMz_DLAa_GINhzhlwp9O-X_XycpspzJycgEm9s3X3JvNUah3gM6x_9WUnwbWV3ym6zsLCF1rFoikdgfIxYgcagzb4NropI5rr0dEK3-BIcQJSo91FD4Bbw-cS3rijWzJAOt8o_9n2PGvNz-8uTa1Cjz1JxcdXBWA4xgMm4NWWLldujTdGPkAYKxHPaXdp6gygGHjCgxBqTmBV88bztEqlSVYqQFcuiCIOO7Z3LJVoFIddLOJznoDZU9JBiPWpKkJDIpcQyfra99lDIZxKoenFZTNYAa9KtcjMHEzXWbdy6N-Gy5IMVHkZiT7X_rH5K-U7uJ3A9VUeSY2NTmVjzCcWteP7dQlGJoOAKwg9GKtU-Sy6pvUSWwThKK7DFT2srsUaxQBjwWOqfGegmuBZsZjDaB_rABaCC0QePV0jHrQK2rpPaXmxvR-T4HBeM31eQbQWsP01sTCE1A7BATGi9YSMSrJTcZR8WLIj5dbVIE3-vLbYuBb_gq83zyh5MuEljI_9JsBnuAa3YLvC-nfg3aeWKs_35Iq_6ZFPJh5f5ME0Cf-yIQ5QeSOoexIayRJlY0OdNxDD8RQYqESwuYNideIfKjtWYbF9fGhFJtKO-2mrjhumck5kpi9heazsGtcqYFcVcgN4Lgc_5LJWfvwrEzUSXS7hRph88CezAd68rMppfWv1Wnhwo49eFvfezoegJ3wweuxqwQkqnis9cUbl9twynIbhS5t6jr2jNKam7aFfkTQlTUFsRepzsPjOfdI-m_gvVMe3iAbrvrGQzjlnurzzcZfyVNKNX5L4M25MGknt8E&app_key=FlashSale.PC&client_id=1&next=https%3A%2F%2Fshopee.vn%2Fverify%2Ftraffic%3F%3Fclient_id%3D%26next%3Dhttps%253A%252F%252Fshopee.vn%252F%26redirect_type%3D2%26should_replace_history%3Dfalse&redirect_type=2&scene=crawler_item&should_replace_history=false",
+    "https://www.google.com/maps/@16.0530432,108.2195968,12z?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D",
+    "https://github.com/",
+    "https://www.wikipedia.org/",
+    "https://vnexpress.net/",
+    "https://www.youtube.com/",
+    "https://web.telegram.org/a/",
+    "https://app.slack.com/",
+    "https://workspace.google.com/intl/en-US/gmail/",
+    "https://www.facebook.com/",
+    "https://web.whatsapp.com/",
+    "https://id.zalo.me/account?continue=https%3A%2F%2Fchat.zalo.me%2F",
+    "https://www.messenger.com/"
+   ],
+   "close": "closed"
+  },
+  {
+   "label": "chrome",
+   "run": 2,
+   "startup_s": 0.384,
+   "first_title": "Untitled - Google Chrome",
+   "samples": {
+    "settled": {
+     "private_mb": 2571.7,
+     "working_set_mb": 3570.5,
+     "processes": 32,
+     "by_kind": {
+      "crashpad-handler": {
+       "count": 1,
+       "private_mb": 2.7,
+       "working_set_mb": 9.9
+      },
+      "gpu-process": {
+       "count": 1,
+       "private_mb": 423.3,
+       "working_set_mb": 236.4
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 134.9,
+       "working_set_mb": 260.8
+      },
+      "renderer": {
+       "count": 25,
+       "private_mb": 1898.8,
+       "working_set_mb": 2896.7
+      },
+      "utility": {
+       "count": 4,
+       "private_mb": 112.0,
+       "working_set_mb": 166.4
+      }
+     },
+     "system_available_mb": 8321,
+     "system_total_mb": 16243,
+     "input_idle_s": 4013.453,
+     "per_process": [
+      {
+       "pid": 1748,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 30.9,
+       "working_set_mb": 72.0
+      },
+      {
+       "pid": 2996,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 27.2,
+       "working_set_mb": 73.5
+      },
+      {
+       "pid": 8568,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 45.0,
+       "working_set_mb": 88.9
+      },
+      {
+       "pid": 9168,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 36.1,
+       "working_set_mb": 79.4
+      },
+      {
+       "pid": 9708,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 87.6,
+       "working_set_mb": 142.0
+      },
+      {
+       "pid": 9924,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 55.1,
+       "working_set_mb": 106.8
+      },
+      {
+       "pid": 10008,
+       "image": "chrome.exe",
+       "kind": "crashpad-handler",
+       "private_mb": 2.7,
+       "working_set_mb": 9.9
+      },
+      {
+       "pid": 10540,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 285.2,
+       "working_set_mb": 286.0
+      },
+      {
+       "pid": 11248,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 16.4,
+       "working_set_mb": 45.7
+      },
+      {
+       "pid": 11500,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 51.6,
+       "working_set_mb": 51.2
+      },
+      {
+       "pid": 11596,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 31.4,
+       "working_set_mb": 70.6
+      },
+      {
+       "pid": 11952,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 110.1,
+       "working_set_mb": 169.4
+      },
+      {
+       "pid": 13060,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 15.3,
+       "working_set_mb": 38.4
+      },
+      {
+       "pid": 15624,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 24.1,
+       "working_set_mb": 62.9
+      },
+      {
+       "pid": 16172,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 8.1,
+       "working_set_mb": 21.4
+      },
+      {
+       "pid": 16200,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 43.7,
+       "working_set_mb": 91.0
+      },
+      {
+       "pid": 16600,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 155.0,
+       "working_set_mb": 211.5
+      },
+      {
+       "pid": 18528,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 13.9,
+       "working_set_mb": 29.5
+      },
+      {
+       "pid": 20008,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 11.8,
+       "working_set_mb": 21.8
+      },
+      {
+       "pid": 20644,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 77.8,
+       "working_set_mb": 130.9
+      },
+      {
+       "pid": 20728,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 118.2,
+       "working_set_mb": 182.6
+      },
+      {
+       "pid": 21232,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 287.4,
+       "working_set_mb": 239.5
+      },
+      {
+       "pid": 21600,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 25.2,
+       "working_set_mb": 55.4
+      },
+      {
+       "pid": 21740,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 40.5,
+       "working_set_mb": 72.0
+      },
+      {
+       "pid": 22500,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 78.7,
+       "working_set_mb": 131.6
+      },
+      {
+       "pid": 22564,
+       "image": "chrome.exe",
+       "kind": "main",
+       "private_mb": 134.9,
+       "working_set_mb": 260.8
+      },
+      {
+       "pid": 22944,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 18.4,
+       "working_set_mb": 45.8
+      },
+      {
+       "pid": 24756,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 123.4,
+       "working_set_mb": 190.5
+      },
+      {
+       "pid": 25192,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 55.3,
+       "working_set_mb": 106.4
+      },
+      {
+       "pid": 25452,
+       "image": "chrome.exe",
+       "kind": "gpu-process",
+       "private_mb": 423.3,
+       "working_set_mb": 236.4
+      },
+      {
+       "pid": 26172,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 85.9,
+       "working_set_mb": 138.4
+      },
+      {
+       "pid": 26440,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 51.5,
+       "working_set_mb": 108.0
+      }
+     ]
+    },
+    "late": {
+     "private_mb": 2510.6,
+     "working_set_mb": 3333.8,
+     "processes": 32,
+     "by_kind": {
+      "crashpad-handler": {
+       "count": 1,
+       "private_mb": 2.8,
+       "working_set_mb": 10.0
+      },
+      "gpu-process": {
+       "count": 1,
+       "private_mb": 449.4,
+       "working_set_mb": 190.6
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 134.5,
+       "working_set_mb": 260.3
+      },
+      "renderer": {
+       "count": 25,
+       "private_mb": 1813.3,
+       "working_set_mb": 2708.7
+      },
+      "utility": {
+       "count": 4,
+       "private_mb": 110.5,
+       "working_set_mb": 164.4
+      }
+     },
+     "system_available_mb": 8675,
+     "system_total_mb": 16243,
+     "input_idle_s": 4313.453,
+     "per_process": [
+      {
+       "pid": 1748,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 31.5,
+       "working_set_mb": 69.8
+      },
+      {
+       "pid": 2996,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 26.2,
+       "working_set_mb": 71.0
+      },
+      {
+       "pid": 8568,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 43.5,
+       "working_set_mb": 85.2
+      },
+      {
+       "pid": 9168,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 35.4,
+       "working_set_mb": 76.2
+      },
+      {
+       "pid": 9708,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 84.0,
+       "working_set_mb": 132.7
+      },
+      {
+       "pid": 9924,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 54.5,
+       "working_set_mb": 100.3
+      },
+      {
+       "pid": 10008,
+       "image": "chrome.exe",
+       "kind": "crashpad-handler",
+       "private_mb": 2.8,
+       "working_set_mb": 10.0
+      },
+      {
+       "pid": 10540,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 268.5,
+       "working_set_mb": 262.9
+      },
+      {
+       "pid": 11248,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 16.5,
+       "working_set_mb": 44.8
+      },
+      {
+       "pid": 11500,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 52.5,
+       "working_set_mb": 51.2
+      },
+      {
+       "pid": 11596,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 29.7,
+       "working_set_mb": 68.6
+      },
+      {
+       "pid": 11952,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 107.0,
+       "working_set_mb": 158.8
+      },
+      {
+       "pid": 13060,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 15.4,
+       "working_set_mb": 40.4
+      },
+      {
+       "pid": 15624,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 23.6,
+       "working_set_mb": 61.9
+      },
+      {
+       "pid": 16172,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 8.1,
+       "working_set_mb": 21.5
+      },
+      {
+       "pid": 16200,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 41.5,
+       "working_set_mb": 87.2
+      },
+      {
+       "pid": 16600,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 138.7,
+       "working_set_mb": 194.7
+      },
+      {
+       "pid": 18528,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 14.0,
+       "working_set_mb": 29.1
+      },
+      {
+       "pid": 20008,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 11.8,
+       "working_set_mb": 21.8
+      },
+      {
+       "pid": 20644,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 76.1,
+       "working_set_mb": 126.6
+      },
+      {
+       "pid": 20728,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 109.7,
+       "working_set_mb": 166.1
+      },
+      {
+       "pid": 21232,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 272.8,
+       "working_set_mb": 187.3
+      },
+      {
+       "pid": 21600,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 26.1,
+       "working_set_mb": 54.4
+      },
+      {
+       "pid": 21740,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 38.1,
+       "working_set_mb": 69.9
+      },
+      {
+       "pid": 22500,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 84.8,
+       "working_set_mb": 141.8
+      },
+      {
+       "pid": 22564,
+       "image": "chrome.exe",
+       "kind": "main",
+       "private_mb": 134.5,
+       "working_set_mb": 260.3
+      },
+      {
+       "pid": 22944,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 18.4,
+       "working_set_mb": 47.3
+      },
+      {
+       "pid": 24756,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 117.3,
+       "working_set_mb": 176.7
+      },
+      {
+       "pid": 25192,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 55.7,
+       "working_set_mb": 101.8
+      },
+      {
+       "pid": 25452,
+       "image": "chrome.exe",
+       "kind": "gpu-process",
+       "private_mb": 449.4,
+       "working_set_mb": 190.6
+      },
+      {
+       "pid": 26172,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 76.9,
+       "working_set_mb": 124.3
+      },
+      {
+       "pid": 26440,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 45.5,
+       "working_set_mb": 98.8
+      }
+     ]
+    },
+    "long": {
+     "private_mb": 2388.4,
+     "working_set_mb": 3287.0,
+     "processes": 32,
+     "by_kind": {
+      "crashpad-handler": {
+       "count": 1,
+       "private_mb": 2.6,
+       "working_set_mb": 10.0
+      },
+      "gpu-process": {
+       "count": 1,
+       "private_mb": 449.8,
+       "working_set_mb": 202.6
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 155.3,
+       "working_set_mb": 281.3
+      },
+      "renderer": {
+       "count": 25,
+       "private_mb": 1671.5,
+       "working_set_mb": 2629.0
+      },
+      "utility": {
+       "count": 4,
+       "private_mb": 109.3,
+       "working_set_mb": 164.2
+      }
+     },
+     "system_available_mb": 8712,
+     "system_total_mb": 16243,
+     "input_idle_s": 4673.453,
+     "per_process": [
+      {
+       "pid": 1748,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 31.7,
+       "working_set_mb": 69.8
+      },
+      {
+       "pid": 2996,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 26.2,
+       "working_set_mb": 71.1
+      },
+      {
+       "pid": 8568,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 43.7,
+       "working_set_mb": 85.2
+      },
+      {
+       "pid": 9168,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 35.6,
+       "working_set_mb": 76.2
+      },
+      {
+       "pid": 9708,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 84.7,
+       "working_set_mb": 133.3
+      },
+      {
+       "pid": 9924,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 54.7,
+       "working_set_mb": 100.3
+      },
+      {
+       "pid": 10008,
+       "image": "chrome.exe",
+       "kind": "crashpad-handler",
+       "private_mb": 2.6,
+       "working_set_mb": 10.0
+      },
+      {
+       "pid": 10540,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 114.3,
+       "working_set_mb": 172.9
+      },
+      {
+       "pid": 11248,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 16.7,
+       "working_set_mb": 44.8
+      },
+      {
+       "pid": 11500,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 52.4,
+       "working_set_mb": 51.2
+      },
+      {
+       "pid": 11596,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 29.6,
+       "working_set_mb": 68.6
+      },
+      {
+       "pid": 11952,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 105.0,
+       "working_set_mb": 160.1
+      },
+      {
+       "pid": 13060,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 15.3,
+       "working_set_mb": 40.4
+      },
+      {
+       "pid": 15624,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 23.8,
+       "working_set_mb": 61.9
+      },
+      {
+       "pid": 16172,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 8.0,
+       "working_set_mb": 21.5
+      },
+      {
+       "pid": 16200,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 41.4,
+       "working_set_mb": 87.2
+      },
+      {
+       "pid": 16600,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 138.1,
+       "working_set_mb": 193.5
+      },
+      {
+       "pid": 18528,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 14.0,
+       "working_set_mb": 29.2
+      },
+      {
+       "pid": 20008,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 11.7,
+       "working_set_mb": 21.8
+      },
+      {
+       "pid": 20644,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 80.7,
+       "working_set_mb": 131.6
+      },
+      {
+       "pid": 20728,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 109.7,
+       "working_set_mb": 166.2
+      },
+      {
+       "pid": 21232,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 272.7,
+       "working_set_mb": 187.3
+      },
+      {
+       "pid": 21600,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 26.3,
+       "working_set_mb": 54.4
+      },
+      {
+       "pid": 21740,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 37.2,
+       "working_set_mb": 69.7
+      },
+      {
+       "pid": 22500,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 92.4,
+       "working_set_mb": 145.1
+      },
+      {
+       "pid": 22564,
+       "image": "chrome.exe",
+       "kind": "main",
+       "private_mb": 155.3,
+       "working_set_mb": 281.3
+      },
+      {
+       "pid": 22944,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 18.5,
+       "working_set_mb": 47.3
+      },
+      {
+       "pid": 24756,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 118.2,
+       "working_set_mb": 177.7
+      },
+      {
+       "pid": 25192,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 55.9,
+       "working_set_mb": 101.7
+      },
+      {
+       "pid": 25452,
+       "image": "chrome.exe",
+       "kind": "gpu-process",
+       "private_mb": 449.8,
+       "working_set_mb": 202.6
+      },
+      {
+       "pid": 26172,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 76.9,
+       "working_set_mb": 124.4
+      },
+      {
+       "pid": 26440,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 45.4,
+       "working_set_mb": 98.8
+      }
+     ]
+    }
+   },
+   "tabs": null,
+   "close": "closed"
+  },
+  {
+   "label": "trome",
+   "run": 3,
+   "startup_s": 1.167,
+   "first_title": "Trome",
+   "samples": {
+    "settled": {
+     "private_mb": 3410.6,
+     "working_set_mb": 4098.9,
+     "processes": 28,
+     "by_kind": {
+      "crashhelper": {
+       "count": 1,
+       "private_mb": 2.3,
+       "working_set_mb": 9.9
+      },
+      "gpu": {
+       "count": 1,
+       "private_mb": 666.6,
+       "working_set_mb": 300.8
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 392.8,
+       "working_set_mb": 508.6
+      },
+      "rdd": {
+       "count": 1,
+       "private_mb": 57.4,
+       "working_set_mb": 207.6
+      },
+      "tab": {
+       "count": 21,
+       "private_mb": 2265.9,
+       "working_set_mb": 3003.0
+      },
+      "utility": {
+       "count": 3,
+       "private_mb": 25.4,
+       "working_set_mb": 68.7
+      }
+     },
+     "system_available_mb": 7419,
+     "system_total_mb": 16243,
+     "input_idle_s": 4779.469,
+     "per_process": [
+      {
+       "pid": 1816,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 62.3,
+       "working_set_mb": 102.4
+      },
+      {
+       "pid": 2848,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.8,
+       "working_set_mb": 20.6
+      },
+      {
+       "pid": 3324,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 66.1,
+       "working_set_mb": 111.3
+      },
+      {
+       "pid": 5900,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 80.4,
+       "working_set_mb": 125.3
+      },
+      {
+       "pid": 6376,
+       "image": "crashhelper.exe",
+       "kind": "crashhelper",
+       "private_mb": 2.3,
+       "working_set_mb": 9.9
+      },
+      {
+       "pid": 7920,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 126.1,
+       "working_set_mb": 172.2
+      },
+      {
+       "pid": 9712,
+       "image": "floorp.exe",
+       "kind": "rdd",
+       "private_mb": 57.4,
+       "working_set_mb": 207.6
+      },
+      {
+       "pid": 10664,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 148.6,
+       "working_set_mb": 199.5
+      },
+      {
+       "pid": 11912,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.1,
+       "working_set_mb": 21.9
+      },
+      {
+       "pid": 15084,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 137.4,
+       "working_set_mb": 194.0
+      },
+      {
+       "pid": 15416,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 112.5,
+       "working_set_mb": 136.2
+      },
+      {
+       "pid": 17696,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 135.3,
+       "working_set_mb": 185.7
+      },
+      {
+       "pid": 17924,
+       "image": "floorp.exe",
+       "kind": "main",
+       "private_mb": 392.8,
+       "working_set_mb": 508.6
+      },
+      {
+       "pid": 18192,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 27.1,
+       "working_set_mb": 45.9
+      },
+      {
+       "pid": 18248,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 27.7,
+       "working_set_mb": 48.2
+      },
+      {
+       "pid": 18420,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 104.1,
+       "working_set_mb": 141.8
+      },
+      {
+       "pid": 19816,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 78.5,
+       "working_set_mb": 125.8
+      },
+      {
+       "pid": 20076,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 145.5,
+       "working_set_mb": 160.2
+      },
+      {
+       "pid": 20612,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 191.1,
+       "working_set_mb": 242.0
+      },
+      {
+       "pid": 20904,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 140.1,
+       "working_set_mb": 187.0
+      },
+      {
+       "pid": 22928,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 39.3,
+       "working_set_mb": 80.4
+      },
+      {
+       "pid": 23200,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 119.7,
+       "working_set_mb": 172.4
+      },
+      {
+       "pid": 23412,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 29.4,
+       "working_set_mb": 58.5
+      },
+      {
+       "pid": 23724,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.5,
+       "working_set_mb": 26.2
+      },
+      {
+       "pid": 24252,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 137.7,
+       "working_set_mb": 178.0
+      },
+      {
+       "pid": 24328,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 327.9,
+       "working_set_mb": 279.9
+      },
+      {
+       "pid": 25076,
+       "image": "floorp.exe",
+       "kind": "gpu",
+       "private_mb": 666.6,
+       "working_set_mb": 300.8
+      },
+      {
+       "pid": 25476,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 29.1,
+       "working_set_mb": 56.3
+      }
+     ]
+    },
+    "late": {
+     "private_mb": 3403.5,
+     "working_set_mb": 4086.1,
+     "processes": 28,
+     "by_kind": {
+      "crashhelper": {
+       "count": 1,
+       "private_mb": 2.3,
+       "working_set_mb": 10.1
+      },
+      "gpu": {
+       "count": 1,
+       "private_mb": 668.7,
+       "working_set_mb": 297.2
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 374.1,
+       "working_set_mb": 491.6
+      },
+      "rdd": {
+       "count": 1,
+       "private_mb": 57.3,
+       "working_set_mb": 207.8
+      },
+      "tab": {
+       "count": 21,
+       "private_mb": 2275.5,
+       "working_set_mb": 3009.5
+      },
+      "utility": {
+       "count": 3,
+       "private_mb": 25.4,
+       "working_set_mb": 69.6
+      }
+     },
+     "system_available_mb": 7439,
+     "system_total_mb": 16243,
+     "input_idle_s": 5079.469,
+     "per_process": [
+      {
+       "pid": 1816,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 62.1,
+       "working_set_mb": 102.0
+      },
+      {
+       "pid": 2256,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 27.5,
+       "working_set_mb": 48.7
+      },
+      {
+       "pid": 2848,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.8,
+       "working_set_mb": 20.7
+      },
+      {
+       "pid": 3324,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 66.2,
+       "working_set_mb": 111.0
+      },
+      {
+       "pid": 5900,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 79.4,
+       "working_set_mb": 124.6
+      },
+      {
+       "pid": 6376,
+       "image": "crashhelper.exe",
+       "kind": "crashhelper",
+       "private_mb": 2.3,
+       "working_set_mb": 10.1
+      },
+      {
+       "pid": 7920,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 126.0,
+       "working_set_mb": 171.9
+      },
+      {
+       "pid": 9712,
+       "image": "floorp.exe",
+       "kind": "rdd",
+       "private_mb": 57.3,
+       "working_set_mb": 207.8
+      },
+      {
+       "pid": 10664,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 147.9,
+       "working_set_mb": 199.0
+      },
+      {
+       "pid": 11912,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.1,
+       "working_set_mb": 22.0
+      },
+      {
+       "pid": 15084,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 137.9,
+       "working_set_mb": 194.3
+      },
+      {
+       "pid": 15416,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 115.8,
+       "working_set_mb": 138.6
+      },
+      {
+       "pid": 17696,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 134.7,
+       "working_set_mb": 184.9
+      },
+      {
+       "pid": 17908,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 24.5,
+       "working_set_mb": 44.8
+      },
+      {
+       "pid": 17924,
+       "image": "floorp.exe",
+       "kind": "main",
+       "private_mb": 374.1,
+       "working_set_mb": 491.6
+      },
+      {
+       "pid": 18420,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 104.0,
+       "working_set_mb": 142.8
+      },
+      {
+       "pid": 19816,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 78.5,
+       "working_set_mb": 125.6
+      },
+      {
+       "pid": 20076,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 118.6,
+       "working_set_mb": 137.0
+      },
+      {
+       "pid": 20612,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 191.2,
+       "working_set_mb": 236.8
+      },
+      {
+       "pid": 20904,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 140.5,
+       "working_set_mb": 187.0
+      },
+      {
+       "pid": 22928,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 39.3,
+       "working_set_mb": 80.0
+      },
+      {
+       "pid": 23200,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 118.5,
+       "working_set_mb": 171.1
+      },
+      {
+       "pid": 23412,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 29.3,
+       "working_set_mb": 58.5
+      },
+      {
+       "pid": 23724,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.5,
+       "working_set_mb": 26.9
+      },
+      {
+       "pid": 24252,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 178.2,
+       "working_set_mb": 216.4
+      },
+      {
+       "pid": 24328,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 326.4,
+       "working_set_mb": 278.3
+      },
+      {
+       "pid": 25076,
+       "image": "floorp.exe",
+       "kind": "gpu",
+       "private_mb": 668.7,
+       "working_set_mb": 297.2
+      },
+      {
+       "pid": 25476,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 29.0,
+       "working_set_mb": 56.2
+      }
+     ]
+    },
+    "long": {
+     "private_mb": 2661.9,
+     "working_set_mb": 3149.0,
+     "processes": 23,
+     "by_kind": {
+      "crashhelper": {
+       "count": 1,
+       "private_mb": 2.3,
+       "working_set_mb": 10.0
+      },
+      "gpu": {
+       "count": 1,
+       "private_mb": 641.8,
+       "working_set_mb": 208.3
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 371.9,
+       "working_set_mb": 484.9
+      },
+      "rdd": {
+       "count": 1,
+       "private_mb": 57.3,
+       "working_set_mb": 206.6
+      },
+      "tab": {
+       "count": 16,
+       "private_mb": 1563.5,
+       "working_set_mb": 2169.8
+      },
+      "utility": {
+       "count": 3,
+       "private_mb": 25.1,
+       "working_set_mb": 69.5
+      }
+     },
+     "system_available_mb": 8226,
+     "system_total_mb": 16243,
+     "input_idle_s": 5439.469,
+     "per_process": [
+      {
+       "pid": 1816,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 62.3,
+       "working_set_mb": 101.8
+      },
+      {
+       "pid": 2848,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.7,
+       "working_set_mb": 20.6
+      },
+      {
+       "pid": 3324,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 66.6,
+       "working_set_mb": 111.1
+      },
+      {
+       "pid": 5900,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 79.8,
+       "working_set_mb": 124.6
+      },
+      {
+       "pid": 6376,
+       "image": "crashhelper.exe",
+       "kind": "crashhelper",
+       "private_mb": 2.3,
+       "working_set_mb": 10.0
+      },
+      {
+       "pid": 7920,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 126.1,
+       "working_set_mb": 170.8
+      },
+      {
+       "pid": 9712,
+       "image": "floorp.exe",
+       "kind": "rdd",
+       "private_mb": 57.3,
+       "working_set_mb": 206.6
+      },
+      {
+       "pid": 11912,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.0,
+       "working_set_mb": 22.0
+      },
+      {
+       "pid": 15416,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 126.8,
+       "working_set_mb": 147.3
+      },
+      {
+       "pid": 17696,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 135.2,
+       "working_set_mb": 185.2
+      },
+      {
+       "pid": 17924,
+       "image": "floorp.exe",
+       "kind": "main",
+       "private_mb": 371.9,
+       "working_set_mb": 484.9
+      },
+      {
+       "pid": 19816,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 78.4,
+       "working_set_mb": 125.2
+      },
+      {
+       "pid": 20076,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 121.8,
+       "working_set_mb": 139.6
+      },
+      {
+       "pid": 20612,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 198.6,
+       "working_set_mb": 247.8
+      },
+      {
+       "pid": 20904,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 140.7,
+       "working_set_mb": 186.9
+      },
+      {
+       "pid": 22928,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 39.2,
+       "working_set_mb": 79.7
+      },
+      {
+       "pid": 23200,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 118.7,
+       "working_set_mb": 171.0
+      },
+      {
+       "pid": 23412,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 29.4,
+       "working_set_mb": 58.2
+      },
+      {
+       "pid": 23724,
+       "image": "floorp.exe",
+       "kind": "utility",
+       "private_mb": 8.4,
+       "working_set_mb": 26.9
+      },
+      {
+       "pid": 24252,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 185.1,
+       "working_set_mb": 219.9
+      },
+      {
+       "pid": 24556,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 25.7,
+       "working_set_mb": 44.8
+      },
+      {
+       "pid": 25076,
+       "image": "floorp.exe",
+       "kind": "gpu",
+       "private_mb": 641.8,
+       "working_set_mb": 208.3
+      },
+      {
+       "pid": 25476,
+       "image": "floorp.exe",
+       "kind": "tab",
+       "private_mb": 29.1,
+       "working_set_mb": 55.9
+      }
+     ]
+    }
+   },
+   "tabs": 16,
+   "tab_urls": [
+    "about:blank",
+    "https://www.reddit.com/?solution=b5e110b37dae7451b5e110b37dae7451&js_challenge=1&jsc_token=2824be10929bdc604753c70a67a1c33162186aec75ce999e7639ad2a8e6bc139&jsc_orig_r=",
+    "https://tiki.vn/",
+    "https://shopee.vn/verify/captcha?anti_bot_tracking_id=gqRjZGVrxHSFomtptTE0MjUxOnRyYWNraW5nX2lkX2tleaJrdtEAAqRhbGdv0gAAAGSjZGVrwKJjdMRAAAAADEQIaecnC5IODcQkMoykmHc93aEsTI2bd-GELMnkLa_aUc2NgQ99A6DA0u5JHWQI_HIkXsgK8xgDWTmPPapjaXBoZXJ0ZXh0xQKpAAAADNhWAQOmchQiRblSOaimSZnbDPFkeJXu-uTssAguYotvN4PwCtgVG4olDUYtBR5w6VcKC80yAgn0JFd1DIdspUch-dMsSX8TEx9vECCCgf3UpFYa5brgm9TJv-tiBexQ6IUx_JVKoB6rTziVbOr2OPxjstnwS6dguRf7OPts7Z35pdqncfpqx03Za_f0JtyCj4DhfYjwbAIWhxTPUYJbNcxjCPTYFB0qS0bvB002oQ6aPpA0V1ew15YBpvFbap0uNji2aXrhlQxfd08-30Cx69MejGVahtyq2F0x5Ini_7cFJVIsxnte8X6dcvTMjGbCY7mkNSq2ANJNOaQgYMLpOtdG5r_LJT0b0Ox-04YE6L4wytoHgITkh3Eezo2CYo_N0Am8j1X9YNo43nR9ivxhBvG2qujWRlg4q2fziSnoPovYyhsPjTLO11-GojrXeouHkGiYIMRrK2J7SKqoW6eVNDdU4MkSQlbOvdsdtcZgGtjM5dVyDjNasv8R7FTAITZGteTFkm5IH2srQzTtYBGOhHFnCM9WigBdKCCoeSlTXKGxMZNqSSs7dv9g1E73ipMoxXyIrvuD3fFMV87PSVy2femmfHZtt7J9T3trZQfDvylosaPnWnaQLH1yWThCuIO0ZwpUFRjf4Y1KjT_lWo-FU7JZE1tA8GlJsQHx706-JmevfXf5czhEPdGE7gqG5fCcv85COZXhVBEjejbrGQrUOn5HY-rb7me66qllMhz6-osj2czOjceV2AGhO_rVYmknq2h6It776qyCtAQREvFyNZJ_U_z4SLEdppHooiJSp_9DCFpoYNeHZQF1xRlkEnUrLb7vxv4uN0q63jMJmvHhkFsADtVDaDbr12980hfuWCi2gBaa_pwZH4KrKgrYALjY_8DyXmXk&app_key=FlashSale.PC&client_id=1&next=https%3A%2F%2Fshopee.vn%2Fverify%2Ftraffic%3F%3Fclient_id%3D%26next%3Dhttps%253A%252F%252Fshopee.vn%252F%26redirect_type%3D2%26should_replace_history%3Dfalse&redirect_type=2&scene=crawler_item&should_replace_history=false",
+    "https://www.google.com/maps/@16.0530432,108.2195968,12z?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D",
+    "https://github.com/",
+    "https://www.wikipedia.org/",
+    "https://vnexpress.net/",
+    "https://www.youtube.com/",
+    "https://web.telegram.org/a/",
+    "https://app.slack.com/",
+    "https://workspace.google.com/intl/en-US/gmail/",
+    "https://www.facebook.com/",
+    "https://web.whatsapp.com/login/",
+    "https://id.zalo.me/account?continue=https%3A%2F%2Fchat.zalo.me%2F",
+    "https://www.messenger.com/"
+   ],
+   "close": "closed"
+  },
+  {
+   "label": "chrome",
+   "run": 3,
+   "startup_s": 0.353,
+   "first_title": "Untitled - Google Chrome",
+   "samples": {
+    "settled": {
+     "private_mb": 2707.3,
+     "working_set_mb": 3737.1,
+     "processes": 33,
+     "by_kind": {
+      "crashpad-handler": {
+       "count": 1,
+       "private_mb": 2.7,
+       "working_set_mb": 10.0
+      },
+      "gpu-process": {
+       "count": 1,
+       "private_mb": 424.4,
+       "working_set_mb": 244.1
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 141.7,
+       "working_set_mb": 268.6
+      },
+      "renderer": {
+       "count": 26,
+       "private_mb": 2024.3,
+       "working_set_mb": 3047.4
+      },
+      "utility": {
+       "count": 4,
+       "private_mb": 114.3,
+       "working_set_mb": 167.0
+      }
+     },
+     "system_available_mb": 8000,
+     "system_total_mb": 16243,
+     "input_idle_s": 5545.328,
+     "per_process": [
+      {
+       "pid": 748,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 42.0,
+       "working_set_mb": 90.3
+      },
+      {
+       "pid": 2072,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 36.2,
+       "working_set_mb": 79.5
+      },
+      {
+       "pid": 2320,
+       "image": "chrome.exe",
+       "kind": "crashpad-handler",
+       "private_mb": 2.7,
+       "working_set_mb": 10.0
+      },
+      {
+       "pid": 2548,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 16.2,
+       "working_set_mb": 38.3
+      },
+      {
+       "pid": 3276,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 76.4,
+       "working_set_mb": 129.8
+      },
+      {
+       "pid": 5468,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 57.1,
+       "working_set_mb": 109.0
+      },
+      {
+       "pid": 7184,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 13.9,
+       "working_set_mb": 29.6
+      },
+      {
+       "pid": 8520,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 278.0,
+       "working_set_mb": 279.4
+      },
+      {
+       "pid": 10356,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 41.0,
+       "working_set_mb": 72.5
+      },
+      {
+       "pid": 11004,
+       "image": "chrome.exe",
+       "kind": "main",
+       "private_mb": 141.7,
+       "working_set_mb": 268.6
+      },
+      {
+       "pid": 13464,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 74.0,
+       "working_set_mb": 126.2
+      },
+      {
+       "pid": 13632,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 124.1,
+       "working_set_mb": 185.5
+      },
+      {
+       "pid": 14380,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 11.8,
+       "working_set_mb": 21.9
+      },
+      {
+       "pid": 15168,
+       "image": "chrome.exe",
+       "kind": "gpu-process",
+       "private_mb": 424.4,
+       "working_set_mb": 244.1
+      },
+      {
+       "pid": 16248,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 47.6,
+       "working_set_mb": 76.1
+      },
+      {
+       "pid": 17000,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 155.9,
+       "working_set_mb": 212.8
+      },
+      {
+       "pid": 18504,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 29.5,
+       "working_set_mb": 74.8
+      },
+      {
+       "pid": 18856,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 21.2,
+       "working_set_mb": 61.0
+      },
+      {
+       "pid": 20108,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 33.1,
+       "working_set_mb": 72.3
+      },
+      {
+       "pid": 20248,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 48.7,
+       "working_set_mb": 101.7
+      },
+      {
+       "pid": 21296,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 28.6,
+       "working_set_mb": 69.3
+      },
+      {
+       "pid": 21308,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 23.1,
+       "working_set_mb": 53.8
+      },
+      {
+       "pid": 21968,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 8.1,
+       "working_set_mb": 21.4
+      },
+      {
+       "pid": 22116,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 152.8,
+       "working_set_mb": 204.3
+      },
+      {
+       "pid": 22892,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 43.1,
+       "working_set_mb": 87.0
+      },
+      {
+       "pid": 22988,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 16.0,
+       "working_set_mb": 42.3
+      },
+      {
+       "pid": 23008,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 144.4,
+       "working_set_mb": 215.5
+      },
+      {
+       "pid": 23384,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 107.9,
+       "working_set_mb": 166.7
+      },
+      {
+       "pid": 23496,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 18.4,
+       "working_set_mb": 45.8
+      },
+      {
+       "pid": 24208,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 290.4,
+       "working_set_mb": 246.3
+      },
+      {
+       "pid": 24796,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 58.5,
+       "working_set_mb": 108.4
+      },
+      {
+       "pid": 25020,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 87.2,
+       "working_set_mb": 141.7
+      },
+      {
+       "pid": 25976,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 53.4,
+       "working_set_mb": 51.2
+      }
+     ]
+    },
+    "late": {
+     "private_mb": 2622.2,
+     "working_set_mb": 3649.6,
+     "processes": 33,
+     "by_kind": {
+      "crashpad-handler": {
+       "count": 1,
+       "private_mb": 2.7,
+       "working_set_mb": 10.1
+      },
+      "gpu-process": {
+       "count": 1,
+       "private_mb": 440.1,
+       "working_set_mb": 249.7
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 139.8,
+       "working_set_mb": 265.8
+      },
+      "renderer": {
+       "count": 26,
+       "private_mb": 1927.7,
+       "working_set_mb": 2958.5
+      },
+      "utility": {
+       "count": 4,
+       "private_mb": 111.8,
+       "working_set_mb": 165.5
+      }
+     },
+     "system_available_mb": 8105,
+     "system_total_mb": 16243,
+     "input_idle_s": 5845.328,
+     "per_process": [
+      {
+       "pid": 748,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 42.1,
+       "working_set_mb": 90.2
+      },
+      {
+       "pid": 2072,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 35.4,
+       "working_set_mb": 78.9
+      },
+      {
+       "pid": 2320,
+       "image": "chrome.exe",
+       "kind": "crashpad-handler",
+       "private_mb": 2.7,
+       "working_set_mb": 10.1
+      },
+      {
+       "pid": 2548,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 16.5,
+       "working_set_mb": 41.4
+      },
+      {
+       "pid": 3276,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 73.9,
+       "working_set_mb": 127.5
+      },
+      {
+       "pid": 5468,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 54.3,
+       "working_set_mb": 105.3
+      },
+      {
+       "pid": 7184,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 47.2,
+       "working_set_mb": 74.5
+      },
+      {
+       "pid": 8520,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 265.4,
+       "working_set_mb": 268.7
+      },
+      {
+       "pid": 10356,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 38.5,
+       "working_set_mb": 70.3
+      },
+      {
+       "pid": 11004,
+       "image": "chrome.exe",
+       "kind": "main",
+       "private_mb": 139.8,
+       "working_set_mb": 265.8
+      },
+      {
+       "pid": 13464,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 74.1,
+       "working_set_mb": 125.7
+      },
+      {
+       "pid": 13632,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 111.0,
+       "working_set_mb": 171.6
+      },
+      {
+       "pid": 14380,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 11.9,
+       "working_set_mb": 22.0
+      },
+      {
+       "pid": 15168,
+       "image": "chrome.exe",
+       "kind": "gpu-process",
+       "private_mb": 440.1,
+       "working_set_mb": 249.7
+      },
+      {
+       "pid": 17000,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 136.3,
+       "working_set_mb": 194.1
+      },
+      {
+       "pid": 18504,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 27.1,
+       "working_set_mb": 72.4
+      },
+      {
+       "pid": 18856,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 20.9,
+       "working_set_mb": 61.1
+      },
+      {
+       "pid": 20108,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 34.1,
+       "working_set_mb": 74.8
+      },
+      {
+       "pid": 20248,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 44.1,
+       "working_set_mb": 98.5
+      },
+      {
+       "pid": 21080,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 14.0,
+       "working_set_mb": 29.4
+      },
+      {
+       "pid": 21296,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 28.7,
+       "working_set_mb": 69.5
+      },
+      {
+       "pid": 21308,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 23.1,
+       "working_set_mb": 54.4
+      },
+      {
+       "pid": 21968,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 8.1,
+       "working_set_mb": 21.6
+      },
+      {
+       "pid": 22116,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 140.1,
+       "working_set_mb": 192.3
+      },
+      {
+       "pid": 22892,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 43.4,
+       "working_set_mb": 86.9
+      },
+      {
+       "pid": 22988,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 16.4,
+       "working_set_mb": 45.7
+      },
+      {
+       "pid": 23008,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 138.2,
+       "working_set_mb": 203.7
+      },
+      {
+       "pid": 23384,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 103.8,
+       "working_set_mb": 162.6
+      },
+      {
+       "pid": 23496,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 18.4,
+       "working_set_mb": 48.9
+      },
+      {
+       "pid": 24208,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 279.7,
+       "working_set_mb": 235.9
+      },
+      {
+       "pid": 24796,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 55.5,
+       "working_set_mb": 105.8
+      },
+      {
+       "pid": 25020,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 84.0,
+       "working_set_mb": 138.7
+      },
+      {
+       "pid": 25976,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 53.3,
+       "working_set_mb": 51.6
+      }
+     ]
+    },
+    "long": {
+     "private_mb": 2498.1,
+     "working_set_mb": 3417.1,
+     "processes": 33,
+     "by_kind": {
+      "crashpad-handler": {
+       "count": 1,
+       "private_mb": 2.7,
+       "working_set_mb": 10.1
+      },
+      "gpu-process": {
+       "count": 1,
+       "private_mb": 445.6,
+       "working_set_mb": 189.4
+      },
+      "main": {
+       "count": 1,
+       "private_mb": 160.5,
+       "working_set_mb": 286.0
+      },
+      "renderer": {
+       "count": 26,
+       "private_mb": 1778.6,
+       "working_set_mb": 2765.8
+      },
+      "utility": {
+       "count": 4,
+       "private_mb": 110.8,
+       "working_set_mb": 165.9
+      }
+     },
+     "system_available_mb": 8520,
+     "system_total_mb": 16243,
+     "input_idle_s": 6205.328,
+     "per_process": [
+      {
+       "pid": 748,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 42.4,
+       "working_set_mb": 88.7
+      },
+      {
+       "pid": 2072,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 35.9,
+       "working_set_mb": 76.8
+      },
+      {
+       "pid": 2320,
+       "image": "chrome.exe",
+       "kind": "crashpad-handler",
+       "private_mb": 2.7,
+       "working_set_mb": 10.1
+      },
+      {
+       "pid": 2548,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 16.8,
+       "working_set_mb": 41.2
+      },
+      {
+       "pid": 3276,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 76.8,
+       "working_set_mb": 128.5
+      },
+      {
+       "pid": 5468,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 54.5,
+       "working_set_mb": 100.5
+      },
+      {
+       "pid": 7184,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 49.0,
+       "working_set_mb": 75.4
+      },
+      {
+       "pid": 8520,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 111.3,
+       "working_set_mb": 170.0
+      },
+      {
+       "pid": 10356,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 37.4,
+       "working_set_mb": 70.1
+      },
+      {
+       "pid": 11004,
+       "image": "chrome.exe",
+       "kind": "main",
+       "private_mb": 160.5,
+       "working_set_mb": 286.0
+      },
+      {
+       "pid": 13464,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 74.0,
+       "working_set_mb": 121.7
+      },
+      {
+       "pid": 13632,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 111.0,
+       "working_set_mb": 164.9
+      },
+      {
+       "pid": 14380,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 11.9,
+       "working_set_mb": 22.3
+      },
+      {
+       "pid": 15168,
+       "image": "chrome.exe",
+       "kind": "gpu-process",
+       "private_mb": 445.6,
+       "working_set_mb": 189.4
+      },
+      {
+       "pid": 17000,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 129.5,
+       "working_set_mb": 187.1
+      },
+      {
+       "pid": 18504,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 27.2,
+       "working_set_mb": 71.4
+      },
+      {
+       "pid": 18856,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 21.5,
+       "working_set_mb": 60.8
+      },
+      {
+       "pid": 20108,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 34.3,
+       "working_set_mb": 72.4
+      },
+      {
+       "pid": 20248,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 44.1,
+       "working_set_mb": 97.1
+      },
+      {
+       "pid": 21080,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 14.3,
+       "working_set_mb": 29.8
+      },
+      {
+       "pid": 21296,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 29.0,
+       "working_set_mb": 68.8
+      },
+      {
+       "pid": 21308,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 23.6,
+       "working_set_mb": 53.5
+      },
+      {
+       "pid": 21968,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 8.1,
+       "working_set_mb": 21.9
+      },
+      {
+       "pid": 22116,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 144.8,
+       "working_set_mb": 193.7
+      },
+      {
+       "pid": 22892,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 43.7,
+       "working_set_mb": 85.3
+      },
+      {
+       "pid": 22988,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 16.9,
+       "working_set_mb": 45.3
+      },
+      {
+       "pid": 23008,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 132.7,
+       "working_set_mb": 190.9
+      },
+      {
+       "pid": 23384,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 106.3,
+       "working_set_mb": 162.5
+      },
+      {
+       "pid": 23496,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 18.9,
+       "working_set_mb": 48.0
+      },
+      {
+       "pid": 24208,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 279.7,
+       "working_set_mb": 197.1
+      },
+      {
+       "pid": 24796,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 55.7,
+       "working_set_mb": 101.0
+      },
+      {
+       "pid": 25020,
+       "image": "chrome.exe",
+       "kind": "renderer",
+       "private_mb": 84.7,
+       "working_set_mb": 133.4
+      },
+      {
+       "pid": 25976,
+       "image": "chrome.exe",
+       "kind": "utility",
+       "private_mb": 53.4,
+       "working_set_mb": 51.6
+      }
+     ]
+    }
+   },
+   "tabs": null,
+   "close": "closed"
+  }
+ ]
+}
