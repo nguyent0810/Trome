@@ -197,11 +197,7 @@ export function TabAutoUnload() {
           />
         </div>
 
-        <fieldset
-          id="tab-auto-unload-mode"
-          className="space-y-2"
-          disabled={!settings.enabled}
-        >
+        <fieldset id="tab-auto-unload-mode" className="space-y-2">
           <legend className="text-base font-medium mb-2">
             {t("performance.tabAutoUnload.modeTitle")}
           </legend>
@@ -221,6 +217,7 @@ export function TabAutoUnload() {
                     name="tab-auto-unload-mode"
                     value={mode}
                     checked={settings.mode === mode}
+                    disabled={!settings.enabled}
                     onChange={() => void save(() => ({ mode }))}
                     className="accent-primary"
                   />
@@ -285,8 +282,7 @@ export function TabAutoUnload() {
               type="button"
               onClick={addPattern}
               disabled={!newPattern.trim()}
-              variant="secondary"
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
+              className="flex items-center gap-2"
             >
               <Plus className="size-4" />
               {t("performance.tabAutoUnload.add")}
