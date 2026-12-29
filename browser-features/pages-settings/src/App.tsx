@@ -18,6 +18,7 @@ import {
 } from "@/lib/experiments/context-menu-availability.tsx";
 
 const Dashboard = lazy(() => import("@/app/dashboard/page.tsx"));
+const Trome = lazy(() => import("@/app/trome/page.tsx"));
 const Design = lazy(() => import("@/app/design/page.tsx"));
 const PanelSidebar = lazy(() => import("@/app/sidebar/page.tsx"));
 const Backup = lazy(() => import("@/app/backup/page.tsx"));
@@ -82,8 +83,9 @@ function SettingsApp() {
                 <Routes>
                   <Route
                     path="/"
-                    element={<Navigate to="/overview/home" replace />}
+                    element={<Navigate to="/trome" replace />}
                   />
+                  <Route path="/trome" element={<Trome />} />
                   <Route path="/search" element={<SearchPage />} />
                   <Route path="/overview/home" element={<Dashboard />} />
                   <Route path="/features/design" element={<Design />} />

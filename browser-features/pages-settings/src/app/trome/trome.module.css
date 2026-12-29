@@ -1,0 +1,58 @@
+/* The Trome page: switches and shortcuts in five groups. */
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  display: block;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--floorp-muted);
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.shortcut:hover {
+  background: color-mix(in srgb, var(--floorp-action, currentColor) 8%, transparent);
+}
+
+.shortcut:focus-visible {
+  outline: 2px solid var(--floorp-action, AccentColor);
+  outline-offset: 2px;
+}
+
+.shortcut > svg {
+  flex-shrink: 0;
+  color: var(--floorp-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shortcut {
+    transition: none;
+  }
+}

@@ -1,0 +1,75 @@
+/* -*- indent-tabs-mode: nil; js-indent-level: 2 -*-
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/**
+ * Each Trome switch reads and writes through the code its full settings
+ * page already uses, so there is one place that knows each setting.
+ */
+
+import { rpc } from "../../lib/rpc/rpc.ts";
+import {
+  getIdleMemoryReclaimSettings,
+  getTabAutoUnloadSettings,
+  saveIdleMemoryReclaimSettings,
+  updateTabAutoUnloadSettings,
+} from "../performance/dataManager.ts";
+import {
+  getPanelSidebarSettings,
+  savePanelSidebarSettings,
+} from "../sidebar/dataManager.ts";
+import type { TromeSwitchAdapter, TromeSwitchId } from "./types.ts";
+
+/** Pref read by the tab column's memory line (default on). */
+export const MEMORY_INDICATOR_PREF = "trome.tabs.memoryIndicator";
+/** Pref of "Ghé xem" (Peek); the switch shows only once it exists. */
+export const PEEK_PREF = "trome.peek.enabled";
+
+/** A plain boolean pref. `fallback` is used when the pref has no value. */
+function boolPref(
+  name: string,
+  fallback: boolean | null,
+): TromeSwitchAdapter {
+  return {
+    read: async () => (await rpc.getBoolPref(name)) ?? fallback,
+    write: (value) => rpc.setBoolPref(name, value),
+  };
+}
+
+export const TROME_SWITCHES: Record<TromeSwitchId, TromeSwitchAdapter> = {
+  // The chrome mirrors this native pref into the Floorp tab bar style.
+  verticalTabs: boolPref("sidebar.verticalTabs", false),
+  appRail: {
+    read: async () => (await getPanelSidebarSettings())?.enabled ?? true,
+    write: async (enabled) => {
+      const current = await getPanelSidebarSettings();
+      if (!current) throw new Error("app bar settings are not available");
+      await savePanelSidebarSettings({ ...current, enabled });
+    },
+  },
+  appSleepOnClose: {
+    read: async () => (await getPanelSidebarSettings())?.autoUnload ?? null,
+    write: async (autoUnload) => {
+      const current = await getPanelSidebarSettings();
+      if (!current) throw new Error("app bar settings are not available");
+      await savePanelSidebarSettings({ ...current, autoUnload });
+    },
+  },
+  peek: boolPref(PEEK_PREF, null),
+  smartSleep: {
+    read: async () => (await getTabAutoUnloadSettings()).enabled,
+    write: async (enabled) => {
+      await updateTabAutoUnloadSettings(() => ({ enabled }));
+    },
+  },
+  memoryIndicator: boolPref(MEMORY_INDICATOR_PREF, true),
+  idleReclaim: {
+    read: async () => (await getIdleMemoryReclaimSettings()).enabled,
+    write: async (enabled) => {
+      const current = await getIdleMemoryReclaimSettings();
+      await saveIdleMemoryReclaimSettings({ ...current, enabled });
+    },
+  },
+  keyboardShortcuts: boolPref("floorp.keyboardshortcut.enabled", true),
+};
