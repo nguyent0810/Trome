@@ -133,7 +133,9 @@ async function testOpenAsTabKeepsPage(): Promise<void> {
   assertEquals(gBrowser.tabs.length, before + 1, "one new tab");
   const tab = gBrowser.selectedTab;
   assert(tab !== original, "new tab selected");
+  await wait(300);
   gBrowser.removeTab(tab);
+  assertEquals(gBrowser.tabs.length, before, "new tab closes normally");
   gBrowser.selectedTab = original;
   await wait(200);
 }

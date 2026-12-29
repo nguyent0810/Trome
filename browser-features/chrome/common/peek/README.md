@@ -36,8 +36,11 @@ cannot import the module, such as the `NRPeekLink` actor.
 - **Esc**: close. Esc is only taken while the sheet is open, so callers that
   close their own layers on Esc should check `isPeekOpen()` first
   (order: Peek → Hộp Tin → panel).
-- **Ctrl+Enter** / "Mở thành thẻ": move the page into a new tab. The docshell
-  is swapped into the tab, so the page does not reload.
+- **Ctrl+Enter** / "Mở thành thẻ": open the page in a new tab (same
+  container) and close the sheet. The page loads again in the tab: moving a
+  docshell into a tab without reloading needs Tabbrowser's private
+  progress-filter bookkeeping; a raw `swapDocShells` left the tab unable to
+  close (tested on runtime 162).
 - "Chia đôi": move the page into a new tab split beside the current tab
   (Firefox split view). If the current tab is already split, it just opens
   as a tab.

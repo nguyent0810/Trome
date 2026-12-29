@@ -3,6 +3,7 @@
 import i18next from "i18next";
 import { splitSelectedWith } from "#features-chrome/common/split-view/utils/split-entry.ts";
 import type { EntryGBrowser, EntryTab } from "#features-chrome/common/split-view/utils/split-entry.ts";
+import { isPeekableUrl } from "./policy.ts";
 import type { PeekOpenOptions, PeekView, PeekViewActions } from "./types.ts";
 
 export const PEEK_ROOT_ID = "trome-peek";
@@ -12,7 +13,6 @@ const CLOSE_MS = 120;
 
 type PeekBrowser = XULBrowserElement & {
   loadURI(uri: nsIURI, params: { triggeringPrincipal: nsIPrincipal }): void;
-  swapDocShells(other: XULBrowserElement): void;
   readonly isRemoteBrowser: boolean;
   readonly remoteType: string | null;
   readonly currentURI: nsIURI | null;
@@ -68,6 +68,7 @@ export class PeekSheetView implements PeekView {
   #userContextId = 0;
   #returnFocus: Element | null = null;
   #progressListener: object | null = null;
+  #lastUrl = "";
 
   constructor(win: Window, readonly actions: PeekViewActions) {
     this.#win = win;
@@ -153,6 +154,13 @@ export class PeekSheetView implements PeekView {
     return (this.#win as Window & { gBrowser?: PeekGBrowser }).gBrowser ?? null;
   }
 
+  #isPrivate(): boolean {
+    const utils = (this.#win as Window & {
+      PrivateBrowsingUtils?: { isWindowPrivate(w: Window): boolean };
+    }).PrivateBrowsingUtils;
+    return utils?.isWindowPrivate(this.#win) ?? false;
+  }
+
   #defaultUserContextId(): number {
     const attr = this.#gBrowser()?.selectedBrowser?.getAttribute("usercontextid");
     const id = Number(attr ?? 0);
@@ -219,41 +227,37 @@ export class PeekSheetView implements PeekView {
     this.#userContextId = userContextId;
     const browser = this.#browser ?? this.#createBrowser(userContextId);
     this.#browser = browser;
+    this.#lastUrl = url;
     this.#showLocation(url);
     this.#sourceLabel.textContent = opts.sourceLabel
       ? t("peek.openedFrom", "· from {{source}}", { source: opts.sourceLabel })
       : "";
     const principal = opts.triggeringPrincipal ??
-      Services.scriptSecurityManager.createNullPrincipal({ userContextId });
+      Services.scriptSecurityManager.createNullPrincipal({
+        userContextId,
+        privateBrowsingId: this.#isPrivate() ? 1 : 0,
+      });
     browser.loadURI(Services.io.newURI(url), { triggeringPrincipal: principal });
     browser.focus();
   }
 
-  /** New tab holding this page; swaps the docshell so nothing reloads. */
+  /**
+   * New tab showing this page. The page is loaded again: moving a docshell
+   * into a tab without reloading needs Tabbrowser's private progress-filter
+   * bookkeeping (a raw swapDocShells leaves the tab unable to close).
+   */
   #moveToTab(select: boolean): PeekTab | null {
     const gBrowser = this.#gBrowser();
-    const browser = this.#browser;
-    const spec = browser?.currentURI?.spec;
-    if (!gBrowser || !browser || !spec) return null;
-    const tab = gBrowser.addTab("about:blank", {
+    const current = this.#browser?.currentURI?.spec ?? "";
+    const spec = isPeekableUrl(current) ? current : this.#lastUrl;
+    if (!gBrowser || !spec) return null;
+    const tab = gBrowser.addTab(spec, {
       userContextId: this.#userContextId,
+      // The URL was checked to be http(s), like a URL typed in the urlbar.
       triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
       inBackground: !select,
       skipAnimation: true,
-      remoteType: browser.remoteType ?? undefined,
     });
-    try {
-      tab.linkedBrowser.swapDocShells(browser);
-      gBrowser.setTabTitle(tab);
-    } catch (error) {
-      // Swap refused (e.g. remoteness differs): load the URL instead.
-      console.warn("[peek] docshell swap failed, reloading in tab", error);
-      tab.linkedBrowser.loadURI(Services.io.newURI(spec), {
-        triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({
-          userContextId: this.#userContextId,
-        }),
-      });
-    }
     if (select) gBrowser.selectedTab = tab;
     return tab;
   }
