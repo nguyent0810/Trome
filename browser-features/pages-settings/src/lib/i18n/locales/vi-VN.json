@@ -183,7 +183,7 @@
                 "urlbarIconbox": "Ẩn icon thanh địa chỉ",
                 "bookmarkbarIcon": "Ẩn icon thanh dấu trang",
                 "bookmarkbarLabel": "Ẩn nhãn thanh dấu trang",
-                "disabledMenu": "Ẩn các mục bị vô hiệu hoá khi nhấp chuột phải"
+                "disabledMenu": "Ẩn các mục bị vô hiệu hóa khi nhấp chuột phải"
             },
             "icon": {
                 "title": "Cài đặt biểu tượng",
@@ -348,7 +348,7 @@
         "initializeConfirmAction": "Khởi tạo lại",
         "initializeConfirmCancel": "Hủy",
         "backupAutoEnable": "Sao lưu tự động",
-        "backupAutoEnableDescription": "Periodically save all workspaces to your profile.",
+        "backupAutoEnableDescription": "Định kỳ lưu các thẻ và không gian làm việc vào hồ sơ của bạn.",
         "backupInterval": "Tần suất sao lưu",
         "backupIntervalDescription": "Bao lâu thì chạy sao lưu tự động một lần.",
         "backupRetention": "Giữ bản sao lưu trong",
@@ -561,7 +561,7 @@
         "untitled": "Không có tiêu đề",
         "confirmDeleteTitle": "Xóa app",
         "confirmDelete": "Bạn có chắc muốn xóa app này không?",
-        "delete": "Xoá",
+        "delete": "Xóa",
         "addPanel": "Thêm app",
         "editPanel": "Sửa app",
         "errors": {
@@ -897,8 +897,7 @@
             "floorp": "{{productName}}",
             "extension": "Tiện ích",
             "unknown": "Khác"
-        },
-        "incompleteContainer": "Firefox reported only part of this menu. Unreported saved items will be kept unchanged."
+        }
     },
     "keyboardShortcut": {
         "description": "Tùy chỉnh phím tắt cho các thao tác khác nhau của trình duyệt.",

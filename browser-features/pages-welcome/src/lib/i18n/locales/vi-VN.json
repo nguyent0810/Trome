@@ -14,7 +14,7 @@
     "backupTitle": "Sao lưu thẻ và không gian làm việc",
     "backupDescription": "{{productName}} định kỳ lưu các thẻ đang mở và không gian làm việc để bạn khôi phục lại sau. Tính năng này bật sẵn.",
     "backupEnable": "Tự động sao lưu thẻ và không gian làm việc",
-    "backupDetails": "Dữ liệu lưu gồm địa chỉ, tiêu đề, trạng thái ghim, container và lịch sử của thẻ, đặt trong thư mục hồ sơ (workspaces/backup). Nội dung biểu mẫu và session storage không được lưu. Bản sao lưu quá thời hạn giữ sẽ tự xoá. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
+    "backupDetails": "Dữ liệu lưu gồm địa chỉ, tiêu đề, trạng thái ghim, ngăn chứa và lịch sử của thẻ, đặt trong thư mục hồ sơ (workspaces/backup). Nội dung biểu mẫu và session storage không được lưu. Bản sao lưu quá thời hạn giữ sẽ tự xóa. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
     "backupOpenSettings": "Mở cài đặt sao lưu",
     "supportLabels": {
       "disabled": "Không tự động mở",
@@ -282,7 +282,7 @@
       "features": [
         "Ghim các trang vào thanh bên",
         "Nhanh chóng ghi chú với Ghi Chú Trome khi duyệt",
-        "Hỗ trợ container"
+        "Hỗ trợ ngăn chứa"
       ]
     },
     "workspaces": {
@@ -467,7 +467,7 @@
       ],
       "previous": "Trang trước",
       "current": "Trang hiện tại",
-      "result": "← Đã quay lại trang trước (minh hoạ)",
+      "result": "← Đã quay lại trang trước (minh họa)",
       "hint": "Ví dụ về cử chỉ Quay lại mặc định.",
       "enable": "Bật cử chỉ chuột trong Cài đặt để dùng tính năng này.",
       "benefit": "Giữ nút chuột phải và di chuột để thực hiện thao tác như Quay lại."
