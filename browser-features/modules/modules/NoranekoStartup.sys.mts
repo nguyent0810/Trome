@@ -12,6 +12,7 @@ import {
   shouldShowReleaseNotesChoice,
 } from "../common/release-notes.ts";
 import { launchDevPorts } from "../common/dev-port-offset.ts";
+import { loadWhenAnyPrefOn, OS_MODULE_PREFS } from "../common/os-module-gate.ts";
 
 /** Launch-local dev port resolver: dev/test URLs of
  * this launch resolve to the ports actually in use, not the base table. */
@@ -155,14 +156,23 @@ export function onFinalUIStartup(): void {
     .then(showReleaseNotesChoice)
     .catch(console.error);
 
-  // int OS Modules
-  ChromeUtils.importESModule(
-    "resource://noraneko/modules/os-apis/OSGlue.sys.mjs",
-  );
-  // Localhost OS server (self-controlled by prefs)
-  ChromeUtils.importESModule(
-    "resource://noraneko/modules/os-server/server.sys.mjs",
-  );
+  // Floorp OS APIs and the localhost server (~240 KB of modules) are only
+  // useful with Floorp OS or MCP on. Both are off by default, so import them
+  // then, or the first time either pref is switched on.
+  loadWhenAnyPrefOn(OS_MODULE_PREFS, {
+    readBool: (name) => Services.prefs.getBoolPref(name, false),
+    addObserver: (name, callback) => Services.prefs.addObserver(name, callback),
+    removeObserver: (name, callback) =>
+      Services.prefs.removeObserver(name, callback),
+  }, () => {
+    ChromeUtils.importESModule(
+      "resource://noraneko/modules/os-apis/OSGlue.sys.mjs",
+    );
+    // The server observes its prefs itself from here on.
+    ChromeUtils.importESModule(
+      "resource://noraneko/modules/os-server/server.sys.mjs",
+    );
+  });
   // init i18n
   ChromeUtils.importESModule(
     "resource://noraneko/modules/i18n/I18n-Utils.sys.mjs",
