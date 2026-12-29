@@ -579,6 +579,24 @@ export const JS_WINDOW_ACTORS: {
     // confirms Gecko's paste menu, exactly like a clipboard read in a tab.
     safeForUntrustedWebProcess: true,
   },
+  // Trome Peek: Alt+Click on a web link opens it in the Peek sheet. The
+  // parent re-validates the URL and loads it with the page's principal.
+  NRPeekLink: {
+    parent: {
+      esModuleURI: localPathToResourceURI("../actors/NRPeekLinkParent.sys.mts"),
+    },
+    child: {
+      esModuleURI: localPathToResourceURI("../actors/NRPeekLinkChild.sys.mts"),
+      events: {
+        click: { capture: true },
+      },
+    },
+    matches: ["http://*/*", "https://*/*"],
+    remoteTypes: WEB_REMOTE_TYPES,
+    allFrames: true,
+    messageManagerGroups: ["browsers"],
+    safeForUntrustedWebProcess: true,
+  },
 };
 
 ActorManagerParent.addJSWindowActors(JS_WINDOW_ACTORS);
