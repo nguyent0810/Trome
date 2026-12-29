@@ -47,7 +47,7 @@ const DEVELOPMENT_WEB_ACTOR_OPTIONS: Partial<WindowActorOptions> =
     }
     : {};
 
-const JS_WINDOW_ACTORS: {
+export const JS_WINDOW_ACTORS: {
   [k: string]: WindowActorOptions;
 } = {
   NRContextMenu: {
@@ -278,7 +278,9 @@ const JS_WINDOW_ACTORS: {
     matches: ["http://*/*", "https://*/*"],
     remoteTypes: WEB_REMOTE_TYPES,
     safeForUntrustedWebProcess: true,
-    allFrames: true,
+    // The parent ignores subframe pageshow and every getActor() caller uses
+    // the top-level window global, so iframes need no PWA actor.
+    allFrames: false,
   },
   NRPwaManager: {
     parent: {
@@ -416,10 +418,9 @@ const JS_WINDOW_ACTORS: {
       esModuleURI: localPathToResourceURI(
         "../actors/NRWebScraperChild.sys.mts",
       ),
-      events: {
-        DOMContentLoaded: {},
-        DOMDocElementInserted: {},
-      },
+      // No events: Floorp OS / MCP (off by default) create this actor on
+      // demand with getActor(). Listening to page events loaded the child
+      // module into every web process and every iframe for nothing.
     },
     matches: ["http://*/*", "https://*/*", "file:///*", "about:*"],
     remoteTypes: WEB_FILE_AND_ABOUT_REMOTE_TYPES,
