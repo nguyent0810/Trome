@@ -64,3 +64,19 @@ export function localesForTromeStrings(
   }
   return [first, ...appLocales];
 }
+
+/**
+ * Identifies what a startup language-pack check depends on. The check (which
+ * may ask addons.mozilla.org) runs again only when the app version or the
+ * requested/system locales change.
+ */
+export function langPackCheckKey(
+  appVersion: string,
+  locales: readonly string[],
+): string {
+  return `${appVersion}|${locales.join(",")}`;
+}
+
+export function shouldCheckLangPack(lastKey: string, key: string): boolean {
+  return lastKey !== key;
+}
