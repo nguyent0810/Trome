@@ -4,8 +4,19 @@ const { LangPackMatcher } = ChromeUtils.importESModule(
 import {
   findRequestedLangPack,
   isRequestedLocaleAvailable,
+  langPackCheckKey,
+  type LangPackCheckOutcome,
   localesForTromeStrings,
+  negotiateFromList,
+  shouldCheckLangPack,
+  shouldRecordLangPackCheck,
 } from "./lang-pack-match.ts";
+
+/** Key of the last startup language-pack check that completed. */
+const LANG_PACK_CHECK_PREF = "trome.i18n.langPackCheck";
+
+/** Outcomes of a completed attempt; a failed one throws instead. */
+type LangPackResult = Exclude<LangPackCheckOutcome, "failed">;
 
 class i18nUtils {
   private static readonly LOCALE_OBSERVER_KEY = "intl:app-locales-changed";
@@ -44,6 +55,10 @@ class i18nUtils {
     const requestedLocale = this.getRequestedLocaleFromPref;
     const availableLangPacks = await LangPackMatcher.mockable
       .getAvailableLangpacks();
+    if (!availableLangPacks) {
+      // addons.mozilla.org could not be reached: retry on a later start.
+      throw new Error("Language pack list is unavailable");
+    }
     return findRequestedLangPack(availableLangPacks, requestedLocale);
   }
 
@@ -127,13 +142,33 @@ class i18nUtils {
       // but they won't be triggered by the observer.
     }
 
-    // Install the requested lang pack on startup. Use the user-set pref
-    // when present; otherwise attempt negotiation. Avoid duplicating the
-    // install/catch logic.
+    this.checkLangPackOnStartup();
+  }
+
+  /**
+   * Install the requested lang pack (user-set pref) or negotiate one for the
+   * system locale. This may ask addons.mozilla.org, so it runs on the first
+   * start and again only after an update or a locale change. A failed attempt
+   * (e.g. offline first run) is not recorded and is retried next start.
+   */
+  private checkLangPackOnStartup(): void {
     const usePref = this.isUserLocaleSet;
-    this.installLangPackAsRequested(usePref).catch(() => {
-      console.error("Failed to install lang pack on startup");
-    });
+    const key = langPackCheckKey(Services.appinfo.version, [
+      usePref ? this.getRequestedLocaleFromPref : "",
+      ...(Services.locale.requestedLocales ?? []),
+      this.operatingSystemLocale,
+    ]);
+    const lastKey = Services.prefs.getStringPref(LANG_PACK_CHECK_PREF, "");
+    if (!shouldCheckLangPack(lastKey, key)) return;
+    this.installLangPackAsRequested(usePref)
+      .then((outcome) => {
+        if (shouldRecordLangPackCheck(outcome)) {
+          Services.prefs.setStringPref(LANG_PACK_CHECK_PREF, key);
+        }
+      })
+      .catch(() => {
+        console.error("Failed to install lang pack on startup");
+      });
   }
 
   private onLocaleChanged(_subject: unknown, topic: string, _data: string) {
@@ -181,7 +216,9 @@ class i18nUtils {
     return this.mapLocale(locale);
   }
 
-  public async installLangPackAsRequested(refPref = false): Promise<void> {
+  public async installLangPackAsRequested(
+    refPref = false,
+  ): Promise<LangPackResult> {
     if (refPref) {
       // Already packaged or installed: skip the AMO request on every start.
       if (
@@ -190,7 +227,7 @@ class i18nUtils {
           Services.locale.availableLocales,
         )
       ) {
-        return;
+        return "already-available";
       }
       const langPackInfo = await this.getLangPackInfoFromPref();
       if (langPackInfo) {
@@ -200,23 +237,32 @@ class i18nUtils {
         if (!installed) {
           throw new Error("Requested language pack installation failed");
         }
-        return;
+        return "installed";
       }
+      // The list was fetched but has no pack for this locale.
+      return "no-pack";
     } else {
-      const langPackInfo = await LangPackMatcher
-        .negotiateLangPackForLanguageMismatch();
-      if (langPackInfo?.langPack) {
-        const langpack = langPackInfo.langPack;
+      // Same choice as LangPackMatcher.negotiateLangPackForLanguageMismatch,
+      // but an unreachable AMO is reported as a failure (retried next start)
+      // instead of looking like "no pack for this locale".
+      const negotiation = negotiateFromList(
+        await LangPackMatcher.mockable.getAvailableLangpacks(),
+        LangPackMatcher.mockable.getSystemLocale() ?? "",
+      );
+      if (negotiation.kind === "failed") {
+        throw new Error("Language pack list is unavailable");
+      }
+      if (negotiation.kind === "install") {
         const installed = await LangPackMatcher.ensureLangPackInstalled(
-          langpack,
+          negotiation.pack,
         );
         if (!installed) {
           throw new Error("Negotiated language pack installation failed");
         }
-        return;
+        return "installed";
       }
     }
-    throw new Error("No lang pack info found for requested locale");
+    return "no-pack";
   }
 
   public installLangPack(locale: string): Promise<void> {

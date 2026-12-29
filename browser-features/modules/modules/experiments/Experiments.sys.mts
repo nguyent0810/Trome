@@ -43,6 +43,11 @@ const { setTimeout, clearTimeout } = ChromeUtils.importESModule(
 );
 
 import type { Experiment, Variant } from "./types.ts";
+import {
+  EXPERIMENTS_ENABLED_DEFAULT,
+  EXPERIMENTS_ENABLED_PREF,
+  experimentsStartupAction,
+} from "./network-policy.ts";
 export type { Experiment } from "./types.ts";
 type Assignment = {
   installId: string | null;
@@ -550,12 +555,19 @@ export class ExperimentsClient {
     this.disabledExperiments = this.loadDisabledExperiments();
     this.forceEnrolledExperiments = this.loadForceEnrolledExperiments();
 
-    if (
-      this.experimentsUrl === DEFAULT_EXPERIMENTS_URL &&
-      nonLocalConnectionsDisabled()
-    ) {
+    const action = experimentsStartupAction({
+      enabled: Services.prefs.getBoolPref(
+        EXPERIMENTS_ENABLED_PREF,
+        EXPERIMENTS_ENABLED_DEFAULT,
+      ),
+      manifestOverride: prefUrl,
+      nonLocalConnectionsDisabled: nonLocalConnectionsDisabled(),
+    });
+    if (action === "clear-cache") {
+      this.clearCachedAssignments();
       return this;
     }
+    if (action === "keep-cache") return this;
 
     const timeoutMs = options.timeoutMs || 5000;
     try {
@@ -783,6 +795,20 @@ export class ExperimentsClient {
 
   getAllAssignments(): Record<string, Assignment> {
     return Object.assign({}, this.assignments);
+  }
+
+  /** Opted out: forget assigned variants and their cached configs. */
+  private clearCachedAssignments(): void {
+    for (
+      const prefName of [
+        ASSIGNMENTS_PREF,
+        ...Services.prefs.getChildList(CONFIG_CACHE_PREFIX),
+      ]
+    ) {
+      if (Services.prefs.prefHasUserValue(prefName)) this.clearPref(prefName);
+    }
+    this.assignments = {};
+    this.configs = {};
   }
 
   clearCache(): { success: boolean; errors?: string[] } {

@@ -6,7 +6,7 @@
 import { onCleanup } from "@nora/solid-xul";
 import { createEffect } from "solid-js";
 import { TabColorManager } from "./tabcolor-manager";
-import chroma from "chroma-js";
+import { textColorOn } from "./text-color.ts";
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 const { ManifestObtainer } = ChromeUtils.importESModule(
   "moz-src:///dom/manifest/ManifestObtainer.sys.mjs",
@@ -66,12 +66,13 @@ export default class BrowserTabColor extends NoraComponentBase {
     if (!manager.enableTabColor()) return;
     getManifest().then((res) => {
       document?.getElementById("floorp-toolbar-bgcolor")?.remove();
-      if (res != null) {
+      const textColor = res != null ? getTextColor(res.theme_color) : null;
+      if (res != null && textColor) {
         const elem = document!.createElement("style");
         const styleSheet = `
           :root {
               --floorp-tab-panel-bg-color: ${res.theme_color};
-              --floorp-tab-panel-fg-color: ${getTextColor(res.theme_color)};
+              --floorp-tab-panel-fg-color: ${textColor};
               --floorp-navigator-toolbox-bg-color: var(--floorp-tab-panel-bg-color);
               --floorp-tab-label-fg-color: var(--floorp-tab-panel-fg-color);
               --floorp-tabs-icons-fg-color: var(--floorp-tab-panel-fg-color);
@@ -106,12 +107,16 @@ async function getManifest() {
   }
   return await ManifestObtainer.browserObtainManifest(gBrowser.selectedBrowser);
 }
-function getTextColor(backgroundColor: string) {
-  if (chroma.valid(backgroundColor)) {
-    return chroma(backgroundColor).luminance() >= 0.5 ? "black" : "white";
-  } else {
-    throw Error(
+/** Gecko's own CSS color parser; replaces the 104 KB chroma-js bundle. */
+function getTextColor(backgroundColor: string): "black" | "white" | null {
+  const rgba = typeof backgroundColor === "string"
+    ? InspectorUtils.colorToRGBA(backgroundColor)
+    : null;
+  if (!rgba) {
+    console.warn(
       "[nora@browser-tab-color] theme_color in manifest is not valid",
     );
+    return null;
   }
+  return textColorOn({ r: rgba.r ?? 0, g: rgba.g ?? 0, b: rgba.b ?? 0 });
 }

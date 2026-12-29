@@ -32,6 +32,8 @@ async function importWithRetry(
 
 function setStartupMarker(key: string, value: string) {
   try {
+    // Runs for every window and nested web panel: skip no-op writes.
+    if (Services.prefs.getStringPref(key, "\u0000") === value) return;
     Services.prefs.setStringPref(key, value);
   } catch {
     // Diagnostics should never block startup flow.

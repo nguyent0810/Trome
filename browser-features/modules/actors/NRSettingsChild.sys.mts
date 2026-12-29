@@ -161,6 +161,9 @@ export class NRSettingsChild extends JSWindowActorChild {
             name: prefName,
           }) as Promise<PrefReadResult<string>>;
         },
+        clearUserPref: async (prefName: string): Promise<void> => {
+          await this.sendQuery("clearUserPref", { name: prefName });
+        },
         setBoolPref: (prefName: string, prefValue: boolean): Promise<void> => {
           return this.NRSPrefSet({ prefName, prefValue, prefType: "boolean" });
         },

@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * Decides which chrome feature modules the loader imports at window startup.
+ *
+ * A gated feature has its own on/off preference. While that preference is off
+ * the module is not imported at all (no parse, no init). `live` gates are
+ * imported later if the preference is switched on while the window is open;
+ * the others keep their previous "restart to apply" behaviour.
+ */
+export type FeatureGate = {
+  /** Preference that switches the feature on. */
+  pref: string;
+  /** Value used when the preference has no value. */
+  defaultValue: boolean;
+  /** Import and start the feature when the preference turns on at runtime. */
+  live: boolean;
+};
+
+export type HeldBackFeature = { key: string; gate: FeatureGate };
+
+export type FeatureLoadPlan = {
+  /** Module keys to import now, in the given order. */
+  now: string[];
+  /** Module keys not imported because their feature is switched off. */
+  later: HeldBackFeature[];
+};
+
+/**
+ * Only features whose module does nothing useful while switched off belong
+ * here. Features that render their own on/off control (statusbar) or are
+ * imported by other features (workspaces) must stay ungated.
+ */
+export const FEATURE_GATES: Readonly<Record<string, FeatureGate>> = {
+  // Service observes the preference and attaches on enable.
+  "mouse-gesture": {
+    pref: "floorp.mousegesture.enabled",
+    defaultValue: false,
+    live: true,
+  },
+  // init() returns early when off; enabling already required a restart.
+  "tab-stacks": {
+    pref: "floorp.tabstacks.enabled",
+    defaultValue: false,
+    live: false,
+  },
+  // init() returns early when off; enabling already required a restart.
+  "split-view": {
+    pref: "browser.tabs.splitView.enabled",
+    defaultValue: false,
+    live: false,
+  },
+};
+
+/** "./mouse-gesture/index.ts" -> "mouse-gesture". */
+export function featureNameOf(moduleKey: string): string {
+  return moduleKey.replace(/^\.\//, "").replace(/\/index\.ts$/, "");
+}
+
+/**
+ * Settings write `noraneko.features.disabled` (a JSON array of feature names
+ * such as "workspaces") so features added in later versions stay on. Anything
+ * that is not an array of strings disables nothing.
+ */
+export const DISABLED_FEATURES_PREF = "noraneko.features.disabled";
+
+export function parseDisabledFeatures(raw: string): ReadonlySet<string> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return new Set();
+  }
+  if (!Array.isArray(parsed)) return new Set();
+  return new Set(
+    parsed.filter((name): name is string => typeof name === "string")
+      .map(featureNameOf),
+  );
+}
+
+/**
+ * Features other features import or the browser chrome depends on. They are
+ * never removed by `noraneko.features.disabled` (switching workspaces off
+ * would also hide the tabs of other workspaces).
+ */
+export const REQUIRED_FEATURES: ReadonlySet<string> = new Set([
+  // common
+  "workspaces",
+  "designs",
+  "ui-custom",
+  "modal-parent",
+  "chrome-css",
+  "tab",
+  "tabbar",
+  // static
+  "overrides",
+  "prefs",
+]);
+
+/** Module keys whose feature is not in `disabled`, order kept. */
+export function withoutDisabledFeatures(
+  moduleKeys: readonly string[],
+  disabled: ReadonlySet<string>,
+): string[] {
+  return moduleKeys.filter((key) => {
+    const name = featureNameOf(key);
+    return REQUIRED_FEATURES.has(name) || !disabled.has(name);
+  });
+}
+
+export function planFeatureLoading(
+  moduleKeys: readonly string[],
+  gates: Readonly<Record<string, FeatureGate>>,
+  readBool: (pref: string, fallback: boolean) => boolean,
+): FeatureLoadPlan {
+  const plan: FeatureLoadPlan = { now: [], later: [] };
+  for (const key of moduleKeys) {
+    const gate = gates[featureNameOf(key)];
+    if (!gate || readBool(gate.pref, gate.defaultValue)) {
+      plan.now.push(key);
+    } else {
+      plan.later.push({ key, gate });
+    }
+  }
+  return plan;
+}
+
+/** Names of features among `allKeys` that are not in `loadedKeys`. */
+export function featuresNotLoaded(
+  allKeys: readonly string[],
+  loadedKeys: readonly string[],
+): string[] {
+  const loaded = new Set(loadedKeys.map(featureNameOf));
+  return allKeys.map(featureNameOf).filter((name) => !loaded.has(name));
+}

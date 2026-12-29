@@ -33,6 +33,8 @@ const { setTimeout, clearTimeout } = ChromeUtils.importESModule(
 
 const FEED_URL_PREF = "floorp.notifications.feedUrl";
 const ENABLED_PREF = "floorp.notifications.enabled";
+// Trome does not poll Floorp's notification feed unless the user opts in.
+const ENABLED_DEFAULT = false;
 const DISABLE_ENV = "FLOORP_DISABLE_REMOTE_NOTIFICATIONS";
 const SNAPSHOT_CHANNEL: SnapshotNotificationChannel | undefined =
   AppConstants.MOZ_UPDATE_CHANNEL === "daylight" ||
@@ -411,7 +413,7 @@ function currentFeedEntry(
 }
 
 function canPresentNow(notification: RemoteNotification, now: Date): boolean {
-  if (!prefBool(ENABLED_PREF, true)) return false;
+  if (!prefBool(ENABLED_PREF, ENABLED_DEFAULT)) return false;
   if (dismissedKeys.has(dismissalKey(notification))) return false;
   if (!evaluateTargeting(notification, targetingContext(now))) return false;
   const frequency = notification.frequency ?? {};
@@ -497,7 +499,7 @@ async function presentInWindow(
             priorEntry.revision === notification.revision &&
             !!priorEntry.actionedAt;
           const current = currentFeedEntry(notification);
-          const canAct = !alreadyActioned && prefBool(ENABLED_PREF, true) &&
+          const canAct = !alreadyActioned && prefBool(ENABLED_PREF, ENABLED_DEFAULT) &&
             !dismissedKeys.has(dismissalKey(notification)) &&
             !!current && isNotificationActive(current, new Date());
           if (canAct) {
@@ -697,7 +699,7 @@ function closeStaleNotifications(win: RemoteNotificationWindow): void {
 
 async function runCheck(): Promise<void> {
   if (
-    checkRunning || disabledByEnvironment() || !prefBool(ENABLED_PREF, true)
+    checkRunning || disabledByEnvironment() || !prefBool(ENABLED_PREF, ENABLED_DEFAULT)
   ) {
     return;
   }
@@ -727,9 +729,30 @@ function scheduleChecks(): void {
   setTimeout(run, initialDelay);
 }
 
+let waitingForOptIn = false;
+
+function onEnabledPrefChanged(): void {
+  if (!prefBool(ENABLED_PREF, ENABLED_DEFAULT)) return;
+  FloorpRemoteNotificationService.init().catch((error) => {
+    console.error("[FloorpRemoteNotifications] late start failed", error);
+  });
+}
+
 export const FloorpRemoteNotificationService = {
   async init(): Promise<void> {
     if (initialized || disabledByEnvironment()) return;
+    if (!prefBool(ENABLED_PREF, ENABLED_DEFAULT)) {
+      // No window observer, timer or request while off; start on opt-in.
+      if (!waitingForOptIn) {
+        waitingForOptIn = true;
+        Services.prefs.addObserver(ENABLED_PREF, onEnabledPrefChanged);
+      }
+      return;
+    }
+    if (waitingForOptIn) {
+      waitingForOptIn = false;
+      Services.prefs.removeObserver(ENABLED_PREF, onEnabledPrefChanged);
+    }
     initialized = true;
     installWindowObserver();
     await waitForSessionStore();

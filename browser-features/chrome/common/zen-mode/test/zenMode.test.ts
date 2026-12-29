@@ -116,7 +116,61 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => globalThis.setTimeout(resolve, ms));
 }
 
+/** Counts document observers that are currently connected. */
+function trackObservers(win: Window): () => number {
+  let active = 0;
+  class CountingObserver extends MutationObserver {
+    private connected = false;
+    override observe(target: Node, options?: MutationObserverInit): void {
+      if (!this.connected) active++;
+      this.connected = true;
+      super.observe(target, options);
+    }
+    override disconnect(): void {
+      if (this.connected) active--;
+      this.connected = false;
+      super.disconnect();
+    }
+  }
+  (win as unknown as { MutationObserver: typeof MutationObserver })
+    .MutationObserver = CountingObserver;
+  return () => active;
+}
+
 const tests: TestCase[] = [
+  {
+    name: "a window with Zen off does not observe document mutations",
+    async fn() {
+      await withSeed(false, async () => {
+        const bundle = createTestWindow();
+        const activeObservers = trackObservers(bundle.win);
+        const controller = attachZenModeToWindow(bundle.win);
+        assert(controller !== null, "controller should exist");
+        assertEquals(activeObservers(), 0, "Zen off: no document observer");
+
+        // A sidebar that mounts while Zen is off is measured on enable.
+        const sidebar = bundle.doc.createElement("div");
+        sidebar.id = "panel-sidebar-box";
+        setRect(sidebar, 300, 600);
+        bundle.doc.body!.appendChild(sidebar);
+        await wait(0);
+
+        controller.setEnabledFromUser(true);
+        assertEquals(activeObservers(), 1, "Zen on: one document observer");
+        assertEquals(
+          (bundle.doc.documentElement as HTMLElement).style.getPropertyValue(
+            "--zenmode-sidebar-width",
+          ),
+          "300px",
+          "elements mounted while off are picked up on enable",
+        );
+
+        controller.setEnabledFromUser(false);
+        assertEquals(activeObservers(), 0, "Zen off again: observer released");
+        destroyZenModeForWindow(bundle.win);
+      });
+    },
+  },
   {
     name: "one controller and one owned stylesheet are created per window",
     async fn() {
