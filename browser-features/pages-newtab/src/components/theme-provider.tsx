@@ -34,13 +34,17 @@ export function ThemeProvider({
     root.classList.remove("light", "dark");
 
     if (theme === "system") {
-      const systemTheme = globalThis.matchMedia("(prefers-color-scheme: dark)")
-          .matches
-        ? "dark"
-        : "light";
-      root.classList.add(systemTheme);
-      setResolvedTheme(systemTheme);
-      return;
+      // Follow the system scheme live, not only at load.
+      const query = globalThis.matchMedia("(prefers-color-scheme: dark)");
+      const apply = () => {
+        const systemTheme = query.matches ? "dark" : "light";
+        root.classList.remove("light", "dark");
+        root.classList.add(systemTheme);
+        setResolvedTheme(systemTheme);
+      };
+      apply();
+      query.addEventListener("change", apply);
+      return () => query.removeEventListener("change", apply);
     }
 
     root.classList.add(theme);

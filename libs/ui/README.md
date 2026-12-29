@@ -9,7 +9,7 @@ Settings と Welcome の段階移行用 UI 基盤。React / Vite 上で Chakra U
 - アプリのダーク配色は、承認済みの `output/imagegen/ux-mockups-20260914/*-dark-neutral-v4.png` を反映。本文は黒寄りの `#141416`、入力面は `#202024`、補助文字と罫線はニュートラルグレー。濃紫のブランド面と直角の段差を維持する。生成画像の色を抽出せず、正確な値はトークンを正とする。
 - 主要ボタンはライト・ダークとも紫背景・白文字。文字リンクの明るい紫とは用途を分ける。入力枠は装飾用の罫線より明瞭な専用色を使う。
 - 色の実値は `tokens.css` に置き、Chakra の定義は CSS 変数を参照する。dark のアプリ用意味色はブラウザー側の拡張。
-- Trome: ブランドは `brand.tsx` の `TromeBrand`（インライン SVG マーク + ワードマーク、`FloorpBrand` は互換名）。配色は `tokens.css` の Trome パレット（中立色の面、ティール→インディゴのグラデーションはアクセントのみ、角丸 10px/8px）。旧 `assets/Floorp_Logo_B_*.svg` はどこからも参照しない。
+- Trome: ブランドは `brand.tsx` の `TromeBrand`（インライン SVG マーク + ワードマーク、`FloorpBrand` は互換名）。配色は「Đại Lâm Mộc」パレット（翡翠色が主、深い水色が地。ライトは「lá non」、ダークは「rừng đêm」）。値の正は `palette.ts`、CSS 変数は `dai-lam-moc.css`（light-dark()）、`tokens.css` がそれを --floorp-*/--trome-* に割り当てる。ロゴの形状は `tools/branding/make_trome_icons.py` が生成する `trome-mark-paths.ts`。コントラストと同期は `browser-features/chrome/common/designs/test/trome-palette.test.ts` で検査。旧 `assets/Floorp_Logo_B_*.svg` はどこからも参照しない。
 
 ## 利用と境界
 
