@@ -3,12 +3,18 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* =========================================================================
- * Trome: browser chrome design.
+ * Trome: browser chrome design, "Đại Lâm Mộc" (great forest wood).
  *
- * One calm neutral surface for every bar (toolbox, nav-bar, bookmarks,
- * sidebars, rails), with the page floating on it as a rounded card. The
- * Trome gradient (teal #0EA5A4 -> indigo #4F46E5) is used only as an accent:
- * selected tab indicator, focus ring, focused urlbar and primary buttons.
+ * Jade (Mộc) leads, deep water (Thủy) is the ground: dark is "rừng đêm"
+ * (night forest over deep water), light is "lá non" (young leaves, a pale
+ * green cream, never pure white). One calm surface for every bar (toolbox,
+ * nav-bar, bookmarks, sidebars, rails), the page floating on it as a rounded
+ * card. The jade -> lake gradient is an accent only: selected tab
+ * indicator, focus ring, focused urlbar and primary buttons. No large
+ * silver/white or metallic areas.
+ *
+ * Colour values mirror libs/ui/palette.ts; the designs palette test keeps
+ * them in sync and checks WCAG AA for every text/background pair.
  *
  * Rules of the road:
  * - Colors come from light-dark() tokens, so the built-in Light / Dark /
@@ -19,8 +25,8 @@
  *   the shapes, spacing and accents.
  * - Colors stay out of forced-colors mode; prefers-contrast gets solid
  *   borders and full-strength text.
- * - No backdrop-filter, no :has(), transitions are <= 150ms and switched off
- *   for prefers-reduced-motion.
+ * - No backdrop-filter, no :has(), no running animation; transitions are
+ *   150ms ease-out and switched off for prefers-reduced-motion.
  * - !important only where Firefox's own rule is more specific and cannot be
  *   reached through a token.
  * - The rarely used toolbar buttons are removed once by
@@ -32,9 +38,12 @@
  * Tokens
  * ------------------------------------------------------------------------- */
 :root {
-  --trome-accent-start: light-dark(#0ea5a4, #2dd4bf);
-  --trome-accent-end: light-dark(#4f46e5, #818cf8);
-  --trome-accent: light-dark(#4f46e5, #8b8cf8);
+  /* Decorative gradient: jade -> lake. */
+  --trome-accent-start: light-dark(#1FA67A, #5CD6A6);
+  --trome-accent-end: light-dark(#2B8CB3, #4FB0D6);
+  /* Accent for text, focus rings and solid fills (AA on every surface). */
+  --trome-accent: light-dark(#0E7553, #5CD6A6);
+  --trome-on-accent: light-dark(#FFFFFF, #06231A);
   --trome-gradient: linear-gradient(
     135deg,
     var(--trome-accent-start),
@@ -46,29 +55,33 @@
     var(--trome-accent-end)
   );
   /* For surfaces with white text: both ends keep >= 4.5:1 against #fff
-   * (#0f766e 5.5:1, #4338ca 7.9:1) in light and dark. */
-  --trome-button-gradient: linear-gradient(135deg, #0f766e, #4338ca);
-  --trome-button-text: #ffffff;
-  --trome-accent-ring: color-mix(in srgb, var(--trome-accent) 28%, transparent);
+   * (#0E7553 5.7:1, #1A6788 6.3:1) in light and dark. */
+  --trome-button-gradient: linear-gradient(135deg, #0E7553, #1A6788);
+  --trome-button-text: #FFFFFF;
+  /* Unread badges: warm red, white text 4.9:1. */
+  --trome-badge: #D1343F;
+  --trome-accent-ring: color-mix(in srgb, var(--trome-accent) 30%, transparent);
   --trome-accent-soft: color-mix(in srgb, var(--trome-accent) 14%, transparent);
 
-  --trome-surface: light-dark(#eceff3, #111318);
-  --trome-raised: light-dark(#ffffff, #1c1f26);
-  --trome-raised-2: light-dark(#f6f7f9, #242831);
-  --trome-text: light-dark(#0f172a, #e7eaf0);
-  --trome-text-muted: light-dark(#5b6475, #9aa3b2);
-  --trome-hover: light-dark(rgb(15 23 42 / 0.06), rgb(255 255 255 / 0.07));
-  --trome-active: light-dark(rgb(15 23 42 / 0.1), rgb(255 255 255 / 0.12));
-  --trome-border: light-dark(rgb(15 23 42 / 0.1), rgb(255 255 255 / 0.08));
-  --trome-shadow-sm: 0 1px 2px light-dark(rgb(15 23 42 / 0.08), rgb(0 0 0 / 0.4));
-  --trome-shadow-lg: 0 12px 32px -6px
-    light-dark(rgb(15 23 42 / 0.24), rgb(0 0 0 / 0.6));
+  --trome-surface: light-dark(#E6F0E9, #0A1A24);
+  --trome-raised: light-dark(#F6FAF5, #10242F);
+  --trome-raised-2: light-dark(#EEF5EF, #163341);
+  --trome-tint: light-dark(#D6EBDF, #123A33);
+  --trome-text: light-dark(#0E2620, #E8F3EE);
+  --trome-text-muted: light-dark(#46655B, #9CBBB0);
+  --trome-hover: light-dark(rgb(14 117 83 / 0.08), rgb(92 214 166 / 0.08));
+  --trome-active: light-dark(rgb(14 117 83 / 0.14), rgb(92 214 166 / 0.14));
+  --trome-border: light-dark(rgb(14 38 32 / 0.1), rgb(232 243 238 / 0.08));
+  --trome-shadow-sm: 0 1px 2px light-dark(rgb(14 38 32 / 0.08), rgb(0 0 0 / 0.45));
+  --trome-shadow-lg: 0 14px 34px -8px
+    light-dark(rgb(14 38 32 / 0.24), rgb(0 0 0 / 0.62));
 
   --trome-radius: 10px;
   --trome-radius-small: 8px;
   --trome-gap: 8px;
-  --trome-duration: 120ms;
-  --trome-ease: cubic-bezier(0.2, 0, 0, 1);
+  --trome-duration: 150ms;
+  /* ease-out */
+  --trome-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Shapes for every theme. */
   --toolbarbutton-border-radius: var(--trome-radius-small);
@@ -77,7 +90,7 @@
   --button-border-radius: var(--trome-radius-small);
 
   @media (prefers-contrast: more) {
-    --trome-border: light-dark(#0f172a, #e7eaf0);
+    --trome-border: light-dark(#0E2620, #E8F3EE);
     --trome-text-muted: var(--trome-text);
     --trome-accent-soft: transparent;
     --trome-shadow-sm: none;
@@ -105,6 +118,7 @@
     );
     --toolbar-field-border-color-focus: var(--trome-accent);
     --tab-icon-fill-loading: var(--trome-accent-start);
+    --button-text-color-primary: var(--trome-on-accent);
     --tab-box-shadow-selected: var(--trome-shadow-sm), 0 0 0 1px
       var(--trome-border);
   }
@@ -199,7 +213,7 @@
     --urlbar-background-outline-focused: 3px solid var(--trome-accent-ring);
     --urlbar-background-border-open: 1px solid var(--trome-border);
     --urlbarview-background-color-hover: var(--trome-hover);
-    --urlbarview-background-color-selected: var(--trome-accent-soft);
+    --urlbarview-background-color-selected: var(--trome-tint);
     --urlbarview-text-color-selected: inherit;
   }
 
@@ -461,5 +475,55 @@ findbar {
 @media not (forced-colors: active) {
   :root:not([lwtheme]) findbar {
     background-color: var(--trome-raised);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Social app rail: badges, focus mode and the "add an app" catalog in the
+ * Đại Lâm Mộc palette (the panel-sidebar sheet keeps neutral defaults).
+ * ------------------------------------------------------------------------- */
+#panel-sidebar-select-box .panel-sidebar-unread-badge {
+  background: var(--trome-badge);
+  color: #FFFFFF;
+  box-shadow: 0 0 0 1.5px var(--trome-surface);
+}
+
+#panel-sidebar-select-box .panel-sidebar-panel[data-checked="true"] .panel-sidebar-unread-badge {
+  box-shadow: 0 0 0 1.5px var(--trome-raised);
+}
+
+#panel-sidebar-focus-mode[data-focus="true"] {
+  color: var(--trome-accent);
+  background-color: var(--trome-accent-soft);
+}
+
+.trome-catalog-tile {
+  transition:
+    background-color var(--trome-duration) var(--trome-ease),
+    border-color var(--trome-duration) var(--trome-ease);
+}
+
+.trome-catalog-tile:hover {
+  background-color: var(--trome-hover);
+}
+
+.trome-catalog-tile:focus-visible {
+  outline-color: var(--trome-accent);
+}
+
+.trome-catalog-state {
+  color: var(--trome-accent);
+}
+
+.trome-catalog-tile[data-added="true"] .trome-catalog-monogram {
+  box-shadow:
+    0 0 0 2px var(--arrowpanel-background, Canvas),
+    0 0 0 4px var(--trome-accent);
+}
+
+@media (prefers-contrast: more) {
+  #panel-sidebar-focus-mode[data-focus="true"] {
+    outline: 2px solid var(--trome-accent);
+    outline-offset: -2px;
   }
 }

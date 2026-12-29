@@ -166,8 +166,8 @@ async function useTheme(id: string): Promise<void> {
 /** The built-in Light and Dark themes get the Trome surface. */
 async function testBuiltInThemesUseTromeSurface(): Promise<void> {
   const cases: [string, string][] = [
-    ["firefox-compact-light@mozilla.org", "rgb(236, 239, 243)"],
-    ["firefox-compact-dark@mozilla.org", "rgb(17, 19, 24)"],
+    ["firefox-compact-light@mozilla.org", "rgb(230, 240, 233)"],
+    ["firefox-compact-dark@mozilla.org", "rgb(10, 26, 36)"],
   ];
   await withTrome(async () => {
     try {

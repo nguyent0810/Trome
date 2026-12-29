@@ -127,8 +127,8 @@ function testTromeSheetDefinesAccentTokens(): void {
   for (
     const token of [
       "--trome-gradient:",
-      "--trome-accent-start: light-dark(#0ea5a4",
-      "--trome-accent-end: light-dark(#4f46e5",
+      "--trome-accent-start: light-dark(#1FA67A",
+      "--trome-accent-end: light-dark(#2B8CB3",
       "--trome-radius: 10px",
     ]
   ) {
