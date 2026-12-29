@@ -1059,3 +1059,12 @@
 #floorp-new-window-drop-zone[drag-hover] .floorp-new-window-zone-label {
   opacity: 1;
 }
+
+/* Trome: "Chia đôi" toolbar button (split-view-entry-button.ts). */
+#trome-split-view-button {
+  list-style-image: url("chrome://browser/skin/split-view-left-16.svg");
+}
+
+#trome-split-view-button:-moz-locale-dir(rtl) {
+  list-style-image: url("chrome://browser/skin/split-view-right-16.svg");
+}

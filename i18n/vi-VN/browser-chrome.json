@@ -534,6 +534,11 @@
     },
     "dropZone": {
       "newWindow": "Thả vào đây để mở trong cửa sổ mới"
+    },
+    "toolbarButton": {
+      "label": "Chia đôi",
+      "tooltip": "Chia đôi: xem hai thẻ cạnh nhau",
+      "tooltipActive": "Bỏ chia đôi"
     }
   },
   "zen-mode": {
@@ -595,7 +600,9 @@
       "switcher": "Chuyển đổi",
       "history-suggestions": "Lịch sử (tìm kiếm động)",
       "bookmark-suggestions": "Dấu trang (tìm kiếm động)",
-      "social": "Ứng dụng trên thanh app"
+      "social": "Ứng dụng trên thanh app",
+      "commands": "Lệnh",
+      "keyboard-shortcuts": "Phím tắt"
     },
     "noResults": "Không tìm thấy lệnh nào",
     "noResultsHint": "Hãy thử từ khóa tìm kiếm khác",
@@ -688,7 +695,9 @@
       "reservedTabSearch": "Tìm thẻ đang mở",
       "reservedBookmarkSearch": "Tìm dấu trang",
       "reservedHistorySearch": "Tìm kiếm lịch sử",
-      "reservedAppSearch": "Tìm ứng dụng trên thanh app"
+      "reservedAppSearch": "Tìm ứng dụng trên thanh app",
+      "commandMode": "Chỉ tìm lệnh",
+      "shortcutMode": "Xem phím tắt"
     },
     "social": {
       "appAsleep": "{{account}} · đang ngủ",
@@ -708,7 +717,17 @@
       "sleepAllDescription": "Dỡ các ứng dụng đang ẩn không được giữ chạy để giải phóng bộ nhớ",
       "unreadBadge": "{{count}} tin chưa đọc",
       "unreadDot": "Có hoạt động mới"
-    }
+    },
+    "keyboardOnly": {
+      "webPanel": "Mở/đóng app thứ {{n}} trên thanh app",
+      "togglePalette": "Mở/đóng bảng lệnh",
+      "focusMode": "Bật/tắt Chế độ Tập trung",
+      "editTabUrl": "Sửa địa chỉ của thẻ"
+    },
+    "splitWithTab": "Chia đôi với thẻ…",
+    "splitWithTabDescription": "Đặt một thẻ đang mở cạnh thẻ hiện tại",
+    "splitWithTabStepLabel": "Chọn thẻ để đặt cạnh thẻ này",
+    "splitWithTabStepPlaceholder": "Gõ tên thẻ…"
   },
   "commandPaletteReadings": {}
 }

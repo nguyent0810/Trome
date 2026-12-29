@@ -534,6 +534,11 @@
     },
     "dropZone": {
       "newWindow": "Drop here to open in new window"
+    },
+    "toolbarButton": {
+      "label": "Split View",
+      "tooltip": "Split view: show two tabs side by side",
+      "tooltipActive": "Separate split view"
     }
   },
   "zen-mode": {
@@ -595,7 +600,9 @@
       "switcher": "Switcher",
       "history-suggestions": "History (Dynamic Search)",
       "bookmark-suggestions": "Bookmarks (Dynamic Search)",
-      "social": "Sidebar Apps"
+      "social": "Sidebar Apps",
+      "commands": "Commands",
+      "keyboard-shortcuts": "Keyboard shortcuts"
     },
     "noResults": "No commands found",
     "noResultsHint": "Try a different search term",
@@ -688,7 +695,9 @@
       "reservedTabSearch": "Search Open Tabs",
       "reservedBookmarkSearch": "Search Bookmarks",
       "reservedHistorySearch": "Search History",
-      "reservedAppSearch": "Search Sidebar Apps"
+      "reservedAppSearch": "Search Sidebar Apps",
+      "commandMode": "Commands only",
+      "shortcutMode": "Keyboard shortcuts"
     },
     "social": {
       "appAsleep": "{{account}} · asleep",
@@ -708,7 +717,17 @@
       "sleepAllDescription": "Unload hidden sidebar apps that are not kept running, to free memory",
       "unreadBadge": "{{count}} unread",
       "unreadDot": "New activity"
-    }
+    },
+    "keyboardOnly": {
+      "webPanel": "Open or close sidebar app {{n}}",
+      "togglePalette": "Open or close the command palette",
+      "focusMode": "Turn focus mode on or off",
+      "editTabUrl": "Edit the tab's address"
+    },
+    "splitWithTab": "Split with Tab…",
+    "splitWithTabDescription": "Show an open tab beside the current one",
+    "splitWithTabStepLabel": "Choose a tab to show beside this one",
+    "splitWithTabStepPlaceholder": "Type a tab name…"
   },
   "commandPaletteReadings": {}
 }
