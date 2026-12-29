@@ -49,6 +49,12 @@ import {
   isPaletteTargetAvailable,
   resolvePaletteTarget,
 } from "./utils/targetContext.ts";
+import {
+  buildSocialGroup,
+  rankApps,
+  SOCIAL_CATEGORY,
+} from "./social/social-apps.ts";
+import { getSocialCommands } from "./social/window-api.ts";
 
 function looksLikeUrl(query: string): boolean {
   if (query.startsWith("http://") || query.startsWith("https://")) return true;
@@ -1014,7 +1020,12 @@ export class CommandPaletteController {
     const prevIndex = this.state.selectedIndex();
     const prevId = currentResults[prevIndex]?.id;
 
-    const PSEUDO_TOP = new Set(["recent", "navigation-suggestion", "shortcut"]);
+    const PSEUDO_TOP = new Set([
+      "recent",
+      "navigation-suggestion",
+      "shortcut",
+      SOCIAL_CATEGORY,
+    ]);
 
     const topItems: PaletteCommand[] = [];
     const middleItems: PaletteCommand[] = [];
@@ -1422,6 +1433,31 @@ export class CommandPaletteController {
       },
     });
 
+    // @a — built-in sidebar apps search (Trome)
+    reserved.push({
+      id: "__reserved:a",
+      label: i18next.t("commandPalette.shortcutLabel", {
+        defaultValue: "@a",
+        prefix: "a",
+      }),
+      description: i18next.t("commandPalette.shortcuts.reservedAppSearch", {
+        defaultValue: "Search Sidebar Apps",
+      }),
+      category: "shortcut",
+      keywords: ["a", "@a"],
+      fn: (win) => {
+        this.state.setQuery("@a ");
+        this.state.setHighlightQuery("");
+        this.updateSearch("@a ");
+        const input = win.document?.getElementById(
+          "command-palette-search",
+        ) as HTMLInputElement | null;
+        if (input) {
+          input.value = "@a ";
+        }
+      },
+    });
+
     return reserved;
   }
 
@@ -1461,6 +1497,28 @@ export class CommandPaletteController {
       const argsPart = spaceIdx === -1
         ? ""
         : afterAt.slice(spaceIdx + 1).trim();
+
+      // @a — built-in sidebar apps mode (Trome). Unlike @t, "@a" alone already
+      // lists the apps: the list is short and seeing it is the point. Apps
+      // with unread messages come first; "@a <query>" matches name, URL and
+      // account. Enter opens the app in the sidebar.
+      if (prefixPart === "a") {
+        this.currentSearchQuery = "";
+        if (this.bookmarkSearchTimer) {
+          clearTimeout(this.bookmarkSearchTimer);
+          this.bookmarkSearchTimer = null;
+        }
+        if (this.historySearchTimer) {
+          clearTimeout(this.historySearchTimer);
+          this.historySearchTimer = null;
+        }
+        const { apps } = getSocialCommands(this.targetWindow);
+        results.push(...rankApps(argsPart, apps, "browse"));
+        this.state.setHighlightQuery(argsPart);
+        this.state.setFilteredCommands(results);
+        this.state.setSelectedIndex(0);
+        return; // Same as @t: skip URL navigation, command search, search fallback and async suggestions
+      }
 
       // @t — built-in open-tabs search mode. The "t" prefix is reserved (see
       // RESERVED_SHORTCUT_PREFIXES in config.ts) and always wins over any
@@ -1735,9 +1793,13 @@ export class CommandPaletteController {
     const rawCommandResults = trimmed
       ? searchCommands(trimmed, this.targetWindow)
       : this.buildInitialCommandList();
+    // Sidebar apps and social actions are shown in their own group below.
+    const withoutSocial = rawCommandResults.filter(
+      (c) => c.category !== SOCIAL_CATEGORY,
+    );
     const filteredByTabs = getShowTabs()
-      ? rawCommandResults
-      : rawCommandResults.filter((c) => !isTabCommand(c.id));
+      ? withoutSocial
+      : withoutSocial.filter((c) => !isTabCommand(c.id));
     // Reorder commands to match the user's category priority.
     //
     // The flat array order produced by `applyPriorityTiebreak` mirrors the
@@ -1764,8 +1826,17 @@ export class CommandPaletteController {
     // policy in `appendSuggestionResults`.
     const recentItems = sorted.filter((c) => c.category === "recent");
     const nonRecent = sorted.filter((c) => c.category !== "recent");
+    // Sidebar apps (Trome): pinned below recents, above the other categories.
+    // An empty query shows "Jump to unread messages" and the apps with unread
+    // messages; a query shows the apps and social actions that match well.
+    const social = getSocialCommands(this.targetWindow);
+    const socialGroup = buildSocialGroup(trimmed, social.apps, social.actions, {
+      limit: maxPerCategory > 0 ? maxPerCategory : Number.MAX_SAFE_INTEGER,
+      excludeIds: new Set(recentItems.map((c) => c.id)),
+    });
     results.push(
       ...recentItems,
+      ...socialGroup,
       ...truncateByCategory(
         nonRecent,
         maxPerCategory,

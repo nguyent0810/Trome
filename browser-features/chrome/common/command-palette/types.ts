@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { CommandPaletteController } from "./controller.ts";
+import type { PanelRailEntry } from "../panel-sidebar/utils/type.ts";
 
 export interface CommandPaletteWindow extends Window {
   __commandPaletteControllerAttached?: boolean;
@@ -139,6 +140,12 @@ export interface CommandStep {
   ) => Promise<CommandStepChoice[] | StepChoicesResult>;
 }
 
+/** Unread state shown beside a command, as the sidebar rail shows it. */
+export interface CommandBadge {
+  count: number;
+  dot: boolean;
+}
+
 export interface PaletteCommand {
   id: string;
   label: string;
@@ -148,6 +155,10 @@ export interface PaletteCommand {
   fn: (win: Window, args?: Record<string, string>) => void;
   /** If defined, the palette will prompt the user for each step before executing fn. */
   steps?: CommandStep[];
+  /** Unread messages of a sidebar app (`@a` results). */
+  badge?: CommandBadge;
+  /** Icon URL, e.g. `page-icon:` of a sidebar app. */
+  iconUrl?: string;
 }
 
 /** User-defined @prefix shortcut that aliases an existing palette command. */
@@ -161,4 +172,38 @@ export interface SelectableCommand {
   id: string;
   label: string;
   category: string;
+}
+
+// --- Sidebar apps (social) ---
+
+/**
+ * What the palette uses of the sidebar rail's window API. Optional members
+ * are absent when the rail does not publish them; their actions are hidden.
+ */
+export interface SocialRailApi {
+  snapshot(): PanelRailEntry[];
+  open(panelId: string): boolean;
+  toggleFocusMode?(): void;
+  addAccount?(panelId: string): boolean;
+  showCatalog?(): void;
+  /** Unloads sleeping-eligible apps; returns how many were unloaded. */
+  sleepAll?(): number;
+}
+
+/** Localized text for sidebar app commands, injected so logic stays pure. */
+export interface SocialStrings {
+  appDescription(account: string, asleep: boolean): string;
+  jumpToUnread: string;
+  jumpToUnreadTarget(name: string, count: number): string;
+  noUnread: string;
+  toggleFocus: string;
+  toggleFocusDescription: string;
+  addAccount: string;
+  addAccountDescription: string;
+  addAccountStepLabel: string;
+  addAccountStepPlaceholder: string;
+  openCatalog: string;
+  openCatalogDescription: string;
+  sleepAll: string;
+  sleepAllDescription: string;
 }

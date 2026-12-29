@@ -1316,11 +1316,17 @@ const reservedListTests: TestCase[] = [
           getCommand("floorp-search-web", window) !== undefined;
         // Reserved rows in declaration order: __reserved:s (only when
         // floorp-search-web is registered), then __reserved:t, __reserved:b,
-        // __reserved:h.
-        const reservedCount = hasSearchWeb ? 4 : 3;
+        // __reserved:h, __reserved:a (Trome sidebar apps).
+        const reservedCount = hasSearchWeb ? 5 : 4;
         const expectedIds = hasSearchWeb
-          ? ["__reserved:s", "__reserved:t", "__reserved:b", "__reserved:h"]
-          : ["__reserved:t", "__reserved:b", "__reserved:h"];
+          ? [
+            "__reserved:s",
+            "__reserved:t",
+            "__reserved:b",
+            "__reserved:h",
+            "__reserved:a",
+          ]
+          : ["__reserved:t", "__reserved:b", "__reserved:h", "__reserved:a"];
         for (let i = 0; i < reservedCount; i++) {
           assert(
             filtered[i].id.startsWith("__reserved:"),

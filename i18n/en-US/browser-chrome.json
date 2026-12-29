@@ -594,7 +594,8 @@
       "open-tabs": "Open Tabs",
       "switcher": "Switcher",
       "history-suggestions": "History (Dynamic Search)",
-      "bookmark-suggestions": "Bookmarks (Dynamic Search)"
+      "bookmark-suggestions": "Bookmarks (Dynamic Search)",
+      "social": "Sidebar Apps"
     },
     "noResults": "No commands found",
     "noResultsHint": "Try a different search term",
@@ -686,7 +687,27 @@
     "shortcuts": {
       "reservedTabSearch": "Search Open Tabs",
       "reservedBookmarkSearch": "Search Bookmarks",
-      "reservedHistorySearch": "Search History"
+      "reservedHistorySearch": "Search History",
+      "reservedAppSearch": "Search Sidebar Apps"
+    },
+    "social": {
+      "appAsleep": "{{account}} · asleep",
+      "jumpToUnread": "Jump to Unread Messages",
+      "jumpToUnreadTarget": "{{name}} · {{count}} unread",
+      "jumpToUnreadTargetDot": "{{name}} · new activity",
+      "noUnread": "No unread messages",
+      "toggleFocus": "Toggle Focus Mode",
+      "toggleFocusDescription": "Hide unread badges and mute sidebar apps",
+      "addAccount": "Add an Account for…",
+      "addAccountDescription": "Sign in to another account of a sidebar app",
+      "addAccountStepLabel": "Choose an app",
+      "addAccountStepPlaceholder": "Choose the app to add an account for...",
+      "openCatalog": "Open App Catalog",
+      "openCatalogDescription": "Add Zalo, Messenger, Gmail and other apps to the sidebar",
+      "sleepAll": "Put All Apps to Sleep",
+      "sleepAllDescription": "Unload hidden sidebar apps that are not kept running, to free memory",
+      "unreadBadge": "{{count}} unread",
+      "unreadDot": "New activity"
     }
   },
   "commandPaletteReadings": {}
