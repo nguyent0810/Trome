@@ -11,9 +11,9 @@
  * Panels are read when something tells us they changed: a page title
  * change, a panel loading or unloading (see web-panel-live-events.ts). There
  * is no polling. The one timer left is a single follow-up read while a badge
- * waits to clear (settleUnread needs two empty reads apart in time, as titles
- * like Messenger's alternate between a count and a message); it stops once
- * the badge has settled.
+ * waits to clear (settleUnread clears it only after the title has shown no
+ * unread for CLEAR_UNREAD_AFTER_MS, as titles like Messenger's alternate
+ * between a count and a message); it stops once the badge has settled.
  */
 
 import { createEffect, createSignal, on, onCleanup } from "solid-js";
@@ -21,6 +21,7 @@ import { createRootHMR } from "@nora/solid-xul";
 import { panelSidebarData } from "../data/data.ts";
 import type { Panel, UnreadState, WebPanelLiveState } from "./type.ts";
 import {
+  CLEAR_UNREAD_AFTER_MS,
   formatBadge,
   NO_UNREAD,
   parseUnreadFromTitle,
@@ -37,7 +38,7 @@ const { AppConstants } = ChromeUtils.importESModule(
 );
 
 /** Delay of the follow-up read that lets a cleared badge go away. */
-export const SETTLE_RECHECK_MS = 2000;
+export const SETTLE_RECHECK_MS = CLEAR_UNREAD_AFTER_MS + 50;
 /** Title bursts (several changes in one task) are read once. */
 const COALESCE_MS = 50;
 
@@ -72,8 +73,8 @@ function readTitle(panel: Panel): string | null {
   }
 }
 
-/** Per panel: empty samples seen in a row while a badge is still shown. */
-const emptyStreaks = new Map<string, number>();
+/** Per panel: when its title went empty while a badge is still shown. */
+const emptySince = new Map<string, number>();
 
 /**
  * Read every web panel once; publish only when something changed.
@@ -96,9 +97,11 @@ export function samplePanelLiveStates(): boolean {
     const settled = settleUnread(
       before?.unread ?? NO_UNREAD,
       parseUnreadFromTitle(title),
-      emptyStreaks.get(panel.id) ?? 0,
+      emptySince.get(panel.id) ?? null,
+      Date.now(),
     );
-    emptyStreaks.set(panel.id, settled.emptyStreak);
+    if (settled.emptySince === null) emptySince.delete(panel.id);
+    else emptySince.set(panel.id, settled.emptySince);
     const state: WebPanelLiveState = { title, unread: settled.unread };
     if (
       !before || before.title !== title ||
@@ -111,17 +114,14 @@ export function samplePanelLiveStates(): boolean {
   if (next.size !== previous.size) {
     changed = true;
   }
-  for (const id of emptyStreaks.keys()) {
-    if (!next.has(id)) emptyStreaks.delete(id);
+  for (const id of emptySince.keys()) {
+    if (!next.has(id)) emptySince.delete(id);
   }
   if (changed) {
     setPanelLiveStates(next);
     updateTaskbarOverlay(next);
   }
-  for (const streak of emptyStreaks.values()) {
-    if (streak > 0) return true;
-  }
-  return false;
+  return emptySince.size > 0;
 }
 
 /**

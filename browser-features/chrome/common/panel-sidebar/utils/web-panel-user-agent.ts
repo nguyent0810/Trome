@@ -9,6 +9,10 @@
  * panel (documents, subresources, reloads) and reports it to the page's
  * `navigator.userAgent`; other tabs and panels keep the normal one. No HTTP
  * observer runs for the rest of the browser.
+ *
+ * Not covered, as with the HTTP observer before: service workers are shared
+ * by every tab of a site, so their own requests and `navigator.userAgent`
+ * keep the browser's agent.
  */
 
 /** Android user agent that sites answer with their mobile layout. */

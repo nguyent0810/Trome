@@ -78,24 +78,27 @@ export function sameUnread(a: UnreadState, b: UnreadState): boolean {
   return a.count === b.count && a.dot === b.dot;
 }
 
-/** Empty samples in a row before a badge clears. */
-export const CLEAR_AFTER_EMPTY_SAMPLES = 2;
+/** How long a title must show no unread before the badge clears. */
+export const CLEAR_UNREAD_AFTER_MS = 2000;
 
 /**
  * Messenger and Facebook alternate their title between "(1) Messenger" and
  * "Someone messaged you". Keep the last count until the title has shown no
- * unread for CLEAR_AFTER_EMPTY_SAMPLES samples, so the badge does not blink.
+ * unread for CLEAR_UNREAD_AFTER_MS, so the badge does not blink however
+ * often the title changes. `emptySince` is when the title first went empty
+ * while a badge was shown (null when not waiting); `now` is in milliseconds.
  */
 export function settleUnread(
   previous: UnreadState,
   observed: UnreadState,
-  emptyStreak: number,
-): { unread: UnreadState; emptyStreak: number } {
+  emptySince: number | null,
+  now: number,
+): { unread: UnreadState; emptySince: number | null } {
   if (hasUnread(observed) || !hasUnread(previous)) {
-    return { unread: observed, emptyStreak: 0 };
+    return { unread: observed, emptySince: null };
   }
-  const streak = emptyStreak + 1;
-  return streak >= CLEAR_AFTER_EMPTY_SAMPLES
-    ? { unread: NO_UNREAD, emptyStreak: 0 }
-    : { unread: previous, emptyStreak: streak };
+  const since = emptySince ?? now;
+  return now - since >= CLEAR_UNREAD_AFTER_MS
+    ? { unread: NO_UNREAD, emptySince: null }
+    : { unread: previous, emptySince: since };
 }

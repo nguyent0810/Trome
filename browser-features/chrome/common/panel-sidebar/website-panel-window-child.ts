@@ -318,7 +318,6 @@ export class WebsitePanelWindowChild {
       throw new Error("Web panel prerequisites are missing");
     }
 
-    globalThis.floorpBmsUserAgent = this.userAgent;
     globalThis.bmsLoadedURI = loadURL;
 
     this.hideChromeUi();

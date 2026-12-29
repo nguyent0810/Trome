@@ -198,6 +198,65 @@ async function testIdlePreloadOnlyKeptChats(): Promise<void> {
   }
 }
 
+async function testPreloadWaitsForLateSidebar(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const chat = "web-panel-preload-late";
+  const pref = "floorp.panelSidebar.openedPanels";
+  const savedOpened = Services.prefs.getStringPref(pref, "[]");
+  const box = document.getElementById("panel-sidebar-browser-box");
+  assert(box, "sidebar browser box must exist");
+  try {
+    await withPanels([webPanel(chat, { keepAlive: true })], async () => {
+      Services.prefs.setStringPref(pref, JSON.stringify([chat]));
+      // As if the sidebar had not mounted yet.
+      box.id = "panel-sidebar-browser-box-not-yet";
+      controller.preloadKeptPanels();
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      assert(!controller.isPanelLoaded(chat), "nothing to load into yet");
+      box.id = "panel-sidebar-browser-box";
+      await waitFor(
+        () => titleOf(chat).endsWith(" hidden"),
+        "chat app preloads once the sidebar mounts",
+      );
+    });
+  } finally {
+    box.id = "panel-sidebar-browser-box";
+    Services.prefs.setStringPref(pref, savedOpened);
+  }
+}
+
+async function testContainerPanelPreloadsInBackground(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const shown = "web-panel-container-shown";
+  const container = "web-panel-container-preloaded";
+  await withPanels([
+    webPanel(shown),
+    webPanel(container, { userContextId: 2 }),
+  ], async () => {
+    controller.openPanel(shown);
+    controller.preloadPanel(controller.getPanelData(container)!);
+    await waitFor(
+      () => titleOf(container).endsWith(" hidden"),
+      "container panel (second account) loads hidden",
+    );
+    // Its tab switcher has finished by now; it must not have won.
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert(
+      titleOf(container).endsWith(" hidden"),
+      "container panel stays in the background",
+    );
+    const browser = getWebPanelContentBrowser(container) as TitledBrowser;
+    assertEquals(browser.docShellIsActive, false, "inactive docshell");
+    assertEquals(
+      (browser.browsingContext as unknown as {
+        originAttributes?: { userContextId?: number };
+      } | null)?.originAttributes?.userContextId,
+      2,
+      "it really is a container tab",
+    );
+  });
+}
+
 async function testMemoryPressureKinds(): Promise<void> {
   const controller = PanelNavigator.gPanelSidebar!;
   const id = "web-panel-memory-pressure-regression";
@@ -236,6 +295,14 @@ export async function runAllTests(): Promise<void> {
     {
       name: "idle preload loads only kept chat apps used before",
       fn: testIdlePreloadOnlyKeptChats,
+    },
+    {
+      name: "idle preload waits for a sidebar that mounts late",
+      fn: testPreloadWaitsForLateSidebar,
+    },
+    {
+      name: "container panel preloads in the background",
+      fn: testContainerPanelPreloadsInBackground,
     },
     {
       name: "only real low memory unloads hidden panels",

@@ -26,6 +26,12 @@ export const IDLE_UNLOAD_CHOICES = [0, 5, 10, 30, 60] as const;
  * unread counts are never held back for long.
  */
 export const PRELOAD_IDLE_TIMEOUT_MS = 10_000;
+/**
+ * A sidebar that mounts late (slow startup) delays the preload instead of
+ * cancelling it: checked this often, for this long.
+ */
+export const PRELOAD_MOUNT_POLL_MS = 500;
+export const PRELOAD_MOUNT_WAIT_MS = 120_000;
 
 /**
  * `memory-pressure` data that should unload hidden panels. "heap-minimize"

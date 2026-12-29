@@ -59,11 +59,20 @@ async function testNetworkUserAgent(): Promise<void> {
           const target = headers.split(" ")[1];
           socketStates.push(target);
           const ua = /^User-Agent: (.*)\r?$/im.exec(headers)?.[1]?.trim() ?? "";
-          // The page reports navigator.userAgent through its title.
+          const requestKey = new URL(target, "http://localhost").search.slice(
+            1,
+          );
+          // The page reports navigator.userAgent through its title; the
+          // "mobile-navigation" page also loads a frame.
+          const frame = requestKey === "mobile-navigation"
+            ? '<iframe src="/ua?frame"></iframe>'
+            : "";
           const body =
-            "<!doctype html><title>pending</title><p>Loaded</p><script>document.title = navigator.userAgent;</script>";
-          const reply =
-            `HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: ${body.length}\r\n\r\n${body}`;
+            `<!doctype html><title>pending</title><p>Loaded</p>${frame}<script>document.title = navigator.userAgent;</script>`;
+          // "redirect" answers with a redirect to "redirected".
+          const reply = requestKey === "redirect"
+            ? "HTTP/1.1 302 Found\r\nLocation: /ua?redirected\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+            : `HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: ${body.length}\r\n\r\n${body}`;
           const output = transport.openOutputStream(0, 0, 0);
           const written = output.write(reply, reply.length);
           socketStates.push(`replied ${written}/${reply.length}`);
@@ -113,7 +122,8 @@ async function testNetworkUserAgent(): Promise<void> {
           ids: [...ids],
           socketStates,
           chrome: !!getWebPanelChromeWindow(id),
-          mobile: getWebPanelChromeWindow(id)?.floorpBmsUserAgent,
+          mobile: getWebPanelContentBrowser(id)?.browsingContext
+            ?.customUserAgent,
           browserId: getWebPanelContentBrowser(id)?.browserId,
           uri: getWebPanelContentBrowser(id)?.currentURI?.spec,
           loading: getWebPanelContentBrowser(id)?.webProgress
@@ -135,7 +145,8 @@ async function testNetworkUserAgent(): Promise<void> {
     await waitFor(
       () =>
         !!getWebPanelContentBrowser(panelId)?.browserId &&
-        getWebPanelChromeWindow(panelId)?.floorpBmsUserAgent === mobile,
+        (getWebPanelContentBrowser(panelId)?.browsingContext
+            ?.customUserAgent === mobileUA) === mobile,
       `${panelId} initialization (mobile=${mobile})`,
     );
     const browser = getWebPanelContentBrowser(panelId)!;
@@ -243,6 +254,18 @@ async function testNetworkUserAgent(): Promise<void> {
     assert(
       ua("mobile-navigation").includes("Mobile"),
       "navigation must preserve mobile UA",
+    );
+    await waitFor(() => received.has("frame"), "frame request");
+    assertEquals(ua("frame"), mobileUA, "a frame of the page is mobile too");
+    loadUriInWebPanelBrowser(mobile, `${base}?redirect`);
+    await waitFor(() => received.has("redirected"), "redirect target request");
+    assertEquals(ua("redirect"), mobileUA, "the redirecting request is mobile");
+    assertEquals(ua("redirected"), mobileUA, "the redirect target is mobile");
+    await waitFor(
+      () =>
+        mobile.currentURI?.spec === `${base}?redirected` &&
+        !mobile.webProgress?.isLoadingDocument,
+      "redirect target load",
     );
     assertEquals(
       mobile.browserId,

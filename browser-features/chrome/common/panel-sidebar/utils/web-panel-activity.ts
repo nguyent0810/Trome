@@ -20,6 +20,9 @@ export const PANEL_ACTIVE_ATTR = "floorp-panel-active";
 
 type ActivityBrowser = { docShellIsActive: boolean };
 
+/** Tabbrowser events after which it may have set its page active. */
+const SWITCH_EVENTS = ["TabSwitchDone", "TabSelect"] as const;
+
 /** Mark a panel host in view or not (sidebar side). */
 export function markPanelHostActive(host: Element, active: boolean): void {
   const value = active ? "true" : "false";
@@ -36,8 +39,10 @@ export function hostWantsActive(host: Element | null): boolean {
 /**
  * Keep `browser` as active as the host mark says (embedded window side).
  * The embedded tabbrowser sets its page active again when its own document
- * becomes visible; this listener is added after the tabbrowser's, so the
- * mark has the last word. Returns a disposer.
+ * becomes visible, and when a tab switch completes (a container panel
+ * replaces its first tab, so its async tab switcher runs once at startup).
+ * The mark is applied again after both, so it has the last word.
+ * Returns a disposer.
  */
 export function followPanelHostActivity(
   win: Window,
@@ -57,6 +62,7 @@ export function followPanelHostActivity(
     attributeFilter: [PANEL_ACTIVE_ATTR],
   });
   win.document.addEventListener("visibilitychange", apply);
+  for (const type of SWITCH_EVENTS) win.addEventListener(type, apply, true);
   apply();
   let disposed = false;
   const dispose = () => {
@@ -64,6 +70,9 @@ export function followPanelHostActivity(
     disposed = true;
     observer.disconnect();
     win.document.removeEventListener("visibilitychange", apply);
+    for (const type of SWITCH_EVENTS) {
+      win.removeEventListener(type, apply, true);
+    }
   };
   win.addEventListener("unload", dispose, { once: true });
   return dispose;

@@ -33,6 +33,8 @@ import {
   panelsToPreload,
   parseOpenedPanels,
   PRELOAD_IDLE_TIMEOUT_MS,
+  PRELOAD_MOUNT_POLL_MS,
+  PRELOAD_MOUNT_WAIT_MS,
   rememberOpenedPanel,
   unloadsOnMemoryPressure,
 } from "../utils/panel-lifecycle.ts";
@@ -40,6 +42,7 @@ import { markPanelHostActive } from "../utils/web-panel-activity.ts";
 import { getWebPanelContentBrowser } from "../utils/web-panel-browser.ts";
 import { applyWebPanelUserAgent } from "../utils/web-panel-user-agent.ts";
 import { announcePanelLiveStateChange } from "../utils/web-panel-live-events.ts";
+import { forgetFocusMute } from "../utils/focus-mode-audio.ts";
 
 type IdleWindow = Window & {
   requestIdleCallback(
@@ -56,6 +59,7 @@ export class CPanelSidebar {
   private panelDisposers: Map<string, () => void> = new Map();
   private idleTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
   private preloadIdleHandle: number | null = null;
+  private preloadMountTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly windowHidden = createSignal(isWindowHidden());
   private get parentElement() {
     return document?.getElementById("panel-sidebar-browser-box") as unknown as
@@ -410,15 +414,24 @@ export class CPanelSidebar {
    * Load the kept panels the user has used before, one per idle period:
    * each embedded window is a sizeable chunk of main-thread work. Panels
    * the user opens meanwhile are skipped; a busy browser still loads each
-   * within PRELOAD_IDLE_TIMEOUT_MS.
+   * within PRELOAD_IDLE_TIMEOUT_MS. The sidebar mounts asynchronously: until
+   * it has, preloading waits for it (up to PRELOAD_MOUNT_WAIT_MS).
    */
   public preloadKeptPanels(): void {
     this.cancelPreload();
-    // Each panel is tried once, even if it could not load (no sidebar).
+    // Each panel is tried once the sidebar can hold it.
     const tried = new Set<string>();
+    const mountDeadline = Date.now() + PRELOAD_MOUNT_WAIT_MS;
     const next = () => {
       this.preloadIdleHandle = null;
+      this.preloadMountTimer = null;
       if (window.closed) return;
+      if (!this.parentElement) {
+        if (Date.now() < mountDeadline) {
+          this.preloadMountTimer = setTimeout(next, PRELOAD_MOUNT_POLL_MS);
+        }
+        return;
+      }
       const opened = parseOpenedPanels(
         Services.prefs.getStringPref(OPENED_PANELS_PREF, "[]"),
       );
@@ -443,6 +456,10 @@ export class CPanelSidebar {
   }
 
   private cancelPreload(): void {
+    if (this.preloadMountTimer !== null) {
+      clearTimeout(this.preloadMountTimer);
+      this.preloadMountTimer = null;
+    }
     if (this.preloadIdleHandle !== null) {
       (window as IdleWindow).cancelIdleCallback(this.preloadIdleHandle);
       this.preloadIdleHandle = null;
@@ -540,6 +557,8 @@ export class CPanelSidebar {
 
     const browser = this.getBrowserElement(panelId);
     if (browser) {
+      // Focus mode can no longer unmute a browser that is gone.
+      forgetFocusMute(panelId);
       browser.remove();
       if (document) announcePanelLiveStateChange(document);
     }
@@ -593,10 +612,6 @@ export class CPanelSidebar {
     // reload on, for the page and its requests alike.
     const browser = getWebPanelContentBrowser(panelId);
     if (browser && applyWebPanelUserAgent(browser, mobile)) {
-      const chromeWindow = browser.ownerGlobal as
-        | (Window & { floorpBmsUserAgent?: unknown })
-        | null;
-      if (chromeWindow) chromeWindow.floorpBmsUserAgent = mobile;
       browser.reload?.();
     }
     this.openPanel(panelId);
