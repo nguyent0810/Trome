@@ -32,3 +32,35 @@ export function findRequestedLangPack<T extends { target_locale: string }>(
     pack.target_locale.toLowerCase() === language.toLowerCase()
   ) ?? null;
 }
+
+/**
+ * Whether the first requested locale (e.g. "vi,en-US") is already served by
+ * one of the available app locales (packaged or from an installed language
+ * pack), so no AMO lookup is needed.
+ */
+export function isRequestedLocaleAvailable(
+  requested: string,
+  availableLocales: readonly string[],
+): boolean {
+  return findRequestedLangPack(
+    availableLocales.map((target_locale) => ({ target_locale })),
+    requested,
+  ) !== null;
+}
+
+/**
+ * Locales for Trome's own strings. Normally Firefox's negotiated app locales;
+ * when the user explicitly requested a locale whose language pack is not
+ * installed yet (offline first run), put it first so Trome pages that ship
+ * that translation already use it. Pages without it fall back to en-US.
+ */
+export function localesForTromeStrings(
+  requested: string | null,
+  appLocales: readonly string[],
+): string[] {
+  const first = requested?.split(",", 1)[0]?.trim().replaceAll("_", "-");
+  if (!first || isRequestedLocaleAvailable(first, appLocales)) {
+    return [...appLocales];
+  }
+  return [first, ...appLocales];
+}
