@@ -182,6 +182,72 @@ function testOldGradientIsGone(): void {
   }
 }
 
+/**
+ * Colours added for "Tán Rừng" (wave 5-8). They live in the chrome skin
+ * only for now; every pair they draw is checked here.
+ *
+ * - `--trome-overlay`: floating layers (Hộp Tin, Ghé xem, palette) on dark
+ *   "#15303C", light "#F9FCF8".
+ * - `--trome-unread-bg` / `--trome-on-unread`: the unread count. White on
+ *   the dark red "#E5484D" is only 3.9:1, so the dark scheme draws the
+ *   number in the ground colour instead (4.5:1).
+ */
+const TAN_RUNG = {
+  overlay: { light: "#F9FCF8", dark: "#15303C" },
+  unreadBg: { light: "#C62B36", dark: "#E5484D" },
+  onUnread: { light: "#FFFFFF", dark: "#0A1A24" },
+} as const;
+
+function testTanRungColoursMeetAA(): void {
+  const failures: string[] = [];
+  const check = (name: string, fg: string, bg: string, min: number) => {
+    const ratio = contrastRatio(fg, bg);
+    if (ratio < min) failures.push(`${name}: ${ratio.toFixed(2)} < ${min}`);
+  };
+  for (const [scheme, p] of [["light", LIGHT], ["dark", DARK]] as const) {
+    const overlay = TAN_RUNG.overlay[scheme];
+    check(`${scheme} text on overlay`, p.text, overlay, 4.5);
+    check(`${scheme} muted on overlay`, p.muted, overlay, 4.5);
+    check(`${scheme} accent on overlay`, p.accent, overlay, 4.5);
+    check(`${scheme} control on overlay`, p.control, overlay, 3);
+    const unread = TAN_RUNG.unreadBg[scheme];
+    check(
+      `${scheme} unread number`,
+      TAN_RUNG.onUnread[scheme],
+      unread,
+      4.5,
+    );
+    for (
+      const [bgName, bg] of [
+        ["surface", p.surface],
+        ["raised", p.raised],
+        ["overlay", overlay],
+      ] as const
+    ) {
+      check(`${scheme} unread badge on ${bgName}`, unread, bg, 3);
+    }
+  }
+  assertEquals(failures.join("; "), "", "every new pair meets WCAG AA");
+  assert(
+    contrastRatio("#FFFFFF", TAN_RUNG.unreadBg.dark) < 4.5,
+    "white on the dark unread red is below AA, hence the dark number",
+  );
+}
+
+function testTanRungTokensInSkin(): void {
+  const css = normalize(tromeStylesRaw);
+  const tokens: [string, { light: string; dark: string }][] = [
+    ["--trome-overlay", TAN_RUNG.overlay],
+    ["--trome-unread-bg", TAN_RUNG.unreadBg],
+    ["--trome-on-unread", TAN_RUNG.onUnread],
+  ];
+  for (const [name, pair] of tokens) {
+    const value = `light-dark(${pair.light}, ${pair.dark})`.toLowerCase();
+    assert(css.includes(`${name}: ${value}`), `trome.css ${name} = ${value}`);
+  }
+  assert(!css.includes("backdrop-filter"), "trome.css has no backdrop-filter");
+}
+
 export async function runAllTests(): Promise<void> {
   await runTests("trome-palette.test.ts", [
     { name: "contrast math follows WCAG 2", fn: testContrastMath },
@@ -202,5 +268,7 @@ export async function runAllTests(): Promise<void> {
       fn: testPanelSidebarReadsTokens,
     },
     { name: "the teal/indigo gradient is gone", fn: testOldGradientIsGone },
+    { name: "Tán Rừng colours meet WCAG AA", fn: testTanRungColoursMeetAA },
+    { name: "Tán Rừng tokens are in the skin", fn: testTanRungTokensInSkin },
   ]);
 }
