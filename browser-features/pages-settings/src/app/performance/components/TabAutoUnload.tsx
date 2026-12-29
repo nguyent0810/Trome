@@ -28,9 +28,39 @@ import {
   getTabAutoUnloadSettings,
   MEMORY_THRESHOLD_MB_MIN,
   MIN_INACTIVE_MINUTES_MIN,
+  type SleepMode,
   type TabAutoUnloadSettings,
   updateTabAutoUnloadSettings,
 } from "@/app/performance/dataManager.ts";
+
+/** Translation keys of each mode's name and explanation. */
+const MODE_LABELS: Record<SleepMode, { title: string; description: string }> = {
+  saver: {
+    title: "performance.tabAutoUnload.modeSaver",
+    description: "performance.tabAutoUnload.modeSaverDescription",
+  },
+  balanced: {
+    title: "performance.tabAutoUnload.modeBalanced",
+    description: "performance.tabAutoUnload.modeBalancedDescription",
+  },
+  performance: {
+    title: "performance.tabAutoUnload.modePerformance",
+    description: "performance.tabAutoUnload.modePerformanceDescription",
+  },
+  custom: {
+    title: "performance.tabAutoUnload.modeCustom",
+    description: "performance.tabAutoUnload.modeCustomDescription",
+  },
+};
+
+/**
+ * The modes offered. `custom` only exists for a pref tuned before modes, so
+ * it is listed only while it is the current mode.
+ */
+function modeChoices(current: SleepMode): SleepMode[] {
+  const modes: SleepMode[] = ["saver", "balanced", "performance"];
+  return current === "custom" ? [...modes, "custom"] : modes;
+}
 
 /** Performance card that edits the automatic tab unloading settings. */
 export function TabAutoUnload() {
@@ -64,8 +94,9 @@ export function TabAutoUnload() {
    */
   const save = useCallback(
     async (
-      update: (current: TabAutoUnloadSettings) =>
-        Partial<TabAutoUnloadSettings>,
+      update: (
+        current: TabAutoUnloadSettings,
+      ) => Partial<TabAutoUnloadSettings>,
     ) => {
       try {
         setSettings(await updateTabAutoUnloadSettings(update));
@@ -166,26 +197,65 @@ export function TabAutoUnload() {
           />
         </div>
 
-        <div className="space-y-4 md:space-y-0">
-          <NumberField
-            id="tab-auto-unload-memory-threshold"
-            label={t("performance.tabAutoUnload.memoryThreshold")}
-            value={settings.memoryThresholdMB}
-            min={MEMORY_THRESHOLD_MB_MIN}
-            disabled={!settings.enabled}
-            onCommit={(memoryThresholdMB) =>
-              void save(() => ({ memoryThresholdMB }))}
-          />
-          <NumberField
-            id="tab-auto-unload-min-inactive"
-            label={t("performance.tabAutoUnload.minInactive")}
-            value={settings.minInactiveMinutes}
-            min={MIN_INACTIVE_MINUTES_MIN}
-            disabled={!settings.enabled}
-            onCommit={(minInactiveMinutes) =>
-              void save(() => ({ minInactiveMinutes }))}
-          />
-        </div>
+        <fieldset id="tab-auto-unload-mode" className="space-y-2">
+          <legend className="text-base font-medium mb-2">
+            {t("performance.tabAutoUnload.modeTitle")}
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {modeChoices(settings.mode).map((mode) => (
+              <label
+                key={mode}
+                className={`flex cursor-pointer flex-col gap-1 rounded-md border p-3 transition-colors duration-150 motion-reduce:transition-none ${
+                  settings.mode === mode
+                    ? "border-primary bg-primary/10"
+                    : "border-border hover:bg-muted/40"
+                } ${!settings.enabled ? "cursor-not-allowed opacity-60" : ""}`}
+              >
+                <span className="flex items-center gap-2 font-medium">
+                  <input
+                    type="radio"
+                    name="tab-auto-unload-mode"
+                    value={mode}
+                    checked={settings.mode === mode}
+                    disabled={!settings.enabled}
+                    onChange={() => void save(() => ({ mode }))}
+                    className="accent-primary"
+                  />
+                  {t(MODE_LABELS[mode].title)}
+                </span>
+                <span className="text-sm text-muted-foreground leading-snug">
+                  {t(MODE_LABELS[mode].description)}
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t("performance.tabAutoUnload.lowMemoryNote")}
+          </p>
+        </fieldset>
+
+        {settings.mode === "custom" && (
+          <div className="space-y-4 md:space-y-0">
+            <NumberField
+              id="tab-auto-unload-memory-threshold"
+              label={t("performance.tabAutoUnload.memoryThreshold")}
+              value={settings.memoryThresholdMB}
+              min={MEMORY_THRESHOLD_MB_MIN}
+              disabled={!settings.enabled}
+              onCommit={(memoryThresholdMB) =>
+                void save(() => ({ memoryThresholdMB }))}
+            />
+            <NumberField
+              id="tab-auto-unload-min-inactive"
+              label={t("performance.tabAutoUnload.minInactive")}
+              value={settings.minInactiveMinutes}
+              min={MIN_INACTIVE_MINUTES_MIN}
+              disabled={!settings.enabled}
+              onCommit={(minInactiveMinutes) =>
+                void save(() => ({ minInactiveMinutes }))}
+            />
+          </div>
+        )}
 
         <div className="space-y-4">
           <div>
@@ -212,8 +282,7 @@ export function TabAutoUnload() {
               type="button"
               onClick={addPattern}
               disabled={!newPattern.trim()}
-              variant="secondary"
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
+              className="flex items-center gap-2"
             >
               <Plus className="size-4" />
               {t("performance.tabAutoUnload.add")}

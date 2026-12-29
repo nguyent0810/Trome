@@ -238,12 +238,38 @@ export async function runAdvancedTests() {
     },
   });
   tests.push({
-    name: "Tab auto unload toggles, edits numbers, and manages patterns",
+    name: "Tab auto unload toggles, picks modes, and manages patterns",
     fn: async () => {
       const key = "floorp.tabs.autoUnload";
       await route("features/performance", "#tab-auto-unload-enabled");
-      await toggle("#tab-auto-unload-enabled", key, "enabled");
+      if (!element<HTMLInputElement>("#tab-auto-unload-enabled").checked) {
+        await toggle("#tab-auto-unload-enabled", key, "enabled");
+      }
 
+      assert(
+        !document.querySelector("#tab-auto-unload-memory-threshold"),
+        "numbers stay hidden outside custom mode",
+      );
+      await click('input[name="tab-auto-unload-mode"][value="saver"]');
+      await until(() => valueAt(key, "mode") === "saver", "Mode not saved");
+
+      // A pref tuned before modes existed opens as custom with its numbers.
+      prefs.set(
+        key,
+        JSON.stringify({
+          enabled: true,
+          memoryThresholdMB: 3000,
+          minInactiveMinutes: 15,
+          excludePatterns: [],
+        }),
+      );
+      await route("features/performance", "#tab-auto-unload-memory-threshold");
+      assert(
+        element<HTMLInputElement>(
+          'input[name="tab-auto-unload-mode"][value="custom"]',
+        ).checked,
+        "legacy pref shows custom",
+      );
       await commitUnloadNumber(
         "#tab-auto-unload-memory-threshold",
         "memoryThresholdMB",
@@ -259,7 +285,7 @@ export async function runAdvancedTests() {
       await toggle("#tab-auto-unload-enabled", key, "enabled");
 
       await input(
-        'input[aria-label="URLs excluded from unloading"]',
+        'input[aria-label="Always-awake sites"]',
         "  *.example.test  ",
       );
       await button("Add");
@@ -277,6 +303,42 @@ export async function runAdvancedTests() {
       await until(
         () => (json(key).excludePatterns as string[]).length === 0,
         "Pattern removed",
+      );
+    },
+  });
+  tests.push({
+    name: "Heavy features go to the disabled list and ask for a restart",
+    fn: async () => {
+      const key = "noraneko.features.disabled";
+      const disabled = () => JSON.parse(String(prefs.get(key))) as string[];
+      await route("features/performance", "#heavy-feature-split-view");
+      assert(
+        element<HTMLInputElement>("#heavy-feature-split-view").checked,
+        "split view starts on",
+      );
+      await click("#heavy-feature-split-view");
+      await until(
+        () => disabled().includes("./split-view/index.ts"),
+        "split view not added to the disabled list",
+      );
+      assertEquals(
+        disabled().join(","),
+        "./hand-added/index.ts,./split-view/index.ts",
+        "unknown entries kept",
+      );
+      assertEquals(
+        prefs.get("noraneko.features.enabled"),
+        undefined,
+        "the enabled list is never written",
+      );
+      await until(
+        () => document.querySelector('#heavy-features [role="status"]'),
+        "restart notice not shown",
+      );
+      await click("#heavy-feature-split-view");
+      await until(
+        () => !disabled().includes("./split-view/index.ts"),
+        "split view not removed from the disabled list",
       );
     },
   });

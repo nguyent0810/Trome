@@ -81,6 +81,8 @@ for (
     }),
     "browser.link.open_newwindow": 3,
     "browser.taskbar.previews.enable": true,
+    // A module disabled by hand that the page does not offer stays listed.
+    "noraneko.features.disabled": '["./hand-added/index.ts"]',
   })
 ) prefs.set(key, value);
 for (

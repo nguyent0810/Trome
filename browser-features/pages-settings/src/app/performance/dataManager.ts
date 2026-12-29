@@ -4,6 +4,25 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { rpc } from "../../lib/rpc/rpc.ts";
+import {
+  DEFAULT_SETTINGS,
+  MIN_INACTIVE_MINUTES,
+  MIN_MEMORY_THRESHOLD_MB,
+  type SleepMode,
+  type TabAutoUnloadSettings,
+} from "#features-chrome/common/tab-auto-unload/types.ts";
+import {
+  migrateLegacyPattern,
+  normalizeExcludePatterns,
+  sanitizeSettings,
+} from "#features-chrome/common/tab-auto-unload/settings.ts";
+import {
+  disabledHeavyFeatures,
+  FEATURES_DISABLED_PREF,
+  parseDisabledModules,
+  withHeavyFeature,
+} from "./heavyFeatures.ts";
+import type { HeavyFeatureId } from "./types.ts";
 
 export const IDLE_MEMORY_RECLAIM_PREF = "floorp.memory.idleReclaim";
 
@@ -140,22 +159,14 @@ export async function saveIdleMemoryReclaimSettings(
 export const TAB_AUTO_UNLOAD_PREF = "floorp.tabs.autoUnload";
 export const LEGACY_TAB_SLEEP_EXCLUSION_PREF = "floorp.tabs.sleep.exclusion";
 
-export interface TabAutoUnloadSettings {
-  enabled: boolean;
-  memoryThresholdMB: number;
-  minInactiveMinutes: number;
-  excludePatterns: string[];
-}
+export type { SleepMode, TabAutoUnloadSettings };
 
-export const DEFAULT_TAB_AUTO_UNLOAD_SETTINGS: TabAutoUnloadSettings = {
-  enabled: false,
-  memoryThresholdMB: 2048,
-  minInactiveMinutes: 10,
-  excludePatterns: [],
-};
+/** Shared with the feature, so both sides read and migrate the pref alike. */
+export const DEFAULT_TAB_AUTO_UNLOAD_SETTINGS: TabAutoUnloadSettings =
+  DEFAULT_SETTINGS;
 
-export const MEMORY_THRESHOLD_MB_MIN = 0;
-export const MIN_INACTIVE_MINUTES_MIN = 1;
+export const MEMORY_THRESHOLD_MB_MIN = MIN_MEMORY_THRESHOLD_MB;
+export const MIN_INACTIVE_MINUTES_MIN = MIN_INACTIVE_MINUTES;
 
 /** Builds defaults with a fresh pattern array the caller can mutate. */
 function createDefaultTabAutoUnloadSettings(): TabAutoUnloadSettings {
@@ -166,56 +177,13 @@ function createDefaultTabAutoUnloadSettings(): TabAutoUnloadSettings {
 }
 
 /**
- * Trims, drops empty entries, and removes duplicate exclusion patterns
- * while keeping the order the user entered.
+ * Normalizes untrusted pref JSON into the values this page exposes. A pref
+ * saved before modes existed gets its mode the same way the feature reads it.
  */
-function normalizeExcludePatterns(raw: unknown): string[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-
-  const seen = new Set<string>();
-  const patterns: string[] = [];
-  for (const value of raw) {
-    if (typeof value !== "string") {
-      continue;
-    }
-    const trimmed = value.trim();
-    if (!trimmed || seen.has(trimmed)) {
-      continue;
-    }
-    seen.add(trimmed);
-    patterns.push(trimmed);
-  }
-  return patterns;
-}
-
-/** Normalizes untrusted pref JSON into the values this page exposes. */
 export function normalizeTabAutoUnloadSettings(
   raw: unknown,
 ): TabAutoUnloadSettings {
-  if (typeof raw !== "object" || raw === null) {
-    return createDefaultTabAutoUnloadSettings();
-  }
-
-  const source = raw as Record<string, unknown>;
-  return {
-    enabled: readBoolean(
-      source.enabled,
-      DEFAULT_TAB_AUTO_UNLOAD_SETTINGS.enabled,
-    ),
-    memoryThresholdMB: readNumber(
-      source.memoryThresholdMB,
-      DEFAULT_TAB_AUTO_UNLOAD_SETTINGS.memoryThresholdMB,
-      MEMORY_THRESHOLD_MB_MIN,
-    ),
-    minInactiveMinutes: readNumber(
-      source.minInactiveMinutes,
-      DEFAULT_TAB_AUTO_UNLOAD_SETTINGS.minInactiveMinutes,
-      MIN_INACTIVE_MINUTES_MIN,
-    ),
-    excludePatterns: normalizeExcludePatterns(source.excludePatterns),
-  };
+  return sanitizeSettings(raw);
 }
 
 /**
@@ -232,6 +200,7 @@ export function mergeTabAutoUnloadSettings(
   return JSON.stringify({
     ...parseSettingsJson(existing),
     enabled: normalized.enabled,
+    mode: normalized.mode,
     memoryThresholdMB: normalized.memoryThresholdMB,
     minInactiveMinutes: normalized.minInactiveMinutes,
     excludePatterns: normalized.excludePatterns,
@@ -270,7 +239,7 @@ export async function getTabAutoUnloadSettings(): Promise<
       // The old feature matched an unanchored glob over the whole URL, so
       // wrap each migrated rule to keep that meaning under the new matcher.
       excludePatterns: normalizeExcludePatterns(legacy.patterns).map(
-        (pattern) => `*${pattern}*`,
+        migrateLegacyPattern,
       ),
     };
   } catch (error) {
@@ -312,4 +281,64 @@ export async function updateTabAutoUnloadSettings(
     }
   }
   throw new Error("tab auto unload settings kept changing while saving");
+}
+
+/** Heavy features currently left out, or null when the pref is unreadable. */
+export async function getDisabledHeavyFeatures(): Promise<
+  HeavyFeatureId[] | null
+> {
+  try {
+    return disabledHeavyFeatures(
+      parseDisabledModules(await rpc.getStringPref(FEATURES_DISABLED_PREF)),
+    );
+  } catch (error) {
+    console.error("[Performance] Failed to read the disabled features:", error);
+    return null;
+  }
+}
+
+interface ClearablePrefs {
+  clearUserPref?(name: string): void;
+}
+
+/**
+ * Removes the disabled list once it is empty, so the pref does not linger
+ * in prefs.js. The page RPC has no clear call, so this works where the page
+ * reaches Services directly (about:hub); elsewhere an empty array, which the
+ * loader reads the same way, stays behind.
+ */
+function clearDisabledPref(): boolean {
+  const prefs = (globalThis as { Services?: { prefs?: ClearablePrefs } })
+    .Services?.prefs;
+  if (typeof prefs?.clearUserPref !== "function") {
+    return false;
+  }
+  prefs.clearUserPref(FEATURES_DISABLED_PREF);
+  return true;
+}
+
+/**
+ * Turns one heavy feature on or off for the next start. Written with
+ * compare-and-set so a concurrent edit is retried, not overwritten.
+ */
+export async function setHeavyFeatureEnabled(
+  id: HeavyFeatureId,
+  on: boolean,
+): Promise<HeavyFeatureId[]> {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const existing = await rpc.getStringPref(FEATURES_DISABLED_PREF);
+    const next = withHeavyFeature(parseDisabledModules(existing), id, on);
+    if (next.length === 0 && clearDisabledPref()) {
+      return [];
+    }
+    const { updated } = await rpc.compareAndSetStringPref(
+      FEATURES_DISABLED_PREF,
+      existing,
+      JSON.stringify(next),
+    );
+    if (updated) {
+      return disabledHeavyFeatures(next);
+    }
+  }
+  throw new Error("the disabled feature list kept changing while saving");
 }

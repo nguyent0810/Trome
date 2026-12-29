@@ -7,8 +7,9 @@ import styles from "@/components/common/settings-sections.module.css";
 import { useTranslation } from "react-i18next";
 import { IdleMemoryReclaim } from "@/app/performance/components/IdleMemoryReclaim.tsx";
 import { TabAutoUnload } from "@/app/performance/components/TabAutoUnload.tsx";
+import { HeavyFeatures } from "@/app/performance/components/HeavyFeatures.tsx";
 
-/** Performance settings page with the unloading and reclaim cards. */
+/** Performance settings page: smart sleep, heavy features and reclaim. */
 export default function Page() {
   const { t } = useTranslation();
 
@@ -23,6 +24,7 @@ export default function Page() {
 
       <div className={styles.sections}>
         <TabAutoUnload />
+        <HeavyFeatures />
         <IdleMemoryReclaim />
       </div>
     </div>

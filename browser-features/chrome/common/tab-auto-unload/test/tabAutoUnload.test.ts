@@ -3,25 +3,22 @@
 
 import {
   DEFAULT_SETTINGS,
-  DEFAULT_STATS,
   LEGACY_TAB_SLEEP_EXCLUSION_PREF,
-  MIN_CHECK_INTERVAL_MS,
   MIN_INACTIVE_MINUTES,
   TAB_AUTO_UNLOAD_PREF,
   TAB_AUTO_UNLOAD_STATS_PREF,
-  type TabAutoUnloadSettings,
 } from "../types.ts";
 import {
+  effectiveThresholdMB,
   legacyPatterns,
   legacySettings,
-  matchPattern,
   migrateLegacyPattern,
   normalizeExcludePatterns,
   sanitizeSettings,
   sanitizeStats,
-  shouldCheckMemory,
-  shouldExcludeUrl,
-} from "../index.ts";
+  sleepPolicy,
+} from "../settings.ts";
+import { matchPattern, shouldExcludeUrl } from "../patterns.ts";
 import {
   assert,
   assertEquals,
@@ -29,20 +26,14 @@ import {
   type TestCase,
 } from "../../../test/utils/test_harness.ts";
 
-/** Builds settings for a test with the given overrides. */
-function makeSettings(
-  overrides: Partial<TabAutoUnloadSettings> = {},
-): TabAutoUnloadSettings {
-  return { ...DEFAULT_SETTINGS, ...overrides, excludePatterns: [] };
-}
-
 /** Defaults stay opt-in and the pref names stay stable. */
 function testDefaultSettingsContract(): void {
   assertEquals(DEFAULT_SETTINGS.enabled, false, "default must be opt-in");
+  assertEquals(DEFAULT_SETTINGS.mode, "balanced", "default mode");
   assertEquals(
     DEFAULT_SETTINGS.memoryThresholdMB,
-    2048,
-    "default memory threshold",
+    0,
+    "default memory threshold follows the machine's RAM",
   );
   assertEquals(
     DEFAULT_SETTINGS.minInactiveMinutes,
@@ -350,45 +341,115 @@ function testLegacySettingsPreserveEnabled(): void {
   assert(missing.enabled, "missing enabled should keep the old default");
 }
 
-/** The memory threshold and cross-window throttle gate checks. */
-function testShouldCheckMemory(): void {
-  const settings = makeSettings({
+/**
+ * A pref saved before modes existed keeps working. Values equal to the old
+ * shipped default (2048 MB, 10 minutes) mean the user never tuned them, so
+ * they move to the new default mode; tuned values keep their old meaning as
+ * the `custom` mode.
+ */
+function testLegacyPrefMigratesToMode(): void {
+  const untouched = sanitizeSettings({
     enabled: true,
-    memoryThresholdMB: 1024,
+    memoryThresholdMB: 2048,
+    minInactiveMinutes: 10,
+    excludePatterns: ["zalo.me"],
   });
-  const stats = { ...DEFAULT_STATS, lastRunAt: 0 };
-  const now = 10_000_000;
+  assertEquals(untouched.mode, "balanced", "old defaults become balanced");
+  assertEquals(
+    untouched.memoryThresholdMB,
+    0,
+    "old default threshold becomes automatic",
+  );
+  assertEquals(untouched.excludePatterns[0], "zalo.me", "list is kept");
 
-  assert(
-    !shouldCheckMemory(
-      { ...settings, enabled: false },
-      2048 * 1024 * 1024,
-      stats,
-      now,
+  const tuned = sanitizeSettings({
+    enabled: true,
+    memoryThresholdMB: 4096,
+    minInactiveMinutes: 20,
+  });
+  assertEquals(tuned.mode, "custom", "tuned values become custom");
+  assertEquals(tuned.memoryThresholdMB, 4096, "tuned threshold kept");
+  assertEquals(tuned.minInactiveMinutes, 20, "tuned idle time kept");
+
+  assertEquals(
+    sanitizeSettings({ enabled: true }).mode,
+    "balanced",
+    "no numbers at all means balanced",
+  );
+}
+
+/** A saved mode round-trips; an unknown one is treated as missing. */
+function testModeRoundTrips(): void {
+  assertEquals(
+    sanitizeSettings({ mode: "saver", memoryThresholdMB: 4096 }).mode,
+    "saver",
+    "explicit mode wins over tuned numbers",
+  );
+  assertEquals(
+    sanitizeSettings({ mode: "turbo" }).mode,
+    "balanced",
+    "unknown mode falls back",
+  );
+}
+
+/** Only custom mode uses a hand-set threshold; the rest follow the RAM. */
+function testEffectiveThreshold(): void {
+  const gib8 = 8 * 1024 * 1024 * 1024;
+  assertEquals(
+    effectiveThresholdMB(
+      sanitizeSettings({ mode: "custom", memoryThresholdMB: 3000 }),
+      gib8,
     ),
-    "disabled settings must not run",
+    3000,
+    "custom keeps its own threshold",
+  );
+  assertEquals(
+    effectiveThresholdMB(
+      sanitizeSettings({ mode: "custom", memoryThresholdMB: 0 }),
+      gib8,
+    ),
+    2458,
+    "custom with 0 is automatic",
+  );
+  assertEquals(
+    effectiveThresholdMB(
+      sanitizeSettings({ mode: "saver", memoryThresholdMB: 3000 }),
+      gib8,
+    ),
+    2458,
+    "other modes are automatic",
+  );
+}
+
+/** Settings become the policy the decision reads. */
+function testSleepPolicy(): void {
+  const policy = sleepPolicy(
+    sanitizeSettings({
+      mode: "custom",
+      minInactiveMinutes: 25,
+      excludePatterns: ["zalo.me"],
+    }),
+    60_000,
+  );
+  assertEquals(policy.mode, "custom", "mode");
+  assertEquals(policy.customInactiveMinutes, 25, "custom idle minutes");
+  assertEquals(policy.alwaysAwake[0], "zalo.me", "always-awake list");
+  assertEquals(policy.minuteMs, 60_000, "minute length");
+}
+
+/** Unicode domains match the punycode hostnames URLs carry. */
+function testMatchInternationalDomain(): void {
+  assert(
+    matchPattern("https://xn--bcher-kva.de/shop", "bücher.de"),
+    "unicode pattern matches the punycode host",
   );
   assert(
-    !shouldCheckMemory(settings, 1023 * 1024 * 1024, stats, now),
-    "memory below the threshold must not unload",
+    matchPattern("https://www.xn--bcher-kva.de/", "*.bücher.de"),
+    "unicode wildcard matches subdomains",
   );
   assert(
-    shouldCheckMemory(settings, 1024 * 1024 * 1024, stats, now),
-    "memory at the threshold should unload",
-  );
-  assert(
-    !shouldCheckMemory(settings, 4096 * 1024 * 1024, {
-      ...stats,
-      lastRunAt: now - 1000,
-    }, now),
-    "the cross-window throttle must suppress a second check",
-  );
-  assert(
-    shouldCheckMemory(settings, 4096 * 1024 * 1024, {
-      ...stats,
-      lastRunAt: now - MIN_CHECK_INTERVAL_MS,
-    }, now),
-    "a check after the interval should run",
+    !matchPattern("https://example.de/", "bücher.de"),
+    "other hosts still do not match",
   );
 }
 
@@ -452,9 +513,13 @@ export async function runAllTests(): Promise<void> {
       fn: testLegacySettingsPreserveEnabled,
     },
     {
-      name: "memory checks honor threshold and throttle",
-      fn: testShouldCheckMemory,
+      name: "legacy prefs migrate to a mode",
+      fn: testLegacyPrefMigratesToMode,
     },
+    { name: "modes round-trip", fn: testModeRoundTrips },
+    { name: "effective memory threshold", fn: testEffectiveThreshold },
+    { name: "settings become a sleep policy", fn: testSleepPolicy },
+    { name: "international domains match", fn: testMatchInternationalDomain },
   ];
 
   await runTests("tabAutoUnload.test.ts", tests);

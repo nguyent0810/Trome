@@ -4,7 +4,7 @@
 import enUS from "../../../src/lib/i18n/locales/en-US.json" with {
   type: "json",
 };
-import jaJP from "../../../src/lib/i18n/locales/ja-JP.json" with {
+import viVN from "../../../src/lib/i18n/locales/vi-VN.json" with {
   type: "json",
 };
 import {
@@ -86,8 +86,13 @@ function testDefaults(): void {
   );
   assertEquals(
     DEFAULT_TAB_AUTO_UNLOAD_SETTINGS.memoryThresholdMB,
-    2048,
-    "default memory threshold",
+    0,
+    "default memory threshold follows the machine's RAM",
+  );
+  assertEquals(
+    DEFAULT_TAB_AUTO_UNLOAD_SETTINGS.mode,
+    "balanced",
+    "default mode",
   );
   assertEquals(
     DEFAULT_TAB_AUTO_UNLOAD_SETTINGS.minInactiveMinutes,
@@ -105,7 +110,7 @@ function testDefaults(): void {
 function testNormalizeFallsBackForNonObjects(): void {
   const result = normalizeTabAutoUnloadSettings("nope");
   assertEquals(result.enabled, false, "enabled fallback");
-  assertEquals(result.memoryThresholdMB, 2048, "threshold fallback");
+  assertEquals(result.memoryThresholdMB, 0, "threshold fallback");
   assertEquals(result.minInactiveMinutes, 10, "inactive fallback");
   assertEquals(result.excludePatterns.length, 0, "patterns fallback");
 }
@@ -120,7 +125,7 @@ function testNormalizeRejectsWrongTypesAndClamps(): void {
   });
 
   assertEquals(result.enabled, false, "wrong bool type");
-  assertEquals(result.memoryThresholdMB, 2048, "wrong number type");
+  assertEquals(result.memoryThresholdMB, 0, "wrong number type");
   assertEquals(
     result.minInactiveMinutes,
     MIN_INACTIVE_MINUTES_MIN,
@@ -343,31 +348,73 @@ async function testUpdatePreservesOtherFields(): Promise<void> {
   }
 }
 
-/** en-US and ja-JP expose the same non-empty keys. */
+/**
+ * en-US and vi-VN (Trome's main language) expose the same non-empty keys.
+ * Other languages fall back to en-US for keys they do not have yet.
+ */
 function testTranslationsExist(): void {
-  const enKeys = Object.keys(enUS.performance.tabAutoUnload).sort();
-  const jaKeys = Object.keys(jaJP.performance.tabAutoUnload).sort();
-  assertEquals(
-    enKeys.join(","),
-    jaKeys.join(","),
-    "en-US and ja-JP must expose the same tab auto unload keys",
-  );
+  for (const section of ["tabAutoUnload", "heavyFeatures"] as const) {
+    const english = enUS.performance[section] as Record<string, unknown>;
+    const vietnamese = viVN.performance[section] as Record<string, unknown>;
+    const enKeys = Object.keys(english).sort();
+    assertEquals(
+      enKeys.join(","),
+      Object.keys(vietnamese).sort().join(","),
+      `en-US and vi-VN must expose the same performance.${section} keys`,
+    );
+    for (const key of enKeys) {
+      for (
+        const [lang, strings] of [["en-US", english], ["vi-VN", vietnamese]]
+      ) {
+        const value = (strings as Record<string, unknown>)[key];
+        assert(
+          typeof value === "string" && value.trim().length > 0,
+          `${lang} performance.${section}.${key} must be non-empty`,
+        );
+      }
+    }
+  }
+}
 
-  for (const key of enKeys) {
-    const english = enUS.performance.tabAutoUnload[
-      key as keyof typeof enUS.performance.tabAutoUnload
-    ];
-    const japanese = jaJP.performance.tabAutoUnload[
-      key as keyof typeof jaJP.performance.tabAutoUnload
-    ];
-    assert(
-      typeof english === "string" && english.trim().length > 0,
-      `en-US performance.tabAutoUnload.${key} must be non-empty`,
+/** A pref saved before modes existed shows the mode the feature will use. */
+function testLegacyPrefShowsMode(): void {
+  assertEquals(
+    normalizeTabAutoUnloadSettings({
+      enabled: true,
+      memoryThresholdMB: 2048,
+      minInactiveMinutes: 10,
+    }).mode,
+    "balanced",
+    "untouched old defaults",
+  );
+  assertEquals(
+    normalizeTabAutoUnloadSettings({
+      enabled: true,
+      memoryThresholdMB: 3000,
+      minInactiveMinutes: 10,
+    }).mode,
+    "custom",
+    "a tuned threshold",
+  );
+}
+
+/** Saving keeps the chosen mode. */
+async function testModeRoundTrip(): Promise<void> {
+  const original = Services.prefs.getStringPref(TAB_AUTO_UNLOAD_PREF, "");
+  try {
+    clearPref(TAB_AUTO_UNLOAD_PREF);
+    await updateTabAutoUnloadSettings(() => ({ mode: "saver" }));
+    assertEquals(
+      (await getTabAutoUnloadSettings()).mode,
+      "saver",
+      "mode should round-trip",
     );
-    assert(
-      typeof japanese === "string" && japanese.trim().length > 0,
-      `ja-JP performance.tabAutoUnload.${key} must be non-empty`,
-    );
+  } finally {
+    if (original) {
+      Services.prefs.setStringPref(TAB_AUTO_UNLOAD_PREF, original);
+    } else {
+      clearPref(TAB_AUTO_UNLOAD_PREF);
+    }
   }
 }
 
@@ -375,6 +422,8 @@ function testTranslationsExist(): void {
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "tab auto unload defaults", fn: testDefaults },
+    { name: "legacy prefs show their mode", fn: testLegacyPrefShowsMode },
+    { name: "mode round-trips", fn: testModeRoundTrip },
     {
       name: "normalization falls back for non-objects",
       fn: testNormalizeFallsBackForNonObjects,
@@ -401,7 +450,8 @@ export async function runAllTests(): Promise<void> {
     },
     {
       name: "disabled legacy pref does not supply patterns",
-      fn: () => withoutDefault(TAB_AUTO_UNLOAD_PREF, testDisabledLegacyFallback),
+      fn: () =>
+        withoutDefault(TAB_AUTO_UNLOAD_PREF, testDisabledLegacyFallback),
     },
     {
       name: "settings save and reload",
