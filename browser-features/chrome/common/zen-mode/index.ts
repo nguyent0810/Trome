@@ -19,6 +19,7 @@ import {
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
 import i18next from "i18next";
 import iconStyle from "./icon.css?inline";
+import { watchWidgetNode } from "../workspaces/utils/widget-node-watch.ts";
 
 const TOOLBAR_BUTTON_ID = "zen-mode-button";
 const TOOLBAR_TOOLTIP_ID = "zen-mode-button-tooltip";
@@ -46,7 +47,7 @@ export default class ZenMode extends NoraComponentBase {
     let disposed = false;
     let domReadyListenerAttached = false;
     let menuDispose: (() => void) | null = null;
-    let uiObserver: MutationObserver | null = null;
+    let stopWidgetWatch: (() => void) | null = null;
     let iconStyleElement: HTMLStyleElement | null = null;
     let toolbarNode: Element | null = null;
     let tooltipElement: Element | null = null;
@@ -196,17 +197,13 @@ export default class ZenMode extends NoraComponentBase {
 
     targetDocument.addEventListener("command", handleToolbarCommand, true);
 
-    const MutationObserverConstructor = targetWindow.MutationObserver;
-    if (typeof MutationObserverConstructor === "function") {
-      const observer = new MutationObserverConstructor(() => {
-        syncToolbarPresentation();
-      });
-      observer.observe(targetRoot, {
-        childList: true,
-        subtree: true,
-      });
-      uiObserver = observer;
-    }
+    // The button node only appears or moves through CustomizableUI; a
+    // whole-document MutationObserver ran on every DOM insertion instead.
+    stopWidgetWatch = watchWidgetNode(
+      targetDocument,
+      TOOLBAR_BUTTON_ID,
+      syncToolbarPresentation,
+    );
 
     const disposeI18n = createRoot((dispose) => {
       addI18nObserver(() => {
@@ -242,8 +239,8 @@ export default class ZenMode extends NoraComponentBase {
       }
       targetWindow.removeEventListener("unload", cleanup);
       targetDocument.removeEventListener("command", handleToolbarCommand, true);
-      uiObserver?.disconnect();
-      uiObserver = null;
+      stopWidgetWatch?.();
+      stopWidgetWatch = null;
 
       menuDispose?.();
       menuDispose = null;

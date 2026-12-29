@@ -198,22 +198,33 @@ export class ZenModeController {
       );
     }
 
-    const MutationObserverConstructor = this.targetWindow.MutationObserver;
-    if (typeof MutationObserverConstructor === "function") {
-      const observer = new MutationObserverConstructor(
-        this.handleDocumentMutation,
-      );
-      observer.observe(this.root, {
-        attributes: true,
-        attributeFilter: ["open"],
-        childList: true,
-        subtree: true,
-      });
-      this.domObserver = observer;
-    }
-
     this.syncOwnedElements();
     this.applyEnabledState(this.enabled());
+  }
+
+  /**
+   * The whole-document observer only serves an enabled Zen mode (late
+   * sidebar mounts, urlbar popup closing). Zen is off by default, so keep it
+   * disconnected then instead of running on every DOM insertion.
+   */
+  private setDocumentObserved(observed: boolean): void {
+    if (!observed || this.destroyed) {
+      this.domObserver?.disconnect();
+      return;
+    }
+    let observer = this.domObserver;
+    if (!observer) {
+      const MutationObserverConstructor = this.targetWindow.MutationObserver;
+      if (typeof MutationObserverConstructor !== "function") return;
+      observer = new MutationObserverConstructor(this.handleDocumentMutation);
+      this.domObserver = observer;
+    }
+    observer.observe(this.root, {
+      attributes: true,
+      attributeFilter: ["open"],
+      childList: true,
+      subtree: true,
+    });
   }
 
   private setLocalEnabled(enabled: boolean): void {
@@ -222,8 +233,10 @@ export class ZenModeController {
   }
 
   private applyEnabledState(enabled: boolean): void {
+    this.setDocumentObserved(enabled);
     if (enabled) {
-      this.measureCurrentElements(false);
+      // Pick up elements mounted while the observer was disconnected.
+      this.syncOwnedElements(false);
       this.root.setAttribute("zenmode", "");
       return;
     }
@@ -283,7 +296,7 @@ export class ZenModeController {
     );
   }
 
-  private syncOwnedElements(): void {
+  private syncOwnedElements(rebase = this.enabled()): void {
     if (this.destroyed) {
       return;
     }
@@ -311,7 +324,7 @@ export class ZenModeController {
       }
     }
 
-    this.measureCurrentElements(this.enabled());
+    this.measureCurrentElements(rebase);
   }
 
   private readonly handleDocumentMutation: MutationCallback = (mutations) => {
