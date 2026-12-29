@@ -81,6 +81,8 @@ export interface NRSettingsAtomicPreferenceFunctions {
     expectedValue: string | null,
     prefValue: string,
   ): Promise<PrefCompareAndSetResult<string>>;
+  /** Remove the user value so the default applies again. */
+  clearUserPref(prefName: string): Promise<void>;
 }
 
 export interface NRContextMenuSettingsFunctions {

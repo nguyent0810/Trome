@@ -181,6 +181,12 @@ export class NRSettingsParent extends JSWindowActorParent {
             currentType !== Services.prefs.PREF_STRING,
         };
       }
+      case "clearUserPref": {
+        const name = data && typeof data.name === "string" ? data.name : null;
+        if (!name) return null;
+        Services.prefs.clearUserPref(name);
+        break;
+      }
       case "setBoolPref": {
         {
           const name = data && typeof data.name === "string" ? data.name : null;
