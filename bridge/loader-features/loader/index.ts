@@ -16,12 +16,23 @@ import {
   DISABLED_FEATURES_PREF,
   FEATURE_GATES,
   featureNameOf,
+  featuresNotLoaded,
   type HeldBackFeature,
   parseDisabledFeatures,
   planFeatureLoading,
   withoutDisabledFeatures,
 } from "#modules/common/feature-load-plan.ts";
+import { handleContextMenuAfterMouseUp } from "#features-chrome/common/mouse-gesture/context-menu-policy.ts";
 import { MODULES, MODULES_KEYS } from "./modules.ts";
+
+/**
+ * Light reset for features that do not run in this window, so state they
+ * leave behind while on does not outlive them (no module import needed).
+ */
+const RESET_WHEN_NOT_LOADED: Readonly<Record<string, () => void>> = {
+  // Gestures switch native context menus to mouseup on Linux/macOS.
+  "mouse-gesture": () => handleContextMenuAfterMouseUp(false),
+};
 import {
   _registerModuleLoadState,
   _rejectOtherLoadStates,
@@ -173,6 +184,16 @@ async function loadEnabledModules(
           (pref, fallback) => Services.prefs.getBoolPref(pref, fallback),
         )
         : { now: candidates, later: [] };
+
+      if (categoryKey === "common" && !isWebPanelChild) {
+        for (const name of featuresNotLoaded(Object.keys(categoryValue), plan.now)) {
+          try {
+            RESET_WHEN_NOT_LOADED[name]?.();
+          } catch (e) {
+            console.error(`[noraneko] Failed to reset ${name}:`, e);
+          }
+        }
+      }
 
       for (const held of plan.later) {
         console.debug(`[noraneko] ${held.key} is off; not imported`);

@@ -124,3 +124,12 @@ export function planFeatureLoading(
   }
   return plan;
 }
+
+/** Names of features among `allKeys` that are not in `loadedKeys`. */
+export function featuresNotLoaded(
+  allKeys: readonly string[],
+  loadedKeys: readonly string[],
+): string[] {
+  const loaded = new Set(loadedKeys.map(featureNameOf));
+  return allKeys.map(featureNameOf).filter((name) => !loaded.has(name));
+}

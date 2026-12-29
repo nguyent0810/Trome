@@ -9,6 +9,7 @@ import {
 import {
   FEATURE_GATES,
   featureNameOf,
+  featuresNotLoaded,
   parseDisabledFeatures,
   planFeatureLoading,
   withoutDisabledFeatures,
@@ -122,7 +123,25 @@ function testRequiredFeaturesCannotBeDisabled(): void {
   );
 }
 
+function testFeaturesNotLoadedCoversBothWaysOff(): void {
+  // mouse-gesture switched off by its pref, split-view by the user.
+  const listed = withoutDisabledFeatures(
+    ALL,
+    parseDisabledFeatures('["split-view"]'),
+  );
+  const plan = planFeatureLoading(listed, FEATURE_GATES, prefs({}));
+  assertEquals(
+    featuresNotLoaded(ALL, plan.now).join(","),
+    "mouse-gesture,tab-stacks,split-view",
+    "every feature that will not run in this window, by name",
+  );
+}
+
 const tests: TestCase[] = [
+  {
+    name: "features not loaded covers pref-off and user-disabled",
+    fn: testFeaturesNotLoadedCoversBothWaysOff,
+  },
   {
     name: "required features cannot be disabled",
     fn: testRequiredFeaturesCannotBeDisabled,
