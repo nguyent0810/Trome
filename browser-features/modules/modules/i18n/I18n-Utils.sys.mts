@@ -5,14 +5,18 @@ import {
   findRequestedLangPack,
   isRequestedLocaleAvailable,
   langPackCheckKey,
+  type LangPackCheckOutcome,
   localesForTromeStrings,
+  negotiateFromList,
   shouldCheckLangPack,
+  shouldRecordLangPackCheck,
 } from "./lang-pack-match.ts";
 
 /** Key of the last startup language-pack check that completed. */
 const LANG_PACK_CHECK_PREF = "trome.i18n.langPackCheck";
 
-type LangPackResult = "installed" | "already-available" | "no-pack";
+/** Outcomes of a completed attempt; a failed one throws instead. */
+type LangPackResult = Exclude<LangPackCheckOutcome, "failed">;
 
 class i18nUtils {
   private static readonly LOCALE_OBSERVER_KEY = "intl:app-locales-changed";
@@ -157,7 +161,11 @@ class i18nUtils {
     const lastKey = Services.prefs.getStringPref(LANG_PACK_CHECK_PREF, "");
     if (!shouldCheckLangPack(lastKey, key)) return;
     this.installLangPackAsRequested(usePref)
-      .then(() => Services.prefs.setStringPref(LANG_PACK_CHECK_PREF, key))
+      .then((outcome) => {
+        if (shouldRecordLangPackCheck(outcome)) {
+          Services.prefs.setStringPref(LANG_PACK_CHECK_PREF, key);
+        }
+      })
       .catch(() => {
         console.error("Failed to install lang pack on startup");
       });
@@ -234,12 +242,19 @@ class i18nUtils {
       // The list was fetched but has no pack for this locale.
       return "no-pack";
     } else {
-      const langPackInfo = await LangPackMatcher
-        .negotiateLangPackForLanguageMismatch();
-      if (langPackInfo?.langPack) {
-        const langpack = langPackInfo.langPack;
+      // Same choice as LangPackMatcher.negotiateLangPackForLanguageMismatch,
+      // but an unreachable AMO is reported as a failure (retried next start)
+      // instead of looking like "no pack for this locale".
+      const negotiation = negotiateFromList(
+        await LangPackMatcher.mockable.getAvailableLangpacks(),
+        LangPackMatcher.mockable.getSystemLocale() ?? "",
+      );
+      if (negotiation.kind === "failed") {
+        throw new Error("Language pack list is unavailable");
+      }
+      if (negotiation.kind === "install") {
         const installed = await LangPackMatcher.ensureLangPackInstalled(
-          langpack,
+          negotiation.pack,
         );
         if (!installed) {
           throw new Error("Negotiated language pack installation failed");
@@ -247,7 +262,6 @@ class i18nUtils {
         return "installed";
       }
     }
-    // No mismatch between system and app locale, or nothing to offer.
     return "no-pack";
   }
 

@@ -80,3 +80,45 @@ export function langPackCheckKey(
 export function shouldCheckLangPack(lastKey: string, key: string): boolean {
   return lastKey !== key;
 }
+
+export type LangPackCheckOutcome =
+  | "installed"
+  | "already-available"
+  | "no-pack"
+  | "failed";
+
+/** Only a failed attempt (network, install error) is retried next start. */
+export function shouldRecordLangPackCheck(
+  outcome: LangPackCheckOutcome,
+): boolean {
+  return outcome !== "failed";
+}
+
+export type Negotiation<T> =
+  | { kind: "install"; pack: T }
+  | { kind: "no-pack" }
+  | { kind: "failed" };
+
+/**
+ * Pick a language pack for the system locale from the AMO list, with the
+ * same fallbacks as Firefox's LangPackMatcher. A missing list (AMO not
+ * reachable) is a failure, not "no pack".
+ */
+export function negotiateFromList<T extends { target_locale: string }>(
+  available: T[] | null,
+  systemLocale: string,
+): Negotiation<T> {
+  if (!available) return { kind: "failed" };
+  const locale = systemLocale.trim().replaceAll("_", "-");
+  if (!locale) return { kind: "no-pack" };
+  const language = locale.split("-")[0].toLowerCase();
+  const pack = findRequestedLangPack(available, locale) ??
+    available.find((candidate) =>
+      candidate.target_locale.toLowerCase() === language
+    ) ??
+    available.find((candidate) =>
+      candidate.target_locale.toLowerCase().startsWith(`${language}-`)
+    ) ??
+    null;
+  return pack ? { kind: "install", pack } : { kind: "no-pack" };
+}
