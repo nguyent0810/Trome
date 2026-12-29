@@ -26,12 +26,27 @@ export const SOCIAL_CATEGORY = "social";
 
 const APP_COMMAND_PREFIX = "__app__";
 const STRICT_WORD_SCORE = 50;
+/** Shorter unprefixed queries pin no sidebar app or action. */
+export const MIN_GLOBAL_QUERY_LENGTH = 2;
 
 export const JUMP_TO_UNREAD_ID = "trome-jump-to-unread";
 export const TOGGLE_FOCUS_ID = "trome-toggle-focus-mode";
 export const ADD_ACCOUNT_ID = "trome-add-account";
 export const OPEN_CATALOG_ID = "trome-open-app-catalog";
 export const SLEEP_ALL_ID = "trome-sleep-all-apps";
+
+/**
+ * Built-in chrome icons, so action rows line up with app rows and nothing is
+ * fetched. Symbolic: CommandItem fills them with the text colour.
+ */
+export const ACTION_ICONS = {
+  jump: "chrome://browser/skin/notification-icons/desktop-notification.svg",
+  focus:
+    "chrome://browser/skin/notification-icons/desktop-notification-blocked.svg",
+  addAccount: "chrome://browser/skin/login.svg",
+  catalog: "chrome://global/skin/icons/plus.svg",
+  sleep: "chrome://browser/skin/tabbrowser/tab-audio-muted-small.svg",
+} as const;
 
 export function isAppCommand(id: string): boolean {
   return id.startsWith(APP_COMMAND_PREFIX);
@@ -149,12 +164,22 @@ function scoreAndSort(
   strict: boolean,
 ): PaletteCommand[] {
   // fuzzyScore per word: label 60+, keyword 50+, description 30+, loose
-  // subsequence a point per letter. Strict keeps label and keyword matches:
-  // "zalo" should not pull in "Open App Catalog" for its description.
+  // subsequence a point per letter. Strict (no prefix) scores an app by its
+  // name only and an action by its label and keywords, so "co" or "om" does
+  // not pin every app whose URL ends in ".com", nor "zalo" the catalog
+  // action that mentions Zalo in its description.
   const words = query.split(/\s+/).filter(Boolean).length;
   const minScore = strict ? STRICT_WORD_SCORE * words : 1;
+  const target = (command: PaletteCommand): PaletteCommand =>
+    strict
+      ? {
+        ...command,
+        description: "",
+        keywords: isAppCommand(command.id) ? [] : command.keywords,
+      }
+      : command;
   return commands
-    .map((command) => ({ command, score: fuzzyScore(query, command) }))
+    .map((command) => ({ command, score: fuzzyScore(query, target(command)) }))
     .filter(({ score }) => score >= minScore)
     .sort((a, b) =>
       b.score - a.score || compareUnread(a.command.badge, b.command.badge)
@@ -184,6 +209,7 @@ export function pickUnreadApp(
 
 function action(
   id: string,
+  icon: string,
   label: string,
   description: string,
   englishKeywords: string[],
@@ -193,6 +219,7 @@ function action(
     id,
     label,
     description,
+    iconUrl: icon,
     category: SOCIAL_CATEGORY,
     keywords: [
       ...englishKeywords,
@@ -213,6 +240,7 @@ export function buildSocialActions(
   const actions: PaletteCommand[] = [
     action(
       JUMP_TO_UNREAD_ID,
+      ACTION_ICONS.jump,
       strings.jumpToUnread,
       targetEntry
         ? strings.jumpToUnreadTarget(
@@ -232,6 +260,7 @@ export function buildSocialActions(
   if (toggleFocusMode) {
     actions.push(action(
       TOGGLE_FOCUS_ID,
+      ACTION_ICONS.focus,
       strings.toggleFocus,
       strings.toggleFocusDescription,
       ["focus", "do not disturb", "mute", "quiet", "badges"],
@@ -242,6 +271,7 @@ export function buildSocialActions(
     actions.push({
       ...action(
         ADD_ACCOUNT_ID,
+        ACTION_ICONS.addAccount,
         strings.addAccount,
         strings.addAccountDescription,
         ["add account", "second account", "container", "sign in", "apps"],
@@ -260,6 +290,7 @@ export function buildSocialActions(
   if (showCatalog) {
     actions.push(action(
       OPEN_CATALOG_ID,
+      ACTION_ICONS.catalog,
       strings.openCatalog,
       strings.openCatalogDescription,
       ["catalog", "add app", "apps", "services", "add panel"],
@@ -269,6 +300,7 @@ export function buildSocialActions(
   if (sleepAll) {
     actions.push(action(
       SLEEP_ALL_ID,
+      ACTION_ICONS.sleep,
       strings.sleepAll,
       strings.sleepAllDescription,
       ["sleep", "unload", "free memory", "ram", "apps"],
@@ -327,6 +359,7 @@ export function buildSocialGroup(
     const jump = actions.filter((a) => a.id === JUMP_TO_UNREAD_ID);
     return [...jump, ...unread].filter(keep).slice(0, limit);
   }
+  if (trimmed.replace(/\s+/g, "").length < MIN_GLOBAL_QUERY_LENGTH) return [];
   return scoreAndSort(trimmed, [...apps, ...actions], true)
     .filter(keep)
     .slice(0, limit);

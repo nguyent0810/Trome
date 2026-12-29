@@ -353,6 +353,14 @@
   border-radius: 4px;
 }
 
+/* Action icons are chrome SVGs: draw them in the row's text colour. */
+.command-palette-item-icon[data-symbolic="true"] {
+  border-radius: 0;
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+  fill-opacity: 0.85;
+}
+
 .command-palette-unread-badge {
   flex-shrink: 0;
   min-width: 18px;

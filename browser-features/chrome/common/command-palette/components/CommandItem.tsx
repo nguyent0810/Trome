@@ -63,6 +63,7 @@ export function CommandItem(props: CommandItemProps) {
         {(src) => (
           <img
             class="command-palette-item-icon"
+            data-symbolic={src().startsWith("chrome://") ? "true" : undefined}
             src={src()}
             alt=""
             width="16"

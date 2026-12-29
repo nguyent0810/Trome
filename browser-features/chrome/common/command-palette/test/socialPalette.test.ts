@@ -11,6 +11,7 @@ import {
   type TestCase,
 } from "../../../test/utils/test_harness.ts";
 import { CommandPaletteController } from "../controller.ts";
+import { searchCommands } from "../command-registry.ts";
 import type { PanelRailEntry } from "../../panel-sidebar/utils/type.ts";
 import {
   COMMAND_PALETTE_FREQUENCY_PREF,
@@ -69,11 +70,12 @@ async function withPalette(
     ctrl: CommandPaletteController,
     opened: string[],
   ) => Promise<void>,
+  rail: PanelRailEntry[] = RAIL,
 ): Promise<void> {
   const win = window as unknown as RailWindow;
   const saved = RAIL_KEYS.map((key) => win[key]);
   const opened: string[] = [];
-  win.floorpPanelSidebarSnapshot = () => RAIL;
+  win.floorpPanelSidebarSnapshot = () => rail;
   win.floorpPanelSidebarOpen = (id: string) => {
     opened.push(id);
     return true;
@@ -157,6 +159,7 @@ tests.push(
     fn: () =>
       withPalette(async (_search, ctrl) => {
         ctrl.togglePalette();
+        await Promise.resolve();
         try {
           const rows = ctrl.state.filteredCommands();
           assertEquals(
@@ -172,6 +175,51 @@ tests.push(
           ctrl.hidePalette();
         }
       }),
+  },
+  {
+    name: "sidebar apps take no places from tabs in the top 50",
+    fn: () => {
+      // 15 apps whose names start with the query outrank 40 tabs that only
+      // contain it; the old search kept 50 and lost 5 of the tabs.
+      const apps = Array.from(
+        { length: 15 },
+        (_, i) => entry(`zz-app-${i}`, `https://zzcase-${i}.example/`),
+      );
+      const gBrowser = (window as unknown as {
+        gBrowser: {
+          addTab(url: string, options: Record<string, unknown>): XULElement;
+          removeTab(tab: XULElement): void;
+        };
+      }).gBrowser;
+      const tabs: XULElement[] = [];
+      return withPalette(async () => {
+        try {
+          for (let i = 0; i < 40; i++) {
+            const tab = gBrowser.addTab("about:blank", {
+              triggeringPrincipal: Services.scriptSecurityManager
+                .getSystemPrincipal(),
+              inBackground: true,
+              skipAnimation: true,
+            });
+            tabs.push(tab);
+          }
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          tabs.forEach((tab, i) =>
+            tab.setAttribute("label", `tab zzcase ${i}`)
+          );
+          const results = searchCommands("zzcase", window);
+          const labels = new Set(results.map((r) => r.label));
+          const missing = tabs.filter((_, i) => !labels.has(`tab zzcase ${i}`));
+          assertEquals(missing.length, 0, "every matching tab is kept");
+          assert(
+            !results.some((r) => r.category === "social"),
+            "apps are not in the command search",
+          );
+        } finally {
+          for (const tab of tabs) gBrowser.removeTab(tab);
+        }
+      }, apps);
+    },
   },
   {
     name: "social actions are searchable",

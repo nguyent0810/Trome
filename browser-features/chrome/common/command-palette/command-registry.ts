@@ -25,7 +25,7 @@ import {
 import { searchHistory, isHistoryCommand } from "./history-provider.ts";
 import { searchBookmarks, isBookmarkCommand } from "./bookmark-provider.ts";
 import { getSocialCommands } from "./social/window-api.ts";
-import { isAppCommand } from "./social/social-apps.ts";
+import { isAppCommand, SOCIAL_CATEGORY } from "./social/social-apps.ts";
 import type {
   CommandStepChoice,
   StepChoicesResult,
@@ -319,7 +319,12 @@ export function getPaletteCommands(win?: Window): PaletteCommand[] {
 export function searchCommands(query: string, win?: Window): PaletteCommand[] {
   const commands = getPaletteCommands(win);
   if (!query.trim()) return commands;
-  return fuzzySearch(query, commands);
+  // Sidebar apps and social actions rank in their own group (controller), so
+  // they must not take places in the top 50 kept here.
+  return fuzzySearch(
+    query,
+    commands.filter((c) => c.category !== SOCIAL_CATEGORY),
+  );
 }
 
 export { isHistoryCommand, isBookmarkCommand, isTabCommand, isAppCommand };

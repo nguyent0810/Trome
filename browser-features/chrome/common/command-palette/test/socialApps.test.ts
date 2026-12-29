@@ -194,6 +194,54 @@ const rawTests: TestCase[] = [
     },
   },
   {
+    name: "unprefixed queries match app names only, from two letters",
+    fn() {
+      const busy = [
+        entry({
+          id: "fb",
+          url: "https://www.facebook.com/",
+          title: "(2) Facebook - Tin nhắn",
+          container: "Facebook",
+        }),
+        entry({
+          id: "gm",
+          url: "https://mail.google.com/mail/u/0/#inbox",
+          title: "Inbox (3) - someone@gmail.com - Gmail",
+          container: "Google",
+        }),
+        entry({
+          id: "tg",
+          url: "https://web.telegram.org/a/",
+          title: "Telegram Web",
+          container: "Telegram",
+        }),
+      ];
+      const apps = buildAppCommands(busy, () => {}, strings);
+      for (const query of ["t", "co", "om", "inbox", "google", "mail.g"]) {
+        assertEquals(
+          buildSocialGroup(query, apps, [], { limit: 5 }).length,
+          0,
+          `"${query}" pins nothing`,
+        );
+      }
+      assertEquals(
+        ids(buildSocialGroup("gm", apps, [], { limit: 5 })).join(),
+        "__app__gm",
+        "two letters of a name",
+      );
+      assertEquals(
+        ids(buildSocialGroup("tele", apps, [], { limit: 5 })).join(),
+        "__app__tg",
+        "start of a name",
+      );
+      assertEquals(
+        rankApps("inbox", apps, "browse").length,
+        1,
+        "@a still matches the page title",
+      );
+    },
+  },
+  {
     name: "global search drops loose subsequence matches that browse keeps",
     fn() {
       const commands = buildAppCommands(rail, () => {}, strings);
@@ -256,6 +304,10 @@ const rawTests: TestCase[] = [
         "all actions",
       );
       for (const action of full) {
+        assert(
+          action.iconUrl?.startsWith("chrome://"),
+          `${action.id} has a built-in icon`,
+        );
         assertEquals(action.category, SOCIAL_CATEGORY, `${action.id} category`);
       }
     },
