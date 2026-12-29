@@ -37,6 +37,12 @@ const strings: SocialStrings = {
   openCatalogDescription: "Add popular apps",
   sleepAll: "Put all apps to sleep",
   sleepAllDescription: "Free memory",
+  sleepChats: "Put chat apps to sleep too",
+  sleepChatsDescription: "No notifications until reopened",
+  sleepChatsConfirmLabel: "Put chat apps to sleep?",
+  sleepChatsConfirmPlaceholder: "Chat apps stop notifying...",
+  sleepChatsConfirmYes: "Yes, put them to sleep",
+  sleepChatsConfirmNo: "Cancel",
 };
 
 function entry(
@@ -289,6 +295,7 @@ const rawTests: TestCase[] = [
           addAccount: () => true,
           showCatalog: () => {},
           sleepAll: () => 0,
+          sleepAllChats: () => 0,
         }),
         strings,
       );
@@ -300,6 +307,7 @@ const rawTests: TestCase[] = [
           "trome-add-account",
           "trome-open-app-catalog",
           "trome-sleep-all-apps",
+          "trome-sleep-chat-apps",
         ].join(),
         "all actions",
       );
@@ -349,6 +357,44 @@ const rawTests: TestCase[] = [
       assertEquals(choices[1].label, "Zalo · Zalo 2", "labelled like apps");
       add.fn(globalThis as unknown as Window, { app: "zalo-2" });
       assertEquals(calls.join(), "add:zalo-2", "added");
+    },
+  },
+  {
+    name: "sleeping chat apps asks first and sleeps only on yes",
+    fn() {
+      const calls: string[] = [];
+      const actions = buildSocialActions(
+        fakeApi(rail, calls, {
+          sleepAllChats: () => {
+            calls.push("sleep-chats");
+            return 2;
+          },
+        }),
+        strings,
+      );
+      const sleep = actions.find((a) => a.id === "trome-sleep-chat-apps");
+      assert(sleep, "offered when the rail can do it");
+      const step = sleep.steps?.[0];
+      assert(step?.choices, "asks with a yes/no step");
+      assertEquals(step.label, "Put chat apps to sleep?", "question");
+      assertEquals(
+        step.choices.map((c) => c.label).join(),
+        "Cancel,Yes, put them to sleep",
+        "the safe answer comes first",
+      );
+      const yes = step.choices.find((c) => c.label.startsWith("Yes"))!;
+      const no = step.choices.find((c) => c.label === "Cancel")!;
+      sleep.fn(globalThis as unknown as Window, { confirm: no.value });
+      sleep.fn(globalThis as unknown as Window, {});
+      assertEquals(calls.join(), "", "cancel or no answer sleeps nothing");
+      sleep.fn(globalThis as unknown as Window, { confirm: yes.value });
+      assertEquals(calls.join(), "sleep-chats", "yes sleeps chat apps");
+      assert(
+        !buildSocialActions(fakeApi(rail, []), strings).some((a) =>
+          a.id === "trome-sleep-chat-apps"
+        ),
+        "hidden without the rail API",
+      );
     },
   },
   {

@@ -706,6 +706,12 @@
       "openCatalogDescription": "Thêm Zalo, Messenger, Gmail và các ứng dụng khác vào thanh bên",
       "sleepAll": "Cho tất cả ứng dụng ngủ",
       "sleepAllDescription": "Dỡ các ứng dụng đang ẩn không được giữ chạy để giải phóng bộ nhớ",
+      "sleepChats": "Cho tất cả ứng dụng ngủ, kể cả app chat",
+      "sleepChatsDescription": "Dỡ luôn các app chat; chúng sẽ không báo tin nhắn cho đến khi bạn mở lại",
+      "sleepChatsConfirmLabel": "Cho cả app chat ngủ?",
+      "sleepChatsConfirmPlaceholder": "App chat sẽ không báo tin nhắn cho đến khi bạn mở lại",
+      "sleepChatsConfirmYes": "Cho ngủ",
+      "sleepChatsConfirmNo": "Huỷ",
       "unreadBadge": "{{count}} tin chưa đọc",
       "unreadDot": "Có hoạt động mới"
     }

@@ -188,6 +188,8 @@ export interface SocialRailApi {
   showCatalog?(): void;
   /** Unloads sleeping-eligible apps; returns how many were unloaded. */
   sleepAll?(): number;
+  /** Same, chat apps (kept running) included; confirm with the user first. */
+  sleepAllChats?(): number;
 }
 
 /** Localized text for sidebar app commands, injected so logic stays pure. */
@@ -206,4 +208,10 @@ export interface SocialStrings {
   openCatalogDescription: string;
   sleepAll: string;
   sleepAllDescription: string;
+  sleepChats: string;
+  sleepChatsDescription: string;
+  sleepChatsConfirmLabel: string;
+  sleepChatsConfirmPlaceholder: string;
+  sleepChatsConfirmYes: string;
+  sleepChatsConfirmNo: string;
 }

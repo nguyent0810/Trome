@@ -34,6 +34,9 @@ export const TOGGLE_FOCUS_ID = "trome-toggle-focus-mode";
 export const ADD_ACCOUNT_ID = "trome-add-account";
 export const OPEN_CATALOG_ID = "trome-open-app-catalog";
 export const SLEEP_ALL_ID = "trome-sleep-all-apps";
+export const SLEEP_CHATS_ID = "trome-sleep-chat-apps";
+/** Answer of the confirmation step that sleeps chat apps. */
+const CONFIRM_YES = "yes";
 
 /**
  * Built-in chrome icons, so action rows line up with app rows and nothing is
@@ -256,7 +259,8 @@ export function buildSocialActions(
     ),
   ];
 
-  const { toggleFocusMode, addAccount, showCatalog, sleepAll } = api;
+  const { toggleFocusMode, addAccount, showCatalog, sleepAll, sleepAllChats } =
+    api;
   if (toggleFocusMode) {
     actions.push(action(
       TOGGLE_FOCUS_ID,
@@ -308,6 +312,31 @@ export function buildSocialActions(
         sleepAll();
       },
     ));
+  }
+  if (sleepAllChats) {
+    // Chat apps asleep send no notifications until reopened: ask first,
+    // with the safe answer selected.
+    actions.push({
+      ...action(
+        SLEEP_CHATS_ID,
+        ACTION_ICONS.sleep,
+        strings.sleepChats,
+        strings.sleepChatsDescription,
+        ["sleep", "chat", "unload", "free memory", "ram", "apps", "all"],
+        (_win, args) => {
+          if (args?.confirm === CONFIRM_YES) sleepAllChats();
+        },
+      ),
+      steps: [{
+        id: "confirm",
+        label: strings.sleepChatsConfirmLabel,
+        placeholder: strings.sleepChatsConfirmPlaceholder,
+        choices: [
+          { label: strings.sleepChatsConfirmNo, value: "no" },
+          { label: strings.sleepChatsConfirmYes, value: CONFIRM_YES },
+        ],
+      }],
+    });
   }
   return actions;
 }

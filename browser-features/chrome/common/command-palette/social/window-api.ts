@@ -18,6 +18,7 @@ type RailWindow = Window & {
   floorpPanelSidebarAddAccount?: (panelId: string) => boolean;
   floorpPanelSidebarShowCatalog?: () => void;
   floorpPanelSidebarSleepAll?: () => number;
+  floorpPanelSidebarSleepAllChats?: () => number;
 };
 
 /** The rail of this window, or null where it is off (or not yet loaded). */
@@ -33,6 +34,7 @@ export function socialRailApiOf(win: Window | undefined): SocialRailApi | null {
     addAccount: rail.floorpPanelSidebarAddAccount,
     showCatalog: rail.floorpPanelSidebarShowCatalog,
     sleepAll: rail.floorpPanelSidebarSleepAll,
+    sleepAllChats: rail.floorpPanelSidebarSleepAllChats,
   };
 }
 
@@ -77,6 +79,21 @@ export function socialStrings(): SocialStrings {
       "sleepAllDescription",
       "Unload hidden sidebar apps that are not kept running, to free memory",
     ),
+    sleepChats: t("sleepChats", "Put All Apps to Sleep, Chat Apps Too"),
+    sleepChatsDescription: t(
+      "sleepChatsDescription",
+      "Also unload chat apps; they send no notifications until you open them",
+    ),
+    sleepChatsConfirmLabel: t(
+      "sleepChatsConfirmLabel",
+      "Put chat apps to sleep too?",
+    ),
+    sleepChatsConfirmPlaceholder: t(
+      "sleepChatsConfirmPlaceholder",
+      "Chat apps send no notifications until you open them again",
+    ),
+    sleepChatsConfirmYes: t("sleepChatsConfirmYes", "Put them to sleep"),
+    sleepChatsConfirmNo: t("sleepChatsConfirmNo", "Cancel"),
   };
 }
 
