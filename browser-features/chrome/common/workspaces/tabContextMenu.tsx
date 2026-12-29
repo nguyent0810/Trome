@@ -10,12 +10,15 @@ import i18next from "i18next";
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
 import { onCleanup } from "solid-js";
 import { getWorkspaceMenuAccessKey } from "./utils/menu-accesskey.ts";
+import { shouldOfferWorkSpace } from "./utils/two-spaces.ts";
+import { createWorkSpace } from "./utils/two-spaces-actions.ts";
 
 const translationKeys = {
   moveTabToAnotherWorkspace: "workspaces.menu.moveTabToAnotherWorkspace",
   moveTabToAnotherWorkspaceAccessKey:
     "workspaces.menu.moveTabToAnotherWorkspaceAccessKey",
   invalidWorkspaceID: "workspaces.error.invalidWorkspaceID",
+  newWorkSpace: "workspaces.trome.newWorkSpace",
 };
 
 const getTranslatedText = (key: string): string => {
@@ -193,6 +196,32 @@ export class WorkspacesTabContextMenu {
         );
       });
       menuElem.appendChild(menuitem);
+    }
+
+    // Trome: with a single space the switcher is hidden, so this is the way
+    // to start the second ("Work") space, bound to the Work container.
+    if (shouldOfferWorkSpace(workspacesDataStore.order.length)) {
+      const item = document?.createXULElement?.("menuitem") as
+        | XULElement
+        | undefined;
+      if (item) {
+        item.id = "context_MoveTabToNewWorkSpace";
+        item.setAttribute(
+          "label",
+          i18next.t(translationKeys.newWorkSpace, {
+            defaultValue: "New space: Work",
+          }),
+        );
+        item.setAttribute(
+          "data-floorp-context-menu-key",
+          "floorp.workspaces.tab.new-work-space",
+        );
+        item.addEventListener("command", () => {
+          const id = createWorkSpace(this.ctx);
+          this.ctx.tabManagerCtx.moveTabsToWorkspaceFromTabContextMenu(id);
+        });
+        menuElem.appendChild(item);
+      }
     }
   }
 }

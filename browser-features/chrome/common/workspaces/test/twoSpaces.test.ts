@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: MPL-2.0
+// @colocated-env browser
+
+import {
+  isSwitcherVisible,
+  pickWorkContainer,
+  shouldOfferWorkSpace,
+} from "../utils/two-spaces.ts";
+import {
+  assertEquals,
+  runTests,
+  type TestCase,
+} from "../../../test/utils/test_harness.ts";
+
+function testSwitcherHiddenWithOneSpace(): void {
+  assertEquals(isSwitcherVisible(true, 1), false, "one space: hidden");
+  assertEquals(isSwitcherVisible(true, 0), false, "no data yet: hidden");
+  assertEquals(isSwitcherVisible(true, 2), true, "two spaces: shown");
+  assertEquals(isSwitcherVisible(true, 5), true, "existing users with many keep it");
+  assertEquals(isSwitcherVisible(false, 3), false, "feature off: hidden");
+}
+
+function testOfferOnlyWhileOneSpace(): void {
+  assertEquals(shouldOfferWorkSpace(1), true, "offer the second space");
+  assertEquals(shouldOfferWorkSpace(2), false, "already two");
+  assertEquals(shouldOfferWorkSpace(0), false, "not initialised");
+}
+
+function testPickWorkContainer(): void {
+  const firefoxDefaults = [
+    { userContextId: 1, l10nId: "user-context-personal" },
+    { userContextId: 2, l10nId: "user-context-work" },
+    { userContextId: 3, l10nId: "user-context-banking" },
+  ];
+  assertEquals(pickWorkContainer(firefoxDefaults), 2, "Firefox's Work container");
+  assertEquals(
+    pickWorkContainer([
+      { userContextId: 7, name: "Zalo 2" },
+      { userContextId: 9, name: "Công việc" },
+    ]),
+    9,
+    "Vietnamese name",
+  );
+  assertEquals(
+    pickWorkContainer([{ userContextId: 4, name: "  work " }]),
+    4,
+    "English name, any case",
+  );
+  assertEquals(
+    pickWorkContainer([{ userContextId: 5, name: "Work" }], 5),
+    null,
+    "never the private container",
+  );
+  assertEquals(pickWorkContainer([{ userContextId: 1, name: "Shopping" }]), null, "none");
+}
+
+export async function runAllTests(): Promise<void> {
+  const tests: TestCase[] = [
+    { name: "switcher hidden with one space", fn: testSwitcherHiddenWithOneSpace },
+    { name: "offer Work only while one space", fn: testOfferOnlyWhileOneSpace },
+    { name: "pick the Work container", fn: testPickWorkContainer },
+  ];
+  await runTests("twoSpaces.test.ts", tests);
+}

@@ -25,6 +25,7 @@ import {
   createWorkspaceSyncIndicator,
 } from "./workspace-sync-indicator.ts";
 import { watchWidgetNode } from "../utils/widget-node-watch.ts";
+import { isSwitcherVisible } from "../utils/two-spaces.ts";
 
 const { CustomizableUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
@@ -63,6 +64,7 @@ export class WorkspacesToolbarButton {
           // Watch for workspace data changes to update button when name changes
           createEffect(() => {
             const _ = workspacesDataStore.data;
+            const __ = workspacesDataStore.order.length;
             // Force update when workspace data changes
             this.updateButtonIfNeeded(true);
           });
@@ -162,7 +164,8 @@ export class WorkspacesToolbarButton {
       } else {
         xulElement.removeAttribute("label");
       }
-      if (!enabled()) {
+      // Trome: no switcher until there is a second space to switch to.
+      if (!isSwitcherVisible(enabled(), workspacesDataStore.order.length)) {
         xulElement.setAttribute("hidden", "true");
       } else {
         xulElement.removeAttribute("hidden");
