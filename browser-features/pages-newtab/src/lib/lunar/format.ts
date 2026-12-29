@@ -30,3 +30,25 @@ export function formatLunarEn(l: LunarDate): string {
 export function lunarDayKey(d: Date): string {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
+
+/** Days the date line calls out: "Mùng 1" and "Rằm" (the 15th). */
+export function lunarMarker(l: LunarDate): "firstDay" | "fullMoon" | null {
+  if (l.day === 1) return "firstDay";
+  if (l.day === 15) return "fullMoon";
+  return null;
+}
+
+/**
+ * Lunar part of the Home date line and its tag. Vietnamese already starts
+ * the first day with "Mùng 1", so only Rằm gets a tag there.
+ */
+export function lunarLine(
+  l: LunarDate,
+  vi: boolean,
+): { text: string; marker: "firstDay" | "fullMoon" | null } {
+  const marker = lunarMarker(l);
+  return {
+    text: vi ? formatLunarVi(l) : formatLunarEn(l),
+    marker: vi && marker === "firstDay" ? null : marker,
+  };
+}

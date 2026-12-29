@@ -137,6 +137,7 @@ export function toSocialTiles(
       badge,
       unreadCount: entry.unreadCount,
       dot: badge === null && entry.unreadDot,
+      asleep: !entry.loaded,
     };
   });
 }
@@ -157,7 +158,30 @@ export const EMPTY_VIEW: SocialAppsView = {
   available: false,
   tiles: [],
   total: 0,
+  changedAt: new Map(),
 };
+
+/**
+ * When each app's unread last grew. Growth is a higher count, or a dot that
+ * was not there; reading messages never makes an app newer. Apps seen for
+ * the first time get 0, so a fresh page orders by count alone.
+ */
+function trackChanges(
+  prev: SocialAppsView,
+  tiles: readonly SocialAppTile[],
+  now: number,
+): ReadonlyMap<string, number> {
+  const before = new Map(prev.tiles.map((tile) => [tile.id, tile]));
+  const changedAt = new Map<string, number>();
+  for (const tile of tiles) {
+    const old = before.get(tile.id);
+    // A sleeping app reports nothing; waking up is not a new message.
+    const grew = old !== undefined && !old.asleep &&
+      (tile.unreadCount > old.unreadCount || (tile.dot && !old.dot));
+    changedAt.set(tile.id, grew ? now : prev.changedAt.get(tile.id) ?? 0);
+  }
+  return changedAt;
+}
 
 /**
  * Fold one actor answer into the view and icon cache. `null` (no answer in
@@ -170,6 +194,7 @@ export function applySocialReply(
   reply: SocialAppsReply | null,
   requestedIcons: boolean,
   icons: ReadonlyMap<string, string>,
+  now: number = Date.now(),
 ): { view: SocialAppsView; icons: ReadonlyMap<string, string> } {
   if (reply === null) return { view: prev, icons };
   let nextIcons = icons;
@@ -178,12 +203,31 @@ export function applySocialReply(
     for (const app of reply.apps) updated.set(app.url, app.icon ?? "");
     nextIcons = updated;
   }
-  return {
-    view: {
-      available: reply.available,
-      tiles: toSocialTiles(reply.apps, nextIcons),
-      total: totalUnread(reply.apps),
-    },
-    icons: nextIcons,
+  const tiles = toSocialTiles(reply.apps, nextIcons);
+  const view: SocialAppsView = {
+    available: reply.available,
+    tiles,
+    total: totalUnread(reply.apps),
+    changedAt: trackChanges(prev, tiles, now),
   };
+  // Same answer as last time: keep the old object so the page does not
+  // re-render on every poll.
+  return { view: sameView(prev, view) ? prev : view, icons: nextIcons };
+}
+
+function sameTile(a: SocialAppTile, b: SocialAppTile): boolean {
+  return a.id === b.id && a.name === b.name && a.container === b.container &&
+    a.icon === b.icon && a.badge === b.badge &&
+    a.unreadCount === b.unreadCount && a.dot === b.dot &&
+    a.asleep === b.asleep;
+}
+
+function sameView(a: SocialAppsView, b: SocialAppsView): boolean {
+  if (a.available !== b.available || a.total !== b.total) return false;
+  if (a.tiles.length !== b.tiles.length) return false;
+  if (a.changedAt.size !== b.changedAt.size) return false;
+  for (const [id, at] of b.changedAt) {
+    if (a.changedAt.get(id) !== at) return false;
+  }
+  return a.tiles.every((tile, i) => sameTile(tile, b.tiles[i]));
 }

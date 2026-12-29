@@ -40,6 +40,8 @@ export type SocialAppTile = {
   unreadCount: number;
   /** Unread without a number (e.g. Slack's "*" prefix). */
   dot: boolean;
+  /** Not loaded (asleep or never opened): its unread count is unknown. */
+  asleep: boolean;
 };
 
 /** What the Trome Home section renders. */
@@ -48,4 +50,21 @@ export type SocialAppsView = {
   available: boolean;
   tiles: SocialAppTile[];
   total: number;
+  /**
+   * App id → when (ms) this page last saw its unread grow; 0 when it has
+   * not grown since the page opened.
+   */
+  changedAt: ReadonlyMap<string, number>;
+};
+
+/** One row of the "Waiting for you" card. */
+export type WaitingRow =
+  | ({ kind: "unread" } & SocialAppTile)
+  | ({ kind: "asleep" } & SocialAppTile);
+
+export type WaitingList = {
+  /** At most three rows: unread apps first, then sleeping ones. */
+  rows: WaitingRow[];
+  /** Some app has an unread count or dot. */
+  hasUnread: boolean;
 };

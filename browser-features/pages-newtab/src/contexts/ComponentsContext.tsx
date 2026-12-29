@@ -11,7 +11,12 @@ interface ComponentsState {
   topSites: boolean;
   clock: boolean;
   searchBar: boolean;
+  /** "Waiting for you" card: apps with unread messages. */
   socialApps: boolean;
+  /** The older grid of every rail app (off by default). */
+  appGrid: boolean;
+  /** "Continue" card: recent tabs and tab groups. */
+  continueCard: boolean;
   /** Lunar date after the solar date under the Trome Home clock. */
   lunarDate: boolean;
   firefoxLayout: boolean;
@@ -32,6 +37,8 @@ export function ComponentsProvider(
     clock: true,
     searchBar: true,
     socialApps: true,
+    appGrid: false,
+    continueCard: true,
     lunarDate: true,
     firefoxLayout: false,
   });

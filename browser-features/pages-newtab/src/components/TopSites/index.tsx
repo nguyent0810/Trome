@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { callNRWithRetry } from "@/utils/nrRetry.ts";
 import { TopSiteTile } from "./TopSiteTile.tsx";
+import { PlusIcon } from "lucide-react";
 
 export interface TopSite {
   url: string;
@@ -185,7 +186,9 @@ function AddSiteModal({
   );
 }
 
-export function TopSites({ isFirefoxMode = false }: { isFirefoxMode?: boolean }) {
+export function TopSites(
+  { isFirefoxMode = false }: { isFirefoxMode?: boolean },
+) {
   const { t } = useTranslation();
   const [sites, setSites] = useState<TopSite[]>([]);
   const [pinnedSites, setPinnedSites] = useState<PinnedSite[]>([]);
@@ -339,13 +342,18 @@ export function TopSites({ isFirefoxMode = false }: { isFirefoxMode?: boolean })
         />
       )}
       <section
-        className={`trome-surface p-4 ${isFirefoxMode ? "inline-block" : "w-full"}`}
+        className={isFirefoxMode ? "trome-surface p-4 inline-block" : "w-full"}
         aria-labelledby="trome-topsites"
       >
-        <h2 id="trome-topsites" className="text-sm font-semibold px-1 mb-2">
+        <h2
+          id="trome-topsites"
+          className={isFirefoxMode
+            ? "text-sm font-semibold px-1 mb-2"
+            : "sr-only"}
+        >
           {t("topSites.title")}
         </h2>
-        <div className="flex flex-wrap gap-1">
+        <div className={isFirefoxMode ? "flex flex-wrap gap-1" : "trome-quick"}>
           {pinnedSites.map((site) => (
             <TopSiteTile
               key={site.url}
@@ -365,19 +373,33 @@ export function TopSites({ isFirefoxMode = false }: { isFirefoxMode?: boolean })
             />
           ))}
           {/* Add new site tile */}
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="trome-tile group flex flex-col items-center gap-1.5 px-1 py-2 w-20 trome-muted"
-            title={t("topSites.addSite")}
-          >
-            <div className="trome-icon flex items-center justify-center w-12 h-12 border-dashed">
-              <span className="text-2xl leading-none">＋</span>
-            </div>
-            <span className="text-xs text-center leading-tight max-w-full truncate">
-              {t("topSites.addSite")}
-            </span>
-          </button>
+          {isFirefoxMode
+            ? (
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className="trome-tile group flex flex-col items-center gap-1.5 px-1 py-2 w-20 trome-muted"
+                title={t("topSites.addSite")}
+              >
+                <div className="trome-icon flex items-center justify-center w-12 h-12 border-dashed">
+                  <span className="text-2xl leading-none">＋</span>
+                </div>
+                <span className="text-xs text-center leading-tight max-w-full truncate">
+                  {t("topSites.addSite")}
+                </span>
+              </button>
+            )
+            : (
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className="trome-quick-tile trome-quick-add trome-muted"
+                title={t("topSites.addSite")}
+              >
+                <PlusIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{t("topSites.addSite")}</span>
+              </button>
+            )}
         </div>
       </section>
       {contextMenu && (

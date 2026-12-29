@@ -47,9 +47,30 @@ interface TopSiteTileProps {
 }
 
 export function TopSiteTile(
-  { site, isPinned, onContextMenu }: TopSiteTileProps,
+  { site, isPinned, isFirefoxMode, onContextMenu }: TopSiteTileProps,
 ) {
   const faviconUrl = localIcon(site);
+
+  if (!isFirefoxMode) {
+    // Trome Home: one low 44 px tile, icon beside the name.
+    return (
+      <a
+        href={site.url}
+        className="trome-quick-tile"
+        onContextMenu={(e) => onContextMenu(e, site)}
+        title={site.title}
+      >
+        <TileIcon icon={faviconUrl} label={initial(site)} size="tiny" />
+        <span className="truncate">{site.title}</span>
+        {isPinned && (
+          <PinIcon
+            className="w-3 h-3 trome-muted shrink-0 ml-auto"
+            aria-hidden="true"
+          />
+        )}
+      </a>
+    );
+  }
 
   return (
     <a
