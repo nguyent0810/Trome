@@ -81,12 +81,48 @@ function testPerKeystrokeBudget(): void {
   assert(worst <= 8, `keystroke took ${worst.toFixed(2)} ms (budget 8 ms)`);
 }
 
+function testExactMarksBeatFoldedPrefix(): void {
+  // A word match with the marks as typed outranks a folded-only prefix.
+  const exact = fuzzyScore("đồng", target("Cài đặt đồng bộ"));
+  const folded = fuzzyScore("đồng", target("Dòng chảy"));
+  assert(exact > folded, `exact marks ${exact} > folded prefix ${folded}`);
+  const items = [target("Dòng chảy"), target("Cài đặt đồng bộ")];
+  assertEquals(labels(fuzzySearch("đồng", items))[0], "Cài đặt đồng bộ", "");
+}
+
+function testDecomposedQueryGetsExactBonus(): void {
+  // "việt" typed decomposed (e + U+0323 + U+0302) ranks like the composed form.
+  const items = [target("Viết thư"), target("Đi Việt Nam")];
+  assertEquals(
+    labels(fuzzySearch("vi\u0065\u0323\u0302t", items))[0],
+    "Đi Việt Nam",
+    "decomposed query",
+  );
+  assertEquals(
+    fuzzyScore("vi\u0065\u0323\u0302t", items[1]),
+    fuzzyScore("việt", items[1]),
+    "same score as composed",
+  );
+}
+
+function testCacheFollowsKeywordChanges(): void {
+  const item = target("Settings", ["alpha"]);
+  assert(fuzzyScore("beta", item) === 0, "no match yet");
+  item.keywords = ["beta"];
+  assert(fuzzyScore("beta", item) > 0, "new keyword is seen");
+  item.description = "gamma";
+  assert(fuzzyScore("gamma", item) > 0, "new description is seen");
+}
+
 const tests: TestCase[] = [
   { name: "unaccented query finds Vietnamese labels", fn: testUnaccentedQueryFindsVietnamese },
   { name: "keywords match without marks", fn: testFoldedKeywords },
   { name: "accented query prefers exact marks", fn: testAccentedQueryPrefersExactMarks },
   { name: "accented query still matches", fn: testAccentedQueryStillMatches },
   { name: "highlight maps to accented text", fn: testHighlightMapsToAccentedText },
+  { name: "exact marks beat a folded prefix", fn: testExactMarksBeatFoldedPrefix },
+  { name: "decomposed query gets the exact bonus", fn: testDecomposedQueryGetsExactBonus },
+  { name: "cache follows keyword changes", fn: testCacheFollowsKeywordChanges },
   { name: "per-keystroke budget with 500 items", fn: testPerKeystrokeBudget },
 ];
 

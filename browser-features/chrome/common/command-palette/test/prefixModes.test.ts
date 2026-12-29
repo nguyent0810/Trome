@@ -15,7 +15,12 @@ import {
 } from "../command-registry.ts";
 import { isAppCommand } from "../social/social-apps.ts";
 import { foldText } from "../utils/text-fold.ts";
-import { getConfig } from "../../keyboard-shortcut/config.ts";
+import {
+  getConfig,
+  isEnabled as isShortcutsEnabled,
+  setEnabled as setShortcutsEnabled,
+} from "../../keyboard-shortcut/config.ts";
+import { SHORTCUTS_OFF_ROW_ID } from "../prefix-modes.ts";
 
 /** Waits out the 30 ms search debounce. */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 60));
@@ -91,23 +96,17 @@ async function testShortcutModeMatchesKeys(): Promise<void> {
   }
 }
 
-async function testHistoryAliasL(): Promise<void> {
-  const ctrl = await search("@l");
+async function testShortcutModeWhenOff(): Promise<void> {
+  const wasEnabled = isShortcutsEnabled();
+  setShortcutsEnabled(false);
+  const ctrl = await search("?");
   try {
-    const ids = ctrl.state.filteredCommands().map((r) => r.id);
-    assertEquals(ids[0], "__reserved:l", "@l shows its reserved row");
+    const rows = ctrl.state.filteredCommands();
+    assertEquals(rows.length, 1, "one explanatory row");
+    assertEquals(rows[0].id, SHORTCUTS_OFF_ROW_ID, "says shortcuts are off");
   } finally {
     ctrl.destroy();
-  }
-  const committed = await search("@l zzzz-no-such-page");
-  try {
-    const rows = committed.state.filteredCommands();
-    assert(
-      rows.every((r) => r.category === "history-suggestions"),
-      "@l <query> searches history only",
-    );
-  } finally {
-    committed.destroy();
+    setShortcutsEnabled(wasEnabled);
   }
 }
 
@@ -115,7 +114,7 @@ async function testAtListsNewModes(): Promise<void> {
   const ctrl = await search("@");
   try {
     const ids = ctrl.state.filteredCommands().map((r) => r.id);
-    for (const id of ["__reserved:l", "__reserved:>", "__reserved:?"]) {
+    for (const id of ["__reserved:>", "__reserved:?"]) {
       assert(ids.includes(id), `"@" lists ${id}`);
     }
   } finally {
@@ -160,7 +159,7 @@ const tests: TestCase[] = [
   { name: "> filters without marks", fn: testCommandModeFiltersWithoutMarks },
   { name: "? lists every bound key", fn: testShortcutModeListsBoundKeys },
   { name: "? matches key names", fn: testShortcutModeMatchesKeys },
-  { name: "@l is history search", fn: testHistoryAliasL },
+  { name: "? says when shortcuts are off", fn: testShortcutModeWhenOff },
   { name: "@ lists the new modes", fn: testAtListsNewModes },
   { name: "step choices match without marks", fn: testStepChoicesMatchWithoutMarks },
 ];

@@ -722,7 +722,9 @@
       "webPanel": "Mở/đóng app thứ {{n}} trên thanh app",
       "togglePalette": "Mở/đóng bảng lệnh",
       "focusMode": "Bật/tắt Chế độ Tập trung",
-      "editTabUrl": "Sửa địa chỉ của thẻ"
+      "editTabUrl": "Sửa địa chỉ của thẻ",
+      "shortcutsOff": "Phím tắt đang tắt",
+      "shortcutsOffHint": "Nhấn Enter để mở Cài đặt và bật lại"
     },
     "splitWithTab": "Chia đôi với thẻ…",
     "splitWithTabDescription": "Đặt một thẻ đang mở cạnh thẻ hiện tại",

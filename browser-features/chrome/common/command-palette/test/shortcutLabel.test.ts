@@ -43,6 +43,13 @@ function testKeyCodesReadAsKeys(): void {
   assertEquals(formatShortcut(shortcut("Comma", { ctrl: true })), "Ctrl+,", "punct");
 }
 
+function testMetaKeyName(): void {
+  const meta = shortcut("KeyE", { meta: true });
+  assertEquals(formatShortcut(meta, "win"), "Win+E", "Windows key");
+  assertEquals(formatShortcut(meta, "macosx"), "Cmd+E", "Command key");
+  assertEquals(formatShortcut(meta, "linux"), "Meta+E", "Linux");
+}
+
 function testIndexFollowsConfig(): void {
   const config = {
     enabled: true,
@@ -61,6 +68,7 @@ function testIndexFollowsConfig(): void {
 
 const tests: TestCase[] = [
   { name: "key codes read as keys", fn: testKeyCodesReadAsKeys },
+  { name: "meta key is named per platform", fn: testMetaKeyName },
   { name: "index follows the shortcut config", fn: testIndexFollowsConfig },
 ];
 

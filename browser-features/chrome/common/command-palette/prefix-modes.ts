@@ -84,6 +84,29 @@ function keyboardActionLabel(action: string): string {
   return getActionDisplayName(action);
 }
 
+export const SHORTCUTS_OFF_ROW_ID = "__info:shortcuts-off";
+const OPEN_SETTINGS_COMMAND_ID = "floorp-open-settings";
+
+/**
+ * With keyboard shortcuts turned off, "?" says so instead of an empty list;
+ * Enter opens the settings where they are turned back on. Category
+ * "shortcut" keeps the row out of recents.
+ */
+function shortcutsOffRow(openSettings: PaletteCommand | undefined): PaletteCommand {
+  return {
+    id: SHORTCUTS_OFF_ROW_ID,
+    label: i18next.t("commandPalette.keyboardOnly.shortcutsOff", {
+      defaultValue: "Keyboard shortcuts are turned off",
+    }),
+    description: i18next.t("commandPalette.keyboardOnly.shortcutsOffHint", {
+      defaultValue: "Press Enter to open Settings and turn them on",
+    }),
+    category: "shortcut",
+    keywords: [],
+    fn: (win: Window) => openSettings?.fn(win),
+  };
+}
+
 /**
  * One row per bound action, in the order of the shortcut config. Rows reuse
  * the palette command when there is one, so Enter runs the same thing as
@@ -93,8 +116,10 @@ export function shortcutModeRows(
   args: string,
   commands: readonly PaletteCommand[],
   shortcuts: ReadonlyMap<string, string>,
+  enabled = true,
 ): PaletteCommand[] {
   const byId = new Map(commands.map((command) => [command.id, command]));
+  if (!enabled) return [shortcutsOffRow(byId.get(OPEN_SETTINGS_COMMAND_ID))];
   const rows: PaletteCommand[] = [];
   for (const [action, key] of shortcuts) {
     const command = byId.get(action);

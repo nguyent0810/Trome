@@ -35,6 +35,18 @@ const preparedTargets = new WeakMap<
   { source: string; fields: TargetFields }
 >();
 
+/** Everything the prepared fields depend on; edits in place drop the cache. */
+function sourceOf(target: FuzzyTarget): string {
+  return `${target.label}\u0001${target.description}\u0001${
+    target.keywords.join("\u0001")
+  }`;
+}
+
+/** Composed (NFC) and lowercased: "Vie\u0323\u0302t" reads as "việt". */
+function rawText(text: string): string {
+  return text.normalize("NFC").toLowerCase();
+}
+
 function prepare(
   target: FuzzyTarget,
   transform: (text: string) => string,
@@ -50,13 +62,14 @@ function prepare(
 
 function fieldsOf(target: FuzzyTarget): TargetFields {
   const cached = preparedTargets.get(target);
-  // Targets are plain objects; a caller may relabel one in place.
-  if (cached && cached.source === target.label) return cached.fields;
+  // Targets are plain objects; a caller may change one in place.
+  const source = sourceOf(target);
+  if (cached && cached.source === source) return cached.fields;
   const fields: TargetFields = {
-    raw: prepare(target, (text) => text.toLowerCase()),
+    raw: prepare(target, rawText),
     folded: prepare(target, foldText),
   };
-  preparedTargets.set(target, { source: target.label, fields });
+  preparedTargets.set(target, { source, fields });
   return fields;
 }
 
@@ -89,19 +102,31 @@ function singleWordScore(q: string, target: PreparedTarget): number {
 interface QueryWord {
   raw: string;
   folded: string;
+  /** Typed with marks ("đồng"), so the marks are meant. */
+  marked: boolean;
 }
 
-/** One point for matching the marks exactly as typed. */
-const EXACT_MARKS_BONUS = 1;
+/** A plain word matching as written edges out the same match folded. */
+const EXACT_BONUS = 1;
+/**
+ * A word typed with marks that matches with those marks climbs a whole tier
+ * (tiers are 20 apart: 100 prefix, 80 word, 60 substring...), so "đồng"
+ * puts "Cài đặt đồng bộ" above "Dòng chảy", which only matches folded.
+ */
+const EXACT_MARKS_BONUS = 50;
 
 /**
  * A word scores on the text as written and on the accent-folded text, so
- * "dong bo" finds "Đồng bộ", while "đồng" ranks "Đồng bộ" above "Dòng chảy".
+ * "dong bo" finds "Đồng bộ" and "đồng" still prefers "Đồng" to "Dòng".
  */
 function wordScore(word: QueryWord, fields: TargetFields): number {
   const exact = singleWordScore(word.raw, fields.raw);
   const folded = singleWordScore(word.folded, fields.folded);
-  return Math.max(exact > 0 ? exact + EXACT_MARKS_BONUS : 0, folded);
+  if (exact === 0) return folded;
+  return Math.max(
+    exact + (word.marked ? EXACT_MARKS_BONUS : EXACT_BONUS),
+    folded,
+  );
 }
 
 /**
@@ -127,9 +152,13 @@ function segmentQuery(query: string): string[] {
 
 /** Segments and folds the query once for a whole search. */
 function prepareQuery(query: string): QueryWord[] {
-  const words = segmentQuery(query);
-  const list = words.length <= 1 ? [query.trim().toLowerCase()] : words;
-  return list.map((raw) => ({ raw, folded: foldText(raw) }));
+  const composed = query.normalize("NFC");
+  const words = segmentQuery(composed);
+  const list = words.length <= 1 ? [rawText(composed.trim())] : words;
+  return list.map((raw) => {
+    const folded = foldText(raw);
+    return { raw, folded, marked: folded !== raw };
+  });
 }
 
 function scorePrepared(words: QueryWord[], target: FuzzyTarget): number {

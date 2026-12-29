@@ -1450,12 +1450,6 @@ export class CommandPaletteController {
       },
     });
 
-    // @l — history search, "l" for "lịch sử" (Trome)
-    reserved.push(this.buildModeEntryRow("l", "@l", "@l ", i18next.t(
-      "commandPalette.shortcuts.reservedHistorySearch",
-      { defaultValue: "Search History" },
-    )));
-
     // @a — built-in sidebar apps search (Trome)
     reserved.push({
       id: "__reserved:a",
@@ -1565,6 +1559,7 @@ export class CommandPaletteController {
             prefixMode.args,
             commands,
             shortcutIndex(getShortcutConfig(), isShortcutsEnabled()),
+            isShortcutsEnabled(),
           )),
       );
       this.state.setHighlightQuery(prefixMode.args);
@@ -1742,10 +1737,9 @@ export class CommandPaletteController {
       // continues to narrow the list (fzf-style). "@b " / "@h " (trailing
       // space) or "@b <query>" / "@h <query>" commits to the dedicated
       // bookmark/history search mode below.
-      // "@l" (lịch sử) is the Vietnamese-friendly alias of "@h".
-      if (prefixPart === "b" || prefixPart === "h" || prefixPart === "l") {
+      if (prefixPart === "b" || prefixPart === "h") {
         const isBookmark = prefixPart === "b";
-        const reservedId = `__reserved:${prefixPart}`;
+        const reservedId = isBookmark ? "__reserved:b" : "__reserved:h";
         if (!argsPart && !hasTrailingSpace) {
           // Clear any in-flight or debounced @b/@h search from a previous
           // committed query (e.g. "@b foo" deleted back to "@b"): the async

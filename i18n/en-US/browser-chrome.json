@@ -722,7 +722,9 @@
       "webPanel": "Open or close sidebar app {{n}}",
       "togglePalette": "Open or close the command palette",
       "focusMode": "Turn focus mode on or off",
-      "editTabUrl": "Edit the tab's address"
+      "editTabUrl": "Edit the tab's address",
+      "shortcutsOff": "Keyboard shortcuts are turned off",
+      "shortcutsOffHint": "Press Enter to open Settings and turn them on"
     },
     "splitWithTab": "Split with Tab…",
     "splitWithTabDescription": "Show an open tab beside the current one",

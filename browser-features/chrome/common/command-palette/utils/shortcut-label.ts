@@ -33,12 +33,32 @@ function keyName(key: string): string {
   return KEY_NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key);
 }
 
+/** Firefox's `AppConstants.platform`, read lazily ("win" outside Firefox). */
+function currentPlatform(): string {
+  try {
+    return ChromeUtils.importESModule(
+      "resource://gre/modules/AppConstants.sys.mjs",
+    ).AppConstants.platform;
+  } catch {
+    return "win";
+  }
+}
+
+function metaName(platform: string): string {
+  if (platform === "win") return "Win";
+  if (platform === "macosx") return "Cmd";
+  return "Meta";
+}
+
 /** "Alt+K" for `{ key: "KeyK", alt }`; modifiers in Firefox's menu order. */
-export function formatShortcut(shortcut: ShortcutConfig): string {
+export function formatShortcut(
+  shortcut: ShortcutConfig,
+  platform: string = currentPlatform(),
+): string {
   const { ctrl, alt, shift, meta } = shortcut.modifiers;
   const parts: string[] = [];
   if (ctrl) parts.push("Ctrl");
-  if (meta) parts.push("Meta");
+  if (meta) parts.push(metaName(platform));
   if (alt) parts.push("Alt");
   if (shift) parts.push("Shift");
   parts.push(keyName(shortcut.key));
@@ -61,9 +81,10 @@ export function shortcutIndex(
   let index = indexes.get(config);
   if (!index) {
     index = new Map();
+    const platform = currentPlatform();
     for (const shortcut of Object.values(config.shortcuts)) {
       if (!shortcut.action || index.has(shortcut.action)) continue;
-      index.set(shortcut.action, formatShortcut(shortcut));
+      index.set(shortcut.action, formatShortcut(shortcut, platform));
     }
     indexes.set(config, index);
   }
