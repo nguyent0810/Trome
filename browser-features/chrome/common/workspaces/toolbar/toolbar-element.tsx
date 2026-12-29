@@ -24,6 +24,7 @@ import {
   bindWorkspaceSyncFocusTooltip,
   createWorkspaceSyncIndicator,
 } from "./workspace-sync-indicator.ts";
+import { watchWidgetNode } from "../utils/widget-node-watch.ts";
 
 const { CustomizableUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
@@ -74,15 +75,17 @@ export class WorkspacesToolbarButton {
       0,
     );
 
-    const setupInterval = () => {
+    const setupNodeWatch = () => {
       const windowOwner = getOwner();
       const boundNodes = new WeakSet<Element>();
       let stopped = false;
       const update = () => {
         if (stopped) return;
         const node = this.getButtonNode();
+        let isNewNode = false;
         if (node && !boundNodes.has(node)) {
           boundNodes.add(node);
+          isNewNode = true;
           // CustomizableUI shares onCreated across windows. Bind each window's
           // node here so it retains that window's workspace state and lifetime.
           runWithOwner(windowOwner, () => {
@@ -100,17 +103,28 @@ export class WorkspacesToolbarButton {
             );
           });
         }
-        this.updateButtonIfNeeded();
+        // A rebuilt node has none of the previous node's attributes.
+        this.updateButtonIfNeeded(isNewNode);
       };
-      const intervalId = setInterval(update, 500);
+      // Event-driven: the button node only appears or changes through
+      // CustomizableUI, so no 500 ms poll is needed.
+      const stopWatching = watchWidgetNode(
+        document,
+        "workspaces-toolbar-button",
+        update,
+      );
+      const delayedStartup = (window as Window & {
+        delayedStartupPromise?: Promise<void>;
+      }).delayedStartupPromise;
+      delayedStartup?.then(update).catch(() => {});
       onCleanup(() => {
         stopped = true;
-        clearInterval(intervalId);
+        stopWatching();
       });
       update();
     };
-    if (owner) runWithOwner(owner, setupInterval);
-    else createRoot(setupInterval);
+    if (owner) runWithOwner(owner, setupNodeWatch);
+    else createRoot(setupNodeWatch);
   }
 
   private getButtonNode(): Element | null {
