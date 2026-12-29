@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { foldText, foldTextWithMap } from "./text-fold.ts";
+
 export type TextSegment = { text: string; matched: boolean };
 
 export function getHighlightSegments(
@@ -10,7 +12,15 @@ export function getHighlightSegments(
   if (!q) return [{ text, matched: false }];
 
   const lower = text.toLowerCase();
-  const ranges = findMatchRanges(q, lower);
+  let ranges = lower.length === text.length ? findMatchRanges(q, lower) : [];
+  if (ranges.length === 0) {
+    // Typed without marks ("dong bo"): match on the folded text and map the
+    // ranges back onto the accented original ("Đồng bộ").
+    const { folded, map } = foldTextWithMap(text);
+    ranges = findMatchRanges(foldText(q), folded).map(([start, end]) =>
+      [map[start], map[end]] as [number, number]
+    );
+  }
   if (ranges.length === 0) return [{ text, matched: false }];
 
   const segments: TextSegment[] = [];
