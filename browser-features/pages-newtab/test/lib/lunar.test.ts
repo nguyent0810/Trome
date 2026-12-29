@@ -139,6 +139,36 @@ const tests: TestCase[] = [
       assertEquals(a === c, false, "next day");
     },
   },
+  {
+    name: "late true new moons never yield day 0",
+    fn: () => {
+      // The mean-moon estimate can land one lunation too far ahead.
+      assertEquals(short(2054, 5, 7), "30/3/2054", "2054-05-07");
+      for (const [y, m, d] of [[1877, 4, 13], [1885, 3, 16], [2062, 4, 9]]) {
+        const l = lunarDate(y, m, d);
+        assertEquals(l.day >= 1 && l.day <= 30, true, `${y}-${m}-${d}`);
+      }
+    },
+  },
+  {
+    name: "every day from 1900 to 2100 is day 1-30 of month 1-12",
+    fn: () => {
+      const bad: string[] = [];
+      for (
+        let t = Date.UTC(1900, 0, 1);
+        t <= Date.UTC(2100, 11, 31);
+        t += 86_400_000
+      ) {
+        const g = new Date(t);
+        const y = g.getUTCFullYear(), m = g.getUTCMonth() + 1;
+        const l = lunarDate(y, m, g.getUTCDate());
+        if (l.day < 1 || l.day > 30 || l.month < 1 || l.month > 12) {
+          bad.push(`${y}-${m}-${g.getUTCDate()}=${l.day}/${l.month}`);
+        }
+      }
+      assertEquals(bad.slice(0, 5).join(", "), "", "out of range days");
+    },
+  },
 ];
 
 export async function runAllTests(): Promise<void> {

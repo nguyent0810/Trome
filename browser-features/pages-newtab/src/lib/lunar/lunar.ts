@@ -133,9 +133,11 @@ function leapMonthOffset(a11: number): number {
  */
 export function lunarDate(yy: number, mm: number, dd: number): LunarDate {
   const dayNumber = julianDay(dd, mm, yy);
-  const k = int((dayNumber - EPOCH_NEW_MOON) / SYNODIC_MONTH);
+  let k = int((dayNumber - EPOCH_NEW_MOON) / SYNODIC_MONTH);
   let monthStart = newMoonDay(k + 1);
-  if (monthStart > dayNumber) monthStart = newMoonDay(k);
+  // k comes from the mean lunation; a late true new moon can leave both
+  // candidates after the day (e.g. 2054-05-07), so walk back until it fits.
+  while (monthStart > dayNumber) monthStart = newMoonDay(k--);
 
   let a11 = lunarMonth11(yy);
   let b11 = a11;
