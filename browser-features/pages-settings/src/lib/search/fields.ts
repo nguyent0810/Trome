@@ -252,14 +252,19 @@ export const SETTING_FIELDS: SettingFieldDefinition[] = [
     "titleKey": "performance.tabAutoUnload.enable",
   },
   {
-    "id": "tab-auto-unload-memory-threshold",
+    "id": "tab-auto-unload-mode",
     "route": "/features/performance",
-    "titleKey": "performance.tabAutoUnload.memoryThreshold",
+    "titleKey": "performance.tabAutoUnload.title",
   },
   {
-    "id": "tab-auto-unload-min-inactive",
+    "id": "tab-auto-unload-exclude-input",
     "route": "/features/performance",
-    "titleKey": "performance.tabAutoUnload.minInactive",
+    "titleKey": "performance.tabAutoUnload.exclusionsTitle",
+  },
+  {
+    "id": "heavy-features",
+    "route": "/features/performance",
+    "titleKey": "performance.heavyFeatures.title",
   },
   {
     "id": "idle-memory-reclaim-enabled",
