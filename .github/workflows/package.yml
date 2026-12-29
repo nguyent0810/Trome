@@ -1448,13 +1448,19 @@ jobs:
           if [[ "$CANON_PLATFORM" == *-x64 ]]; then
             CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
           fi
+          # "releases/latest" can be a non-PGO build (daily-1237 was one).
+          # Use the newest successful [PGO] (PGO + LTO) release built from the
+          # checked-out Runtime commit, and verify its published digest.
+          set -euo pipefail
+          eval "$(GITHUB_TOKEN="${{ github.token }}" python3 -I noraneko/tools/local-package/runtime_release.py \
+            --sha "$(git rev-parse HEAD)" --asset "$ARTIFACT_FROM_RELEASE_NAME")"
+          echo "Runtime release: $RUNTIME_TAG"
+          base="https://github.com/Floorp-Projects/Floorp-Runtime/releases/download/$RUNTIME_TAG"
+          curl -fL "$base/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
+          echo "$RUNTIME_SHA256  $HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}" | sha256sum -c -
           case "$CANON_PLATFORM" in
             "macOS-x86_64")
-              curl -L "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
-              curl -L "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}"
-              ;;
-            *)
-              curl -L "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
+              curl -fL "$base/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}"
               ;;
           esac
 
