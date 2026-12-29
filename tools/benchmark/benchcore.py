@@ -15,6 +15,9 @@ METRICS = [
     ("late.private_mb", "Private, +5 min", "MB"),
     ("late.working_set_mb", "Working set, +5 min", "MB"),
     ("late.processes", "Processes, +5 min", ""),
+    ("long.private_mb", "Private, long", "MB"),
+    ("long.working_set_mb", "Working set, long", "MB"),
+    ("long.processes", "Processes, long", ""),
     ("tabs", "Tabs seen", ""),
 ]
 

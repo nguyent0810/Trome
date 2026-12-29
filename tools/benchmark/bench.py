@@ -226,6 +226,11 @@ def run_once(browser, index, args):
         result["samples"]["late"] = sample(roots, browser["exe"].parent)
         log(f"  +{args.late}s: {result['samples']['late']['private_mb']} MB private")
 
+    if args.long:
+        wait_until(args.long)
+        result["samples"]["long"] = sample(roots, browser["exe"].parent)
+        log(f"  at {args.long}s: {result['samples']['long']['private_mb']} MB private")
+
     result["close"] = close_browser(roots)
     remove_dir(profile)
     return result
@@ -238,6 +243,9 @@ def main():
                         help="seconds after launch for the settled sample")
     parser.add_argument("--late", type=int, default=300,
                         help="seconds after the settled sample for the late one")
+    parser.add_argument("--long", type=int, default=0,
+                        help="optional third sample, seconds after launch "
+                             "(e.g. 750 to see 10-minute tab unloading)")
     parser.add_argument("--pause", type=int, default=15,
                         help="seconds to idle between runs")
     parser.add_argument("--browsers", default="trome,chrome",
@@ -285,7 +293,7 @@ def main():
         "versions": {"trome": trome_version(args.trome),
                      "chrome": chrome_version(args.chrome)},
         "user_js": meta_user_js,
-        "settle_s": args.settle, "late_s": args.late, "urls": URLS,
+        "settle_s": args.settle, "late_s": args.late, "long_s": args.long, "urls": URLS,
     }
     runs = []
     for index in range(1, args.runs + 1):

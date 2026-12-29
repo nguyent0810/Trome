@@ -89,6 +89,13 @@ class SummaryTests(unittest.TestCase):
         self.assertIn("2480", private)
         self.assertIn("-20.0%", private)
 
+    def test_long_sample_rows(self):
+        runs = [{"label": "t", "startup_s": 1, "tabs": 1, "samples": {
+            "long": {"private_mb": 900, "working_set_mb": 800, "processes": 9}}}]
+        summary = benchcore.summarize(runs)
+        self.assertEqual(summary["t"]["long.private_mb"], 900)
+        self.assertIn("| Private, long |", benchcore.render_markdown(summary, "t"))
+
     def test_markdown_shows_missing_values(self):
         summary = benchcore.summarize([{"label": "x", "startup_s": None,
                                         "tabs": None, "samples": {}}])
