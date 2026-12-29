@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { greetingPeriod, msUntilNextMinute } from "./greeting.ts";
+import { HomeDateLine } from "./HomeDateLine.tsx";
 
 /** Current time, re-rendered once a minute (and on returning to the tab). */
 function useMinuteClock(): Date {
@@ -39,11 +40,6 @@ export function HomeHeader() {
     minute: "2-digit",
     hour12: false,
   });
-  const date = now.toLocaleDateString(locale, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
 
   return (
     <header className="trome-hero flex flex-col items-center text-center select-none">
@@ -57,7 +53,7 @@ export function HomeHeader() {
         {time}
       </time>
       <p className="text-base trome-muted mt-3 first-letter:uppercase">
-        {date}
+        <HomeDateLine now={now} />
       </p>
     </header>
   );
