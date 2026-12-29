@@ -44,11 +44,21 @@ function isSplittable(tab: EntryTab): boolean {
   return !tab.pinned && !tab.hidden;
 }
 
+/**
+ * "Split with tab…" makes a two-pane split only (proposal 2.7); more panes
+ * stay in Floorp's layout picker. So it is offered only for a free tab.
+ */
+export function canSplitWithTab(gBrowser: EntryGBrowser): boolean {
+  const selected = gBrowser.selectedTab;
+  return !!selected && isSplittable(selected) && !selected.splitview;
+}
+
 /** Tabs the current tab can split with: free, visible, not pinned. */
 export function splitCandidates(
   tabs: readonly EntryTab[],
   selected: EntryTab,
 ): EntryTab[] {
+  if (!selected || !isSplittable(selected) || selected.splitview) return [];
   return tabs.filter((tab) =>
     tab !== selected && isSplittable(tab) && !tab.splitview
   );
@@ -59,29 +69,20 @@ function splitOf(tab: EntryTab): EntrySplit | null {
   return split && Array.isArray(split.tabs) ? split as EntrySplit : null;
 }
 
-export type SplitWithResult = "created" | "added" | "full" | "invalid";
+export type SplitWithResult = "created" | "in-split" | "invalid";
 
-/**
- * Put `tab` beside the current tab: a new split view, or one more pane in
- * the current one while it has fewer than `maxPanes`.
- */
+/** Put `tab` beside the current tab in a new two-pane split view. */
 export function splitSelectedWith(
   gBrowser: EntryGBrowser,
   tab: EntryTab,
-  maxPanes: number,
 ): SplitWithResult {
   const selected = gBrowser.selectedTab;
+  if (selected?.splitview) return "in-split";
   if (
-    tab === selected || !isSplittable(selected) || !isSplittable(tab) ||
-    tab.splitview
+    !selected || tab === selected || !isSplittable(selected) ||
+    !isSplittable(tab) || tab.splitview
   ) {
     return "invalid";
-  }
-  const current = splitOf(selected);
-  if (current) {
-    if (current.tabs.length >= maxPanes) return "full";
-    current.addTabs([tab]);
-    return "added";
   }
   gBrowser.addTabSplitView([selected, tab], {
     insertBefore: selected,

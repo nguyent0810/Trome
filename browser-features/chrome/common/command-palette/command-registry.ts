@@ -25,7 +25,7 @@ import {
   searchWebCommand,
   reopenInContainerCommand,
   tabSwitcherCommand,
-  isSplitViewAvailable,
+  isSplitWithTabAvailable,
   splitWithTabCommand,
 } from "./multiInputCommand/index.ts";
 import { searchHistory, isHistoryCommand } from "./history-provider.ts";
@@ -289,7 +289,7 @@ function buildGestureCommands(win?: Window): PaletteCommand[] {
     });
 }
 
-function buildStepCommands(): PaletteCommand[] {
+function buildStepCommands(win?: Window): PaletteCommand[] {
   return [
     bookmarkSwitcherCommand,
     closedTabSwitcherCommand,
@@ -299,7 +299,7 @@ function buildStepCommands(): PaletteCommand[] {
     searchWebCommand,
     reopenInContainerCommand,
     tabSwitcherCommand,
-    ...(isSplitViewAvailable() ? [splitWithTabCommand] : []),
+    ...(isSplitWithTabAvailable(win) ? [splitWithTabCommand] : []),
   ];
 }
 
@@ -310,7 +310,7 @@ export function getPaletteCommands(win?: Window): PaletteCommand[] {
   }
   const gestureCommands = cachedCommands[orientationKey];
   const tabCommands = win ? getTabCommands(win) : [];
-  const stepCommands = buildStepCommands();
+  const stepCommands = buildStepCommands(win);
   // Sidebar apps and social actions: listed so recents and @prefix shortcuts
   // resolve them; the controller shows them in their own pinned group.
   const social = getSocialCommands(win);

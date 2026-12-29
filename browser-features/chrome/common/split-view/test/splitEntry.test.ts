@@ -9,6 +9,7 @@ import {
 import {
   type EntryGBrowser,
   type EntryTab,
+  canSplitWithTab,
   splitCandidates,
   splitSelectedWith,
   toggleSplitView,
@@ -70,29 +71,30 @@ function testSplitWithChosenTab(): void {
   const a = tab("a");
   const b = tab("b");
   const { gBrowser, calls } = fakeBrowser([a, b], a);
-  assertEquals(splitSelectedWith(gBrowser, b, 4), "created", "result");
+  assertEquals(splitSelectedWith(gBrowser, b), "created", "result");
   assertEquals(calls.join(), "split:a+b", "current tab first, as Firefox does");
 }
 
-function testAddToExistingSplitUntilFull(): void {
+function testOnlyTwoPanesFromThisEntry(): void {
   const a = tab("a");
   const b = tab("b");
   const c = tab("c");
-  const d = tab("d");
-  const { gBrowser, calls } = fakeBrowser([a, b, c, d], a);
-  splitSelectedWith(gBrowser, b, 3);
-  assertEquals(splitSelectedWith(gBrowser, c, 3), "added", "third pane");
-  assertEquals(splitSelectedWith(gBrowser, d, 3), "full", "max panes");
-  assertEquals(calls.join(), "split:a+b,add:c", "no fourth pane");
+  const { gBrowser, calls } = fakeBrowser([a, b, c], a);
+  assertEquals(canSplitWithTab(gBrowser), true, "free tab can split");
+  splitSelectedWith(gBrowser, b);
+  assertEquals(canSplitWithTab(gBrowser), false, "already split: no entry");
+  assertEquals(splitCandidates(gBrowser.tabs, a).length, 0, "no candidates");
+  assertEquals(splitSelectedWith(gBrowser, c), "in-split", "no third pane");
+  assertEquals(calls.join(), "split:a+b", "nothing added");
 }
 
 function testRefusesUnsplittable(): void {
   const pinned = tab("pinned", { pinned: true });
   const b = tab("b");
   const { gBrowser, calls } = fakeBrowser([pinned, b], pinned);
-  assertEquals(splitSelectedWith(gBrowser, b, 4), "invalid", "pinned current");
+  assertEquals(splitSelectedWith(gBrowser, b), "invalid", "pinned current");
   const { gBrowser: g2 } = fakeBrowser([b], b);
-  assertEquals(splitSelectedWith(g2, b, 4), "invalid", "tab with itself");
+  assertEquals(splitSelectedWith(g2, b), "invalid", "tab with itself");
   assertEquals(calls.length, 0, "nothing happened");
 }
 
@@ -120,7 +122,7 @@ function testToggleOnPinnedTab(): void {
 const tests: TestCase[] = [
   { name: "candidates skip unsplittable tabs", fn: testCandidatesSkipUnsplittableTabs },
   { name: "split with a chosen tab", fn: testSplitWithChosenTab },
-  { name: "add to an existing split until full", fn: testAddToExistingSplitUntilFull },
+  { name: "only two panes from this entry", fn: testOnlyTwoPanesFromThisEntry },
   { name: "refuse unsplittable tabs", fn: testRefusesUnsplittable },
   { name: "toggle opens a picker or separates", fn: testToggleOpensPickerOrSeparates },
   { name: "toggle on a pinned tab", fn: testToggleOnPinnedTab },

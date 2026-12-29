@@ -7,12 +7,12 @@ import type {
   StepChoicesResult,
 } from "#features-chrome/common/command-palette/types.ts";
 import {
+  canSplitWithTab,
   type EntryGBrowser,
   type EntryTab,
   splitCandidates,
   splitSelectedWith,
 } from "#features-chrome/common/split-view/utils/split-entry.ts";
-import { splitViewConfig } from "#features-chrome/common/split-view/data/config.ts";
 import { getTabIdentity } from "#features-chrome/utils/tab-identity.ts";
 
 export const SPLIT_WITH_TAB_COMMAND_ID = "trome-split-with-tab";
@@ -29,8 +29,18 @@ function gBrowserOf(win: Window): SplitGBrowser | null {
   return (win as Window & { gBrowser?: SplitGBrowser }).gBrowser ?? null;
 }
 
-export function isSplitViewAvailable(): boolean {
+function isSplitViewEnabled(): boolean {
   return Services.prefs.getBoolPref("browser.tabs.splitView.enabled", false);
+}
+
+/**
+ * Listed only when it can act: split view on and the current tab free (not
+ * pinned, not already split). It never adds a third pane.
+ */
+export function isSplitWithTabAvailable(win?: Window): boolean {
+  const gBrowser = win ? gBrowserOf(win) : null;
+  return !!gBrowser?.selectedTab && isSplitViewEnabled() &&
+    canSplitWithTab(gBrowser);
 }
 
 function loadSplitChoices(
@@ -85,7 +95,10 @@ export const splitWithTabCommand: PaletteCommand = {
     );
     if (!tab) return;
     try {
-      splitSelectedWith(gBrowser, tab, splitViewConfig().maxPanes);
+      const result = splitSelectedWith(gBrowser, tab);
+      if (result !== "created") {
+        console.warn("[CommandPalette] Split with tab not possible:", result);
+      }
     } catch (error) {
       console.error("[CommandPalette] Split with tab failed", error);
     }
