@@ -26,11 +26,12 @@ import type { HeavyFeatureId } from "@/app/performance/types.ts";
 /** Translation keys of each feature's name and explanation. */
 const FEATURE_LABELS: Record<
   HeavyFeatureId,
-  { title: string; description: string }
+  { title: string; description: string; offWarning?: string }
 > = {
   "split-view": {
     title: "performance.heavyFeatures.splitView",
     description: "performance.heavyFeatures.splitViewDescription",
+    offWarning: "performance.heavyFeatures.splitViewOffWarning",
   },
   "tab-stacks": {
     title: "performance.heavyFeatures.tabStacks",
@@ -43,6 +44,7 @@ const FEATURE_LABELS: Record<
   pwa: {
     title: "performance.heavyFeatures.pwa",
     description: "performance.heavyFeatures.pwaDescription",
+    offWarning: "performance.heavyFeatures.pwaOffWarning",
   },
   "qr-code-generator": {
     title: "performance.heavyFeatures.qrCodeGenerator",
@@ -61,6 +63,7 @@ export function HeavyFeatures() {
   const [changed, setChanged] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [showRestart, setShowRestart] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,6 +81,7 @@ export function HeavyFeatures() {
 
   /** Saves one switch and asks for a restart. */
   const toggle = async (id: HeavyFeatureId, on: boolean) => {
+    setSaving(true);
     try {
       setDisabled(await setHeavyFeatureEnabled(id, on));
       setChanged(true);
@@ -86,6 +90,8 @@ export function HeavyFeatures() {
       console.error("[Performance] Failed to save heavy features:", error);
       setSaveFailed(true);
       setDisabled(await getDisabledHeavyFeatures());
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -116,10 +122,16 @@ export function HeavyFeatures() {
                 <span className="block text-sm text-muted-foreground">
                   {t(FEATURE_LABELS[id].description)}
                 </span>
+                {disabled.includes(id) && FEATURE_LABELS[id].offWarning && (
+                  <span className="block text-sm text-warning">
+                    {t(FEATURE_LABELS[id].offWarning)}
+                  </span>
+                )}
               </label>
               <Switch
                 id={`heavy-feature-${id}`}
                 checked={!disabled.includes(id)}
+                disabled={saving}
                 onChange={(e) => {
                   const on = e.currentTarget.checked;
                   void toggle(id, on);

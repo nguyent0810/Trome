@@ -81,14 +81,8 @@ for (
     }),
     "browser.link.open_newwindow": 3,
     "browser.taskbar.previews.enable": true,
-    "noraneko.features.all": JSON.stringify({
-      common: [
-        "./mouse-gesture/index.ts",
-        "./panel-sidebar/index.ts",
-        "./split-view/index.ts",
-      ],
-      static: ["./overrides/index.ts"],
-    }),
+    // A module disabled by hand that the page does not offer stays listed.
+    "noraneko.features.disabled": '["./hand-added/index.ts"]',
   })
 ) prefs.set(key, value);
 for (

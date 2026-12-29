@@ -995,7 +995,7 @@
             "modePerformance": "Performance",
             "modePerformanceDescription": "Sleep only when the computer runs low on memory. Tabs reload the least.",
             "modeCustom": "Custom",
-            "modeCustomDescription": "Your earlier settings: tabs sleep only when the browser uses more memory than the limit below.",
+            "modeCustomDescription": "Your earlier settings: tabs sleep only when the browser uses more memory than the limit below, or when Windows warns that memory is low.",
             "lowMemoryNote": "When the computer runs low on memory, tabs sleep sooner. \"Low\" is worked out from this computer's RAM.",
             "memoryThreshold": "Memory limit (MB, 0 = based on RAM)",
             "minInactive": "Sleep tabs unused for at least (minutes)",
@@ -1009,7 +1009,7 @@
             "exampleWildcard": "Matches the domain and all of its subdomains.",
             "exampleFullUrl": "Matches URLs that start with this path.",
             "noPatterns": "No always-awake sites yet.",
-            "cost": "Never put to sleep: the tab you are viewing, pinned tabs, tabs playing sound, Picture-in-Picture, calls and camera or microphone sharing, tabs with text you are still typing, tabs still loading and private tabs.",
+            "cost": "Never put to sleep: the tab you are viewing, tabs in a split view, pinned tabs, tabs playing sound, Picture-in-Picture, calls and camera or microphone sharing, tabs with a form field you are still filling in, tabs still loading and private tabs. Text typed into some chat boxes is not detected; add those sites to the always-awake list.",
             "saveFailed": "Could not save this setting. The previous value was restored."
         },
         "heavyFeatures": {
@@ -1030,7 +1030,9 @@
             "restart": "Restart",
             "restartLabel": "Restart to turn the selected features on or off.",
             "unavailable": "Could not read the list of features.",
-            "saveFailed": "Could not save this setting. Please try again."
+            "saveFailed": "Could not save this setting. Please try again.",
+            "splitViewOffWarning": "Tabs you had split will open as normal tabs until you turn this back on.",
+            "pwaOffWarning": "Installed web apps are kept, but will not open until you turn this back on."
         }
     },
     "ui": {

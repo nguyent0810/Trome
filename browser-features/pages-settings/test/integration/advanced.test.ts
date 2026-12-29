@@ -307,9 +307,10 @@ export async function runAdvancedTests() {
     },
   });
   tests.push({
-    name: "Heavy features leave the loader list and ask for a restart",
+    name: "Heavy features go to the disabled list and ask for a restart",
     fn: async () => {
-      const key = "noraneko.features.enabled";
+      const key = "noraneko.features.disabled";
+      const disabled = () => JSON.parse(String(prefs.get(key))) as string[];
       await route("features/performance", "#heavy-feature-split-view");
       assert(
         element<HTMLInputElement>("#heavy-feature-split-view").checked,
@@ -317,15 +318,18 @@ export async function runAdvancedTests() {
       );
       await click("#heavy-feature-split-view");
       await until(
-        () =>
-          typeof prefs.get(key) === "string" &&
-          !(json(key).common as string[]).includes("./split-view/index.ts"),
-        "split view not removed from the loader list",
+        () => disabled().includes("./split-view/index.ts"),
+        "split view not added to the disabled list",
       );
       assertEquals(
-        (json(key).common as string[]).join(","),
-        "./mouse-gesture/index.ts,./panel-sidebar/index.ts",
-        "other modules kept",
+        disabled().join(","),
+        "./hand-added/index.ts,./split-view/index.ts",
+        "unknown entries kept",
+      );
+      assertEquals(
+        prefs.get("noraneko.features.enabled"),
+        undefined,
+        "the enabled list is never written",
       );
       await until(
         () => document.querySelector('#heavy-features [role="status"]'),
@@ -333,8 +337,8 @@ export async function runAdvancedTests() {
       );
       await click("#heavy-feature-split-view");
       await until(
-        () => (json(key).common as string[]).includes("./split-view/index.ts"),
-        "split view not restored",
+        () => !disabled().includes("./split-view/index.ts"),
+        "split view not removed from the disabled list",
       );
     },
   });

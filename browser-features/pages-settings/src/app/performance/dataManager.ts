@@ -18,9 +18,8 @@ import {
 } from "#features-chrome/common/tab-auto-unload/settings.ts";
 import {
   disabledHeavyFeatures,
-  FEATURES_ALL_PREF,
-  FEATURES_ENABLED_PREF,
-  parseFeatureModules,
+  FEATURES_DISABLED_PREF,
+  parseDisabledModules,
   withHeavyFeature,
 } from "./heavyFeatures.ts";
 import type { HeavyFeatureId } from "./types.ts";
@@ -284,23 +283,38 @@ export async function updateTabAutoUnloadSettings(
   throw new Error("tab auto unload settings kept changing while saving");
 }
 
-/** Heavy features currently left out, or null when the list is unreadable. */
+/** Heavy features currently left out, or null when the pref is unreadable. */
 export async function getDisabledHeavyFeatures(): Promise<
   HeavyFeatureId[] | null
 > {
   try {
-    const all = parseFeatureModules(await rpc.getStringPref(FEATURES_ALL_PREF));
-    if (!all) {
-      return null;
-    }
-    const enabled = parseFeatureModules(
-      await rpc.getStringPref(FEATURES_ENABLED_PREF),
+    return disabledHeavyFeatures(
+      parseDisabledModules(await rpc.getStringPref(FEATURES_DISABLED_PREF)),
     );
-    return disabledHeavyFeatures(enabled ?? all);
   } catch (error) {
-    console.error("[Performance] Failed to read the feature list:", error);
+    console.error("[Performance] Failed to read the disabled features:", error);
     return null;
   }
+}
+
+interface ClearablePrefs {
+  clearUserPref?(name: string): void;
+}
+
+/**
+ * Removes the disabled list once it is empty, so the pref does not linger
+ * in prefs.js. The page RPC has no clear call, so this works where the page
+ * reaches Services directly (about:hub); elsewhere an empty array, which the
+ * loader reads the same way, stays behind.
+ */
+function clearDisabledPref(): boolean {
+  const prefs = (globalThis as { Services?: { prefs?: ClearablePrefs } })
+    .Services?.prefs;
+  if (typeof prefs?.clearUserPref !== "function") {
+    return false;
+  }
+  prefs.clearUserPref(FEATURES_DISABLED_PREF);
+  return true;
 }
 
 /**
@@ -311,15 +325,14 @@ export async function setHeavyFeatureEnabled(
   id: HeavyFeatureId,
   on: boolean,
 ): Promise<HeavyFeatureId[]> {
-  const all = parseFeatureModules(await rpc.getStringPref(FEATURES_ALL_PREF));
-  if (!all) {
-    throw new Error("the loader's feature list is unavailable");
-  }
   for (let attempt = 0; attempt < 8; attempt++) {
-    const existing = await rpc.getStringPref(FEATURES_ENABLED_PREF);
-    const next = withHeavyFeature(all, parseFeatureModules(existing), id, on);
+    const existing = await rpc.getStringPref(FEATURES_DISABLED_PREF);
+    const next = withHeavyFeature(parseDisabledModules(existing), id, on);
+    if (next.length === 0 && clearDisabledPref()) {
+      return [];
+    }
     const { updated } = await rpc.compareAndSetStringPref(
-      FEATURES_ENABLED_PREF,
+      FEATURES_DISABLED_PREF,
       existing,
       JSON.stringify(next),
     );
@@ -327,5 +340,5 @@ export async function setHeavyFeatureEnabled(
       return disabledHeavyFeatures(next);
     }
   }
-  throw new Error("the feature list kept changing while saving");
+  throw new Error("the disabled feature list kept changing while saving");
 }

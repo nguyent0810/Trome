@@ -20,9 +20,3 @@ export interface HeavyFeature {
   /** The loader's key for the feature's module. */
   module: string;
 }
-
-/** The loader's module lists, as in `noraneko.features.enabled`. */
-export interface FeatureModules {
-  common: string[];
-  static: string[];
-}
