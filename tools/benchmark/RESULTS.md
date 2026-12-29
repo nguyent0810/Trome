@@ -191,15 +191,36 @@ non-PGO dispatch published as a normal release), so packaging now picks the
 newest successful [PGO] release built from the checked-out Runtime commit
 (`tools/local-package/runtime_release.py`) and checks its sha256.
 
-**Skeleton UI.** `PreXULSkeletonUI.cpp` reads `%APPDATA%\<vendor>\<name>\profiles.ini`
-= `%APPDATA%\Ablaze\Floorp\profiles.ini` to check `StartWithLastProfile`,
-but Floorp keeps profiles in `%APPDATA%\Floorp` (`Profile=Floorp` in
-application.ini). That file does not exist, so a normal start (shortcut,
-no `-profile`) fails with `FilesystemFailure` and shows **no** skeleton
-window, although the registry has `<Trome floorp.exe>|Enabled = 1`. With an
-explicit profile (`-marionette -profile`) the check is skipped. The code is
-in the prebuilt Runtime (mozglue), so an artifact build cannot patch it;
-the fix belongs in Floorp-Runtime (use `MOZ_APP_PROFILE` for that path).
+**Skeleton UI.** It is never shown by the installed Trome (nor Floorp),
+whatever the command line. `PreXULSkeletonUI.cpp` (prebuilt mozglue) uses
+`<vendor>\<name>` = `Ablaze\Floorp` for two paths: the lock file
+`%LOCALAPPDATA%\Ablaze\Floorp\SkeletonUILock-<hash>` and the
+`StartWithLastProfile` check in `%APPDATA%\Ablaze\Floorp\profiles.ini`.
+Floorp keeps its data in `%APPDATA%\Floorp` (`Profile=Floorp`), so the lock
+directory does not exist (`FailedGettingLock`) and neither does that
+profiles.ini (`FilesystemFailure`), although the registry has
+`<Trome floorp.exe>|Enabled = 1`. (Upstream also only treats `-profile` as
+explicit when it sits at a specific argv index, so the profiles.ini check
+runs with `-profile` too.) Verified with `MOZ_LOG=PreXULSkeletonUI`: only
+after temporarily creating the empty lock directory and a two-line
+`%APPDATA%\Ablaze\Floorp\profiles.ini` (removed right after) does the log
+reach "Enabled reg key exists, value is 1". Startup scenario, 1 run, 3 warm
+starts each, same session:
+
+| | as installed | skeleton possible |
+|---|---|---|
+| First start: first visible window | 0.69 s | 0.03 s |
+| First start: browser ready (`sessionRestored`) | 1.68 s | 1.46 s |
+| Warm: first visible window | 0.80 s | 0.03 s |
+| Warm: browser ready | 1.10 s | 1.28 s |
+
+The window appears at once, but n=1 cannot say whether "ready" changes
+(warm +0.18 s here). Not enabled: the files would live in Floorp's shared
+vendor folder and also change the real Floorp install. The proper fix is in
+Floorp-Runtime (build those two paths from `MOZ_APP_PROFILE`); an artifact
+build cannot patch mozglue. `Services.startup.showedPreXULSkeletonUI`
+stayed false even when the window appeared, so the harness relies on the
+window timings.
 
 **Pref candidates** (sidebar scenario, sample at 150 s, 2 runs each,
 interleaved, about:memory per process; `all-candidates.user.js` =
