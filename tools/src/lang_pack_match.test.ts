@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { assertEquals } from "@std/assert";
-import { findRequestedLangPack } from "../../browser-features/modules/modules/i18n/lang-pack-match.ts";
+import {
+  findRequestedLangPack,
+  isRequestedLocaleAvailable,
+  localesForTromeStrings,
+} from "../../browser-features/modules/modules/i18n/lang-pack-match.ts";
 
 const packs = [
   { target_locale: "ja" },
@@ -40,4 +44,28 @@ Deno.test("prefers a matching region when the request includes a script", () => 
     findRequestedLangPack(chinesePacks, "zh-Hant-HK"),
     chinesePacks[0],
   );
+});
+
+Deno.test("skips the AMO lookup once the requested locale is available", () => {
+  assertEquals(isRequestedLocaleAvailable("vi,en-US", ["en-US", "vi"]), true);
+  assertEquals(isRequestedLocaleAvailable("ja-JP", ["en-US", "ja"]), true);
+  assertEquals(isRequestedLocaleAvailable("vi,en-US", ["en-US"]), false);
+  assertEquals(isRequestedLocaleAvailable("pt-AO", ["pt-BR"]), false);
+  assertEquals(isRequestedLocaleAvailable("", ["en-US"]), false);
+});
+
+Deno.test("Trome strings follow the requested locale before its pack arrives", () => {
+  // Offline first run: vi requested, Firefox still negotiates en-US.
+  assertEquals(localesForTromeStrings("vi,en-US", ["en-US"]), ["vi", "en-US"]);
+  // Once the pack is installed the negotiated app locales are used as is.
+  assertEquals(localesForTromeStrings("vi,en-US", ["vi", "en-US"]), [
+    "vi",
+    "en-US",
+  ]);
+  assertEquals(localesForTromeStrings("ja-JP", ["ja", "en-US"]), [
+    "ja",
+    "en-US",
+  ]);
+  // No explicit request: unchanged.
+  assertEquals(localesForTromeStrings(null, ["en-US"]), ["en-US"]);
 });

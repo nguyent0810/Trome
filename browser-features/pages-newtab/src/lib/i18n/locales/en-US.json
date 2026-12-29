@@ -41,7 +41,11 @@
         "disableFloorpStartDescription": "When enabled, Trome Home will be replaced by the classic Firefox new tab / home page.",
         "restartRequired": "Requires browser restart to take full effect.",
         "firefoxLayout": "Use Legacy Layout (Like Firefox Home)",
-        "socialApps": "Social apps"
+        "socialApps": "Social apps",
+        "lunarDate": "Show lunar date",
+        "blockedSites": "Blocked sites",
+        "unblock": "Unblock",
+        "noBlockedSites": "No sites are blocked."
     },
     "searchBar": {
         "searchOrEnterUrl": "Search or enter URL",
@@ -70,6 +74,7 @@
             "unreadNew": "New activity",
             "empty": "Add Messenger, Gmail, Zalo… to the right sidebar to see unread messages here.",
             "unreadOver99": "Over 99 unread messages"
-        }
+        },
+        "lunar": "Lunar: {{date}}"
     }
 }

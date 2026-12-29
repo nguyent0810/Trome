@@ -1,46 +1,46 @@
 {
   "aboutDialog": {
     "ariaLabel": "Về Floorp",
-    "version": "Version",
+    "version": "Phiên bản",
     "channel": {
       "nightly": "Nightly",
       "esr": "ESR"
     },
     "update": {
-      "idle": "Check for updates",
-      "checking": "Checking for updates…",
-      "checkFailed": "Couldn't check for updates. Try again later.",
-      "upToDate": "You're up to date.",
-      "downloading": "Downloading update… {{progress}}",
-      "applying": "Installing update…",
-      "readyToRestart": "Update ready — restart to apply.",
-      "restarting": "Restarting…",
-      "policyDisabled": "Updates are managed by your organisation.",
-      "downloadFailed": "Download failed. Please try again.",
-      "noUpdater": "Updates are managed externally.",
-      "available": "Download update {{version}}",
-      "tryAgain": "Try again",
-      "restartToApply": "Restart to apply update"
+      "idle": "Kiểm tra cập nhật",
+      "checking": "Đang kiểm tra cập nhật…",
+      "checkFailed": "Không thể kiểm tra cập nhật. Hãy thử lại sau.",
+      "upToDate": "Bạn đang dùng phiên bản mới nhất.",
+      "downloading": "Đang tải xuống bản cập nhật… {{progress}}",
+      "applying": "Đang cài đặt bản cập nhật…",
+      "readyToRestart": "Bản cập nhật đã sẵn sàng — khởi động lại để áp dụng.",
+      "restarting": "Đang khởi động lại…",
+      "policyDisabled": "Việc cập nhật do tổ chức của bạn quản lý.",
+      "downloadFailed": "Tải xuống không thành công. Vui lòng thử lại.",
+      "noUpdater": "Việc cập nhật được quản lý từ bên ngoài.",
+      "available": "Tải xuống bản cập nhật {{version}}",
+      "tryAgain": "Thử lại",
+      "restartToApply": "Khởi động lại để áp dụng bản cập nhật"
     },
     "community": {
-      "title": "Join the Community"
+      "title": "Tham gia cộng đồng"
     },
     "help": {
-      "title": "Help & Support",
+      "title": "Trợ giúp & hỗ trợ",
       "support": "Hỗ trợ"
     },
     "sponsor": {
-      "title": "Support the Project",
-      "button": "Become a Sponsor"
+      "title": "Ủng hộ dự án",
+      "button": "Trở thành nhà tài trợ"
     },
     "links": {
-      "releaseNotes": "Release Notes",
-      "help": "Floorp Help",
-      "feedback": "Submit Feedback",
-      "licensing": "License",
-      "terms": "Terms of Service",
-      "privacy": "Privacy Policy"
+      "releaseNotes": "Ghi chú phát hành",
+      "help": "Trợ giúp Floorp",
+      "feedback": "Gửi phản hồi",
+      "licensing": "Giấy phép",
+      "terms": "Điều khoản dịch vụ",
+      "privacy": "Chính sách quyền riêng tư"
     },
-    "trademark": "The name Floorp is a trademark in Japan."
+    "trademark": "Tên Floorp là một nhãn hiệu tại Nhật Bản."
   }
 }

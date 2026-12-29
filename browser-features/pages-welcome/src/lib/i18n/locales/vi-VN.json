@@ -7,21 +7,21 @@
     "enlarge": "Phóng to ảnh chụp {{feature}}",
     "enlargeShort": "Xem lớn hơn",
     "closePreview": "Đóng xem trước",
-    "actualScreenshot": "Ảnh chụp thật. Giao diện có thể khác tuỳ phiên bản và thiết lập của bạn."
+    "actualScreenshot": "Ảnh chụp thật. Giao diện có thể khác tùy phiên bản và thiết lập của bạn."
   },
   "setupV5": {
+    "back": "Quay lại",
     "backupTitle": "Sao lưu thẻ và không gian làm việc",
     "backupDescription": "{{productName}} định kỳ lưu các thẻ đang mở và không gian làm việc để bạn khôi phục lại sau. Tính năng này bật sẵn.",
     "backupEnable": "Tự động sao lưu thẻ và không gian làm việc",
-    "backupDetails": "Dữ liệu lưu gồm địa chỉ, tiêu đề, trạng thái ghim, container và lịch sử của thẻ, đặt trong thư mục hồ sơ (workspaces/backup). Nội dung biểu mẫu và session storage không được lưu. Bản sao lưu quá thời hạn giữ sẽ tự xoá. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
+    "backupDetails": "Dữ liệu lưu gồm địa chỉ, tiêu đề, trạng thái ghim, ngăn chứa và lịch sử của thẻ, đặt trong thư mục hồ sơ (workspaces/backup). Nội dung biểu mẫu và session storage không được lưu. Bản sao lưu quá thời hạn giữ sẽ tự xóa. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
     "backupOpenSettings": "Mở cài đặt sao lưu",
-    "back": "Quay lại",
     "supportLabels": {
-      "disabled": "Do not open automatically",
-      "blocking": "Open with my blocker settings",
-      "support": "Allow ads to support Floorp"
+      "disabled": "Không tự động mở",
+      "blocking": "Mở với cài đặt trình chặn của tôi",
+      "support": "Cho phép quảng cáo để ủng hộ Floorp"
     },
-    "supportNotice": "This is a draft choice. It takes effect when you press “Start using Floorp” on the next page. Closing setup before then keeps your current settings.",
+    "supportNotice": "Đây là lựa chọn nháp. Lựa chọn sẽ có hiệu lực khi bạn nhấn “Bắt đầu dùng Floorp” ở trang tiếp theo. Nếu đóng phần thiết lập trước đó, cài đặt hiện tại của bạn sẽ được giữ nguyên.",
     "steps": [
       "Chào mừng",
       "Ngôn ngữ",
@@ -111,8 +111,8 @@
     "hubAddress": "Bạn cũng có thể gõ about:hub vào thanh địa chỉ.",
     "customizeTitle": "Thiết lập đầu tiên",
     "searchHint": "Dùng khi tìm kiếm từ thanh địa chỉ.",
-    "supportTitle": "Release notes after updates",
-    "scopeTitle": "Scope when allowing advertising",
+    "supportTitle": "Ghi chú phát hành sau khi cập nhật",
+    "scopeTitle": "Phạm vi khi cho phép quảng cáo",
     "summaryTitle": "Xem lại thiết lập",
     "change": "Đổi",
     "defaultTitle": "Dùng {{productName}} làm trình duyệt hằng ngày",
@@ -122,36 +122,36 @@
   },
   "releaseNotes": {
     "prompt": {
-      "title": "A new choice.\nSupport what comes next.",
-      "description": "Advertising revenue supports Floorp development and operation. You can now choose how release notes open and how blockers work on the Floorp blog.",
-      "hint": "Your settings stay as they are until you save a selection. You can change it later in Updates & Experiments.",
-      "choiceTitle": "Choose how release notes open",
-      "choiceDescription": "Choose automatic display after updates and how your blockers work on the Floorp blog.",
-      "dismiss": "Not now"
+      "title": "Một lựa chọn mới.\nỦng hộ những điều sắp tới.",
+      "description": "Doanh thu quảng cáo giúp duy trì việc phát triển và vận hành Floorp. Giờ đây bạn có thể chọn cách mở ghi chú phát hành và cách trình chặn hoạt động trên blog Floorp.",
+      "hint": "Cài đặt của bạn được giữ nguyên cho đến khi bạn lưu lựa chọn. Bạn có thể thay đổi sau trong Cập nhật & Thử nghiệm.",
+      "choiceTitle": "Chọn cách mở ghi chú phát hành",
+      "choiceDescription": "Chọn có tự động hiển thị sau khi cập nhật hay không và cách trình chặn của bạn hoạt động trên blog Floorp.",
+      "dismiss": "Để sau"
     },
-    "learnMore": "Read about our funding and this setting (Japanese)",
-    "title": "Release notes and supporting Floorp",
-    "description": "Advertising revenue supports Floorp development and operation. Choose how to open release notes after updates. You can change this later in Settings → Updates & Experiments.",
+    "learnMore": "Tìm hiểu về nguồn tài trợ của chúng tôi và cài đặt này (tiếng Nhật)",
+    "title": "Ghi chú phát hành và ủng hộ Floorp",
+    "description": "Doanh thu quảng cáo giúp duy trì việc phát triển và vận hành Floorp. Chọn cách mở ghi chú phát hành sau khi cập nhật. Bạn có thể thay đổi sau trong Cài đặt → Cập nhật & Thử nghiệm.",
     "disabled": {
-      "label": "Do not open automatically",
-      "description": "Do not open release notes after updates. Keep your blocker settings when visiting the blog."
+      "label": "Không tự động mở",
+      "description": "Không mở ghi chú phát hành sau khi cập nhật. Giữ nguyên cài đặt trình chặn của bạn khi truy cập blog."
     },
     "blocking": {
-      "label": "Open with your blocker settings",
-      "description": "Keep your extensions working as configured. This does not install or enable an ad blocker."
+      "label": "Mở với cài đặt trình chặn của bạn",
+      "description": "Giữ các tiện ích của bạn hoạt động như đã cấu hình. Tùy chọn này không cài đặt hay bật trình chặn quảng cáo."
     },
     "support": {
-      "label": "Allow ads to support Floorp (recommended)",
-      "description": "Restrict uBlock Origin, AdGuard, Adblock Plus, AdBlock and Ghostery on the Floorp blog."
+      "label": "Cho phép quảng cáo để ủng hộ Floorp (khuyên dùng)",
+      "description": "Hạn chế uBlock Origin, AdGuard, Adblock Plus, AdBlock và Ghostery trên blog Floorp."
     },
-    "scope": "The restriction applies to all HTTPS pages on blog.floorp.app, including manually opened pages, and affects tracking protection and custom filters as well as ad blocking. Other extensions are not restricted by this setting. Ads may still be blocked by other protection tools. Reload open blog pages after changing the setting.",
-    "currentSetting": "Current setting: {{mode}}",
-    "applyOnConfirm": "Your selection takes effect only when you confirm. Closing this page keeps your current setting.",
-    "changeSelection": "Change selection",
-    "applyOnFinish": "This is a draft selection. It takes effect when you finish setup on the next screen. Closing setup before then keeps your current setting.",
-    "confirm": "Save selection",
-    "dismiss": "Keep current setting",
-    "error": "Could not load or save your selection. Please reopen this page and try again."
+    "scope": "Hạn chế này áp dụng cho mọi trang HTTPS trên blog.floorp.app, kể cả các trang bạn tự mở, và ảnh hưởng đến tính năng chống theo dõi, bộ lọc tùy chỉnh cũng như chặn quảng cáo. Các tiện ích khác không bị hạn chế bởi cài đặt này. Quảng cáo vẫn có thể bị chặn bởi các công cụ bảo vệ khác. Hãy tải lại các trang blog đang mở sau khi thay đổi cài đặt.",
+    "currentSetting": "Cài đặt hiện tại: {{mode}}",
+    "applyOnConfirm": "Lựa chọn của bạn chỉ có hiệu lực khi bạn xác nhận. Nếu đóng trang này, cài đặt hiện tại của bạn sẽ được giữ nguyên.",
+    "changeSelection": "Thay đổi lựa chọn",
+    "applyOnFinish": "Đây là lựa chọn nháp. Lựa chọn sẽ có hiệu lực khi bạn hoàn tất thiết lập ở màn hình tiếp theo. Nếu đóng phần thiết lập trước đó, cài đặt hiện tại của bạn sẽ được giữ nguyên.",
+    "confirm": "Lưu lựa chọn",
+    "dismiss": "Giữ cài đặt hiện tại",
+    "error": "Không thể tải hoặc lưu lựa chọn của bạn. Vui lòng mở lại trang này và thử lại."
   },
   "navigation": {
     "support": "Ủng hộ {{productName}}",
@@ -180,15 +180,15 @@
     "features": {
       "dedicated": "Trung tâm cài đặt riêng cho {{productName}}",
       "accessible": "Mở từ about:hub hoặc Cài đặt Firefox",
-      "centralized": "Mọi tuỳ chọn của {{productName}} ở một chỗ"
+      "centralized": "Mọi tùy chọn của {{productName}} ở một chỗ"
     }
   },
   "customize": {
-    "title": "Tuỳ chỉnh {{productName}}",
+    "title": "Tùy chỉnh {{productName}}",
     "description": "Chọn thiết lập bạn thích. Bạn luôn có thể đổi lại sau trong {{productName}} Hub hoặc trang cài đặt.",
     "appearance": {
       "title": "Giao diện",
-      "description": "Chọn chủ đề sáng, tối hoặc tự động theo hệ thống."
+      "description": "Tùy chỉnh giao diện {{productName}} theo ý bạn: chọn chủ đề sáng, tối hoặc tự động theo hệ thống."
     },
     "themes": {
       "light": "Sáng",
@@ -207,7 +207,7 @@
       "noEnginesFound": "Không tìm thấy công cụ tìm kiếm."
     },
     "floorpHub": {
-      "title": "Trung tâm {{productName}}",
+      "title": "{{productName}} Hub",
       "description": "{{productName}} Hub là trang cài đặt riêng của {{productName}}. Bạn có thể mở bằng cách đi tới \"about:hub\". Bạn cũng có thể truy cập bằng thanh bên trái của trang cài đặt Firefox \"about:preferences\".",
       "openHub": "Mở about:hub",
       "openPreferences": "Mở cài đặt (about:preferences)"
@@ -235,7 +235,7 @@
     "subtitle": "Khám phá tính năng và chọn thiết lập hợp với bạn.",
     "discover": {
       "title": "Khám phá các tính năng của {{productName}}",
-      "description": "Tìm cách sắp xếp thẻ và tuỳ biến trình duyệt."
+      "description": "Tìm cách sắp xếp thẻ và tùy biến trình duyệt."
     },
     "personalize": {
       "title": "Chọn thiết lập của bạn",
@@ -282,7 +282,7 @@
       "features": [
         "Ghim các trang vào thanh bên",
         "Nhanh chóng ghi chú với Ghi Chú Trome khi duyệt",
-        "Hỗ trợ container"
+        "Hỗ trợ ngăn chứa"
       ]
     },
     "workspaces": {
@@ -308,7 +308,7 @@
       "description": "Điều khiển trình duyệt tự nhiên hơn với cử chỉ chuột tích hợp sẵn. Giữ nút chuột phải và di chuyển chuột để thực hiện cử chỉ.",
       "features": [
         "Thao tác không cần phím tắt",
-        "Tuỳ biến cử chỉ hoàn toàn",
+        "Tùy biến cử chỉ hoàn toàn",
         "Chuyển trang và lịch sử nhanh"
       ]
     },
@@ -334,7 +334,7 @@
       "settings": "Cài đặt",
       "productivity": "Năng suất",
       "workspaces": "Không gian làm việc",
-      "pwa": "PWA",
+      "pwa": "Ứng dụng web",
       "gestures": "Cử chỉ"
     },
     "footer": {
@@ -467,7 +467,7 @@
       ],
       "previous": "Trang trước",
       "current": "Trang hiện tại",
-      "result": "← Đã quay lại trang trước (minh hoạ)",
+      "result": "← Đã quay lại trang trước (minh họa)",
       "hint": "Ví dụ về cử chỉ Quay lại mặc định.",
       "enable": "Bật cử chỉ chuột trong Cài đặt để dùng tính năng này.",
       "benefit": "Giữ nút chuột phải và di chuột để thực hiện thao tác như Quay lại."
@@ -502,10 +502,10 @@
         "description": "Chặn thêm nội dung theo dõi ở mọi cửa sổ và bật Global Privacy Control. Đăng nhập nhúng (đăng nhập bằng Facebook hoặc Google), bình luận hay video trên một số trang có thể không hoạt động; bạn có thể tắt bảo vệ cho từng trang bằng biểu tượng khiên trên thanh địa chỉ."
       },
       "custom": {
-        "label": "Tuỳ chỉnh"
+        "label": "Tùy chỉnh"
       }
     },
-    "custom": "Bạn đang dùng thiết lập chống theo dõi tuỳ chỉnh. Chọn một mức ở trên sẽ thay thế chúng.",
+    "custom": "Bạn đang dùng thiết lập chống theo dõi tùy chỉnh. Chọn một mức ở trên sẽ thay thế chúng.",
     "note": "Các tiện ích chặn quảng cáo như uBlock Origin vẫn hoạt động cùng cả hai mức.",
     "draftNotice": "Lựa chọn sẽ được áp dụng khi bạn bấm “Bắt đầu dùng {{productName}}”."
   }

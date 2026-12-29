@@ -1,12 +1,23 @@
 const { LangPackMatcher } = ChromeUtils.importESModule(
   "moz-src:///intl/locale/LangPackMatcher.sys.mjs",
 );
-import { findRequestedLangPack } from "./lang-pack-match.ts";
+import {
+  findRequestedLangPack,
+  isRequestedLocaleAvailable,
+  localesForTromeStrings,
+} from "./lang-pack-match.ts";
 
 class i18nUtils {
   private static readonly LOCALE_OBSERVER_KEY = "intl:app-locales-changed";
   private get browserRequestedLocales(): string[] {
-    return Services.locale.appLocalesAsBCP47 || [this.fallBackLocale];
+    const appLocales = Services.locale.appLocalesAsBCP47 ||
+      [this.fallBackLocale];
+    // Before the requested language pack is installed (e.g. offline first
+    // run with the RequestedLocales policy), Trome strings still follow it.
+    return localesForTromeStrings(
+      this.isUserLocaleSet ? this.getRequestedLocaleFromPref : null,
+      appLocales,
+    );
   }
 
   private get fallBackLocale(): string {
@@ -172,6 +183,15 @@ class i18nUtils {
 
   public async installLangPackAsRequested(refPref = false): Promise<void> {
     if (refPref) {
+      // Already packaged or installed: skip the AMO request on every start.
+      if (
+        isRequestedLocaleAvailable(
+          this.getRequestedLocaleFromPref,
+          Services.locale.availableLocales,
+        )
+      ) {
+        return;
+      }
       const langPackInfo = await this.getLangPackInfoFromPref();
       if (langPackInfo) {
         const installed = await LangPackMatcher.ensureLangPackInstalled(

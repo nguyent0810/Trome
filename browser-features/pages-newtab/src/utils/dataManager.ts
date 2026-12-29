@@ -29,6 +29,8 @@ export interface NewTabSettings {
     searchBar?: boolean;
     /** Trome Home row of social rail apps with unread counts. */
     socialApps?: boolean;
+    /** Lunar date under the Trome Home clock. */
+    lunarDate?: boolean;
     firefoxLayout?: boolean;
   };
   background: {
@@ -77,6 +79,7 @@ const DEFAULT_SETTINGS: NewTabSettings = {
     clock: true,
     searchBar: true,
     socialApps: true,
+    lunarDate: true,
     firefoxLayout: false,
   },
   background: {

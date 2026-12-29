@@ -12,6 +12,8 @@ interface ComponentsState {
   clock: boolean;
   searchBar: boolean;
   socialApps: boolean;
+  /** Lunar date after the solar date under the Trome Home clock. */
+  lunarDate: boolean;
   firefoxLayout: boolean;
 }
 
@@ -30,6 +32,7 @@ export function ComponentsProvider(
     clock: true,
     searchBar: true,
     socialApps: true,
+    lunarDate: true,
     firefoxLayout: false,
   });
   const [isInitialized, setIsInitialized] = useState(false);
