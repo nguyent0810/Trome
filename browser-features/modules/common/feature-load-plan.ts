@@ -57,6 +57,35 @@ export function featureNameOf(moduleKey: string): string {
   return moduleKey.replace(/^\.\//, "").replace(/\/index\.ts$/, "");
 }
 
+/**
+ * Settings write `noraneko.features.disabled` (a JSON array of feature names
+ * such as "workspaces") so features added in later versions stay on. Anything
+ * that is not an array of strings disables nothing.
+ */
+export const DISABLED_FEATURES_PREF = "noraneko.features.disabled";
+
+export function parseDisabledFeatures(raw: string): ReadonlySet<string> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return new Set();
+  }
+  if (!Array.isArray(parsed)) return new Set();
+  return new Set(
+    parsed.filter((name): name is string => typeof name === "string")
+      .map(featureNameOf),
+  );
+}
+
+/** Module keys whose feature is not in `disabled`, order kept. */
+export function withoutDisabledFeatures(
+  moduleKeys: readonly string[],
+  disabled: ReadonlySet<string>,
+): string[] {
+  return moduleKeys.filter((key) => !disabled.has(featureNameOf(key)));
+}
+
 export function planFeatureLoading(
   moduleKeys: readonly string[],
   gates: Readonly<Record<string, FeatureGate>>,

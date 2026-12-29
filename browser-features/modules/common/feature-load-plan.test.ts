@@ -9,7 +9,9 @@ import {
 import {
   FEATURE_GATES,
   featureNameOf,
+  parseDisabledFeatures,
   planFeatureLoading,
+  withoutDisabledFeatures,
 } from "./feature-load-plan.ts";
 
 const ALL = [
@@ -84,7 +86,36 @@ function testFeatureNameOf(): void {
   assertEquals(featureNameOf("panel-sidebar"), "panel-sidebar", "bare name");
 }
 
+function testDisabledFeaturesAreSubtracted(): void {
+  const disabled = parseDisabledFeatures(
+    '["mouse-gesture","./tab-stacks/index.ts","no-such-feature"]',
+  );
+  assertEquals(
+    withoutDisabledFeatures(ALL, disabled).join(","),
+    "./workspaces/index.ts,./split-view/index.ts",
+    "feature names and module keys are both accepted; unknown names ignored",
+  );
+}
+
+function testBrokenDisabledPrefIsIgnored(): void {
+  for (const raw of ["", "{", "{}", '"workspaces"', "null", "[1,null,{}]"]) {
+    assertEquals(
+      withoutDisabledFeatures(ALL, parseDisabledFeatures(raw)).length,
+      ALL.length,
+      `malformed value ${JSON.stringify(raw)} disables nothing`,
+    );
+  }
+}
+
 const tests: TestCase[] = [
+  {
+    name: "noraneko.features.disabled is subtracted",
+    fn: testDisabledFeaturesAreSubtracted,
+  },
+  {
+    name: "a broken noraneko.features.disabled is ignored safely",
+    fn: testBrokenDisabledPrefIsIgnored,
+  },
   { name: "off features are not imported", fn: testOffFeaturesAreNotImported },
   {
     name: "switched-on features load at startup",

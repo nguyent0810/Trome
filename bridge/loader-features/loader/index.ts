@@ -13,10 +13,13 @@ import { initI18NForBrowserChrome } from "#i18n/config-browser-chrome.ts";
 import { isWebPanelChildWindow } from "#features-chrome/common/panel-sidebar/utils/web-panel-context.ts";
 
 import {
+  DISABLED_FEATURES_PREF,
   FEATURE_GATES,
   featureNameOf,
   type HeldBackFeature,
+  parseDisabledFeatures,
   planFeatureLoading,
+  withoutDisabledFeatures,
 } from "#modules/common/feature-load-plan.ts";
 import { MODULES, MODULES_KEYS } from "./modules.ts";
 import {
@@ -56,8 +59,13 @@ export default async function initScripts() {
     Services.prefs.getStringPref("noraneko.features.enabled", "{}"),
   ) as typeof MODULES_KEYS;
 
+  // Features the user switched off in Settings; never imported.
+  const disabled_features = parseDisabledFeatures(
+    Services.prefs.getStringPref(DISABLED_FEATURES_PREF, "[]"),
+  );
+
   // Load enabled modules
-  const modules = await loadEnabledModules(enabled_features);
+  const modules = await loadEnabledModules(enabled_features, disabled_features);
   performance.mark("noraneko:loader:imported", {
     detail: { modules: modules.map((m) => m.name) },
   });
@@ -134,12 +142,13 @@ function startWhenSwitchedOn(
 
 async function loadEnabledModules(
   enabled_features: typeof MODULES_KEYS,
+  disabled_features: ReadonlySet<string>,
 ): Promise<LoaderModule[]> {
   const isWebPanelChild = isWebPanelChildWindow();
 
   const promises = Object.entries(MODULES).flatMap(
     ([categoryKey, categoryValue]) => {
-      const candidates = Object.keys(categoryValue).filter((moduleName) => {
+      const listed = Object.keys(categoryValue).filter((moduleName) => {
         if (
           !(categoryKey in enabled_features) ||
           !enabled_features[
@@ -155,6 +164,7 @@ async function loadEnabledModules(
 
         return true;
       });
+      const candidates = withoutDisabledFeatures(listed, disabled_features);
 
       const plan = categoryKey === "common"
         ? planFeatureLoading(
