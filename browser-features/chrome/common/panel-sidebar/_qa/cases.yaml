@@ -96,7 +96,7 @@ items:
     fixture: fresh
     steps: [startup, sidebar]
     expect: {ready: true, sidebar_toggled: true}
-    observation: Open a panel without "Keep running in background", switch to another panel and check its browser element is removed after the idle time set in Settings; set the time to Never and check a hidden panel stays; send memory-pressure and check hidden unkept panels unload at once while the shown one stays. Open Zalo once, restart, and check its panel loads in the background with the sidebar closed. Coverage gap - no QA operation inspects panel browsers; panelLifecycle.test.ts checks the decisions.
+    observation: Open a panel without "Keep running in background", switch to another panel and check its browser element is removed after the idle time set in Settings; set the time to Never and check a hidden panel stays; send memory-pressure "low-memory" and check hidden unkept panels unload at once while the shown one stays, and "heap-minimize" (idle reclaim) unloads nothing. Open Zalo once, restart, and check its panel loads in the background with the sidebar closed. Coverage gap - no QA operation inspects panel browsers; panelLifecycle.test.ts checks the decisions.
     cleanup: Quit Floorp and discard the profile.
 
   - id: service-catalog
@@ -140,3 +140,17 @@ items:
     expect: {ready: true, sidebar_toggled: true}
     observation: With a panel showing an unread badge and playing audio, click the focus button at the bottom of the rail; check the badge and the taskbar overlay disappear and the audio stops; click again and check both return, while a panel muted by hand before stays muted. Right-click the button, enable the work-hours schedule and set floorp.panelSidebar.focusMode.schedule to start one minute ahead; check focus mode turns on at that minute without other timers running. Coverage gap - no QA operation reads audio or the taskbar; focusMode.test.ts checks the schedule decisions.
     cleanup: Quit Floorp, reset the focus-mode prefs and discard the profile.
+
+  - id: background-panels
+    spec: browser-features/chrome/common/panel-sidebar/test/webPanelBackground.test.ts
+    purpose: Web panels out of view run like background tabs and still update unread badges; the mobile user agent stays inside its panel.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: Open a chat panel, hide it and check document.visibilityState is hidden in the page while new messages still change the rail badge; show it again and check it is visible. Minimize the window and check the shown panel turns hidden. Turn on the mobile user agent for a panel and check navigator.userAgent and request headers are mobile there and desktop in ordinary tabs. In the command palette, "Put all apps to sleep, chat apps too" asks first and Cancel sleeps nothing. webPanelBackground.test.ts and webPanelUserAgentNetwork.test.ts cover the automated part.
+    cleanup: Quit Floorp and discard the profile.

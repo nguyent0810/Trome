@@ -414,19 +414,22 @@ export class CPanelSidebar {
    */
   public preloadKeptPanels(): void {
     this.cancelPreload();
+    // Each panel is tried once, even if it could not load (no sidebar).
+    const tried = new Set<string>();
     const next = () => {
       this.preloadIdleHandle = null;
       if (window.closed) return;
       const opened = parseOpenedPanels(
         Services.prefs.getStringPref(OPENED_PANELS_PREF, "[]"),
       );
-      const loaded = new Set(
+      const skip = new Set(
         panelSidebarData().map((p) => p.id).filter((id) =>
-          this.isPanelLoaded(id)
+          tried.has(id) || this.isPanelLoaded(id)
         ),
       );
-      const [panel] = panelsToPreload(panelSidebarData(), opened, loaded);
+      const [panel] = panelsToPreload(panelSidebarData(), opened, skip);
       if (!panel) return;
+      tried.add(panel.id);
       this.preloadPanel(panel);
       this.preloadIdleHandle = (window as IdleWindow).requestIdleCallback(
         next,

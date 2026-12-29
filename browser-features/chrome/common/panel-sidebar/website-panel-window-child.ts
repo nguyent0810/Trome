@@ -343,8 +343,12 @@ export class WebsitePanelWindowChild {
     // A panel preloaded out of view gets no animation frames.
     globalThis.setTimeout(load, 250);
 
-    Services.prefs.addObserver(PANEL_SIDEBAR_DATA_PREF_NAME, () => {
-      this.setZoomLevel(browser);
-    });
+    // The pref service holds its observers strongly: remove this one with
+    // the window, or every unloaded panel window stays in memory.
+    const onDataChange = () => this.setZoomLevel(browser);
+    Services.prefs.addObserver(PANEL_SIDEBAR_DATA_PREF_NAME, onDataChange);
+    globalThis.addEventListener("unload", () => {
+      Services.prefs.removeObserver(PANEL_SIDEBAR_DATA_PREF_NAME, onDataChange);
+    }, { once: true });
   }
 }

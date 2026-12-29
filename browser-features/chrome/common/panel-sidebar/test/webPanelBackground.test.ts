@@ -163,6 +163,41 @@ async function testPreloadStartsInBackground(): Promise<void> {
   });
 }
 
+async function testIdlePreloadOnlyKeptChats(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const chat = "web-panel-preload-chat";
+  const feed = "web-panel-preload-feed";
+  const unused = "web-panel-preload-unused";
+  const pref = "floorp.panelSidebar.openedPanels";
+  const savedOpened = Services.prefs.getStringPref(pref, "[]");
+  try {
+    await withPanels([
+      webPanel(chat, { keepAlive: true }),
+      webPanel(feed, { keepAlive: false }),
+      webPanel(unused, { keepAlive: true }),
+    ], async () => {
+      Services.prefs.setStringPref(pref, JSON.stringify([chat, feed]));
+      controller.preloadKeptPanels();
+      await waitFor(
+        () => titleOf(chat).endsWith(" hidden"),
+        "kept chat app preloads, in the background",
+      );
+      // One more idle period would load a second panel; give it time.
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      assert(
+        !controller.isPanelLoaded(feed),
+        "an app that is not kept loads only when opened",
+      );
+      assert(
+        !controller.isPanelLoaded(unused),
+        "a kept app never opened before does not preload",
+      );
+    });
+  } finally {
+    Services.prefs.setStringPref(pref, savedOpened);
+  }
+}
+
 async function testMemoryPressureKinds(): Promise<void> {
   const controller = PanelNavigator.gPanelSidebar!;
   const id = "web-panel-memory-pressure-regression";
@@ -197,6 +232,10 @@ export async function runAllTests(): Promise<void> {
     {
       name: "preloaded panel starts in the background",
       fn: testPreloadStartsInBackground,
+    },
+    {
+      name: "idle preload loads only kept chat apps used before",
+      fn: testIdlePreloadOnlyKeptChats,
     },
     {
       name: "only real low memory unloads hidden panels",
