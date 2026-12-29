@@ -30,3 +30,10 @@ export function formatLunarEn(l: LunarDate): string {
 export function lunarDayKey(d: Date): string {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
+
+/** Days the date line calls out: "Mùng 1" and "Rằm" (the 15th). */
+export function lunarMarker(l: LunarDate): "firstDay" | "fullMoon" | null {
+  if (l.day === 1) return "firstDay";
+  if (l.day === 15) return "fullMoon";
+  return null;
+}
