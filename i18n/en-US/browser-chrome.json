@@ -715,6 +715,12 @@
       "openCatalogDescription": "Add Zalo, Messenger, Gmail and other apps to the sidebar",
       "sleepAll": "Put All Apps to Sleep",
       "sleepAllDescription": "Unload hidden sidebar apps that are not kept running, to free memory",
+      "sleepChats": "Put All Apps to Sleep, Chat Apps Too",
+      "sleepChatsDescription": "Also unload chat apps; they send no notifications until you open them",
+      "sleepChatsConfirmLabel": "Put chat apps to sleep too?",
+      "sleepChatsConfirmPlaceholder": "Chat apps send no notifications until you open them again",
+      "sleepChatsConfirmYes": "Put them to sleep",
+      "sleepChatsConfirmNo": "Cancel",
       "unreadBadge": "{{count}} unread",
       "unreadDot": "New activity"
     },

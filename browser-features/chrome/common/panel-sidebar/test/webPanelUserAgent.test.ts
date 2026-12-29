@@ -2,90 +2,48 @@
 // @colocated-env browser
 
 import { assertEquals, runTests } from "../../../test/utils/test_harness.ts";
-import { getWebPanelWindowByBrowserId } from "../utils/webRequest.ts";
+import {
+  applyWebPanelUserAgent,
+  MOBILE_USER_AGENT,
+  userAgentOverrideFor,
+} from "../utils/web-panel-user-agent.ts";
 
-function testEmbeddedPanelLookup(): void {
-  const child = {
-    document: { querySelectorAll: () => [] },
-    floorpWebPanelWindow: true,
-    floorpBmsUserAgent: true,
-    floorpWebPanelContentBrowser: { browserId: 42 },
-  } as unknown as Window;
-  const parent = {
-    document: {
-      querySelectorAll: () => [
-        { browserId: 7, browsingContext: { associatedWindow: child } },
-        { browsingContext: null },
-      ],
-    },
-  } as unknown as Window;
+function testOverrideFor(): void {
+  assertEquals(userAgentOverrideFor(true), MOBILE_USER_AGENT, "mobile");
+  assertEquals(userAgentOverrideFor(false), "", "desktop uses Gecko's own");
+  assertEquals(userAgentOverrideFor(undefined), "", "unset is desktop");
   assertEquals(
-    getWebPanelWindowByBrowserId(42, [parent]),
-    child,
-    "should find a panel absent from the window tracker",
+    MOBILE_USER_AGENT.includes("Android") &&
+      MOBILE_USER_AGENT.includes("Mobile"),
+    true,
+    "sites must see a mobile Android agent",
+  );
+}
+
+function testApply(): void {
+  const browser = { browsingContext: { customUserAgent: "" } };
+  assertEquals(applyWebPanelUserAgent(browser, true), true, "applied");
+  assertEquals(
+    browser.browsingContext.customUserAgent,
+    MOBILE_USER_AGENT,
+    "mobile panel gets the override",
+  );
+  assertEquals(applyWebPanelUserAgent(browser, false), true, "applied");
+  assertEquals(
+    browser.browsingContext.customUserAgent,
+    "",
+    "switching back clears the override",
   );
   assertEquals(
-    getWebPanelWindowByBrowserId(7, [parent]),
-    null,
-    "must not match the outer sidebar host",
-  );
-  assertEquals(
-    getWebPanelWindowByBrowserId(99, [parent]),
-    null,
-    "must not match a normal tab or another panel",
-  );
-  assertEquals(
-    getWebPanelWindowByBrowserId(0, [parent]),
-    null,
-    "must ignore missing IDs",
-  );
-  for (const browserId of [-1, NaN, Infinity, 42.5]) {
-    assertEquals(
-      getWebPanelWindowByBrowserId(browserId, [parent]),
-      null,
-      "must ignore invalid IDs",
-    );
-  }
-  assertEquals(
-    getWebPanelWindowByBrowserId(42, [child]),
-    child,
-    "should also find a tracked panel window",
-  );
-  const closed = { ...child, closed: true } as unknown as Window;
-  assertEquals(
-    getWebPanelWindowByBrowserId(42, [closed]),
-    null,
-    "closed windows must not match",
-  );
-  const detached = {
-    ...child,
-    floorpWebPanelContentBrowser: { browserId: 42, isConnected: false },
-  } as unknown as Window;
-  assertEquals(
-    getWebPanelWindowByBrowserId(42, [detached]),
-    null,
-    "detached content browsers must not match",
-  );
-  child.floorpBmsUserAgent = false;
-  assertEquals(
-    getWebPanelWindowByBrowserId(42, [parent]),
-    null,
-    "disabled mobile UA must not match",
-  );
-  child.floorpBmsUserAgent = true;
-  child.floorpWebPanelWindow = false;
-  assertEquals(
-    getWebPanelWindowByBrowserId(42, [parent]),
-    null,
-    "extension and static panels must not match",
+    applyWebPanelUserAgent({ browsingContext: null }, true),
+    false,
+    "no browsing context yet",
   );
 }
 
 export async function runAllTests(): Promise<void> {
   await runTests("webPanelUserAgent.test.ts", [
-    {
-      name: "UA lookup follows embedded panels and excludes other browsers",
-      fn: testEmbeddedPanelLookup,
-    },
+    { name: "override for a panel", fn: testOverrideFor },
+    { name: "apply to a browsing context", fn: testApply },
   ]);
 }

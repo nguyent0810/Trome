@@ -15,7 +15,6 @@ import {
 } from "../data/data.ts";
 import { PanelNavigator } from "../panel-navigator.ts";
 import { getWebPanelContentBrowser } from "../utils/web-panel-browser.ts";
-import { observeWebPanelRequests } from "../utils/webRequest.ts";
 
 function observerCount(): number {
   let count = 0;
@@ -32,46 +31,7 @@ async function waitFor(check: () => boolean, label: string): Promise<void> {
     if (check()) return;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  throw new Error(`Timed out waiting for HTTP observer lifecycle: ${label}`);
-}
-
-function testOwnerDisposal(): void {
-  const baseline = observerCount();
-  const owner = Object.assign(new EventTarget(), {
-    closed: false,
-    location: { href: "chrome://browser/content/browser.xhtml" },
-    document: { querySelectorAll: () => [] },
-  }) as unknown as Window;
-  const dispose = observeWebPanelRequests(owner);
-  try {
-    assertEquals(observerCount(), baseline + 1, "parent owns one observer");
-    owner.dispatchEvent(new Event("unload"));
-    assertEquals(observerCount(), baseline, "window unload releases observer");
-    dispose();
-    dispose();
-    assertEquals(observerCount(), baseline, "repeated cleanup is safe");
-  } finally {
-    dispose();
-  }
-
-  const child = Object.assign(new EventTarget(), {
-    closed: false,
-    location: {
-      href: "chrome://browser/content/browser.xhtml?floorpWebPanelId=test",
-    },
-  }) as unknown as Window;
-  // The URL guard also applies before the child's initialization sets its flag.
-  observeWebPanelRequests(child)();
-  assertEquals(observerCount(), baseline, "embedded child never registers");
-
-  const disposeManually = observeWebPanelRequests(owner);
-  disposeManually();
-  owner.dispatchEvent(new Event("unload"));
-  assertEquals(
-    observerCount(),
-    baseline,
-    "root disposal before unload is safe",
-  );
+  throw new Error(`Timed out waiting: ${label}`);
 }
 
 async function testPanelReuseAndRecreation(): Promise<void> {
@@ -107,7 +67,7 @@ async function testPanelReuseAndRecreation(): Promise<void> {
       assertEquals(
         observerCount(),
         baseline,
-        "creating an embedded child must not register another observer",
+        "a mobile panel must not register an HTTP observer",
       );
       controller.closePanel();
       assertEquals(selectedPanelId(), null, "hide clears panel selection");
@@ -122,13 +82,17 @@ async function testPanelReuseAndRecreation(): Promise<void> {
         browser,
         "show reuses the same hidden content browser",
       );
-      assertEquals(observerCount(), baseline, "hide/show keeps observer count");
+      assertEquals(
+        observerCount(),
+        baseline,
+        "hide/show registers no HTTP observer",
+      );
       controller.unloadPanel(id);
       await waitFor(() => !getWebPanelContentBrowser(id), "panel unload");
       assertEquals(
         observerCount(),
         baseline,
-        "unload/recreation must not accumulate child observers",
+        "unload/recreation registers no HTTP observer",
       );
     }
   } finally {
@@ -146,22 +110,21 @@ async function testNativeWindowClose(): Promise<void> {
   let otherWindow: Window | null = null;
   try {
     for (let cycle = 0; cycle < 3; cycle++) {
-      otherWindow = openWindow();
+      const opened = openWindow() as Window & {
+        gBrowserInit?: { delayedStartupFinished?: boolean };
+      };
+      otherWindow = opened;
       await waitFor(
-        () => observerCount() >= baseline + 1,
-        `new parent observer on cycle ${cycle}`,
+        () => !!opened.gBrowserInit?.delayedStartupFinished,
+        `new window startup on cycle ${cycle}`,
       );
       assertEquals(
         observerCount(),
-        baseline + 1,
-        "a second browser window adds exactly one owned observer",
+        baseline,
+        "a browser window registers no HTTP observer for panels",
       );
       otherWindow.close();
       otherWindow = null;
-      await waitFor(
-        () => observerCount() === baseline,
-        `closed parent releases observer on cycle ${cycle}`,
-      );
     }
   } finally {
     otherWindow?.close();
@@ -169,18 +132,14 @@ async function testNativeWindowClose(): Promise<void> {
 }
 
 export async function runAllTests(): Promise<void> {
-  await runTests("webPanelRequestLifecycle.test.ts", [
-    {
-      name: "HTTP observer has an idempotent parent-window owner",
-      fn: testOwnerDisposal,
-    },
+  await runTests("webPanelNoHttpObserver.test.ts", [
     {
       name:
-        "panel hide/show reuses content and three recreations keep observer count",
+        "panel hide/show reuses content and recreations add no HTTP observer",
       fn: testPanelReuseAndRecreation,
     },
     {
-      name: "three native browser-window closes release HTTP observers",
+      name: "new browser windows add no HTTP observer",
       fn: testNativeWindowClose,
     },
   ]);

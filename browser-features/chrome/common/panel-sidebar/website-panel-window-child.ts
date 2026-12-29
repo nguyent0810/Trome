@@ -18,6 +18,10 @@ import {
   registerWebPanelBrowserId,
   unregisterWebPanelBrowserId,
 } from "./utils/web-panel-browser-registry.ts";
+import { applyWebPanelUserAgent } from "./utils/web-panel-user-agent.ts";
+import { followPanelHostActivity } from "./utils/web-panel-activity.ts";
+import { forwardPanelLiveStateEvents } from "./utils/web-panel-live-events.ts";
+import { releaseWebPanelWindow } from "./utils/web-panel-teardown.ts";
 
 const PANEL_SIDEBAR_DATA_PREF_NAME = "floorp.panelSidebar.data";
 
@@ -236,6 +240,29 @@ export class WebsitePanelWindowChild {
    */
   private setUpContentBrowser(browser: WebPanelBrowserElement): void {
     const steps: Array<() => void> = [
+      // Before the first load, so the first request already carries it.
+      // A remoteness change may bring a new browsing context: set it again.
+      () => {
+        this.applyUserAgent(browser);
+        browser.addEventListener(
+          "XULFrameLoaderCreated",
+          () => this.applyUserAgent(browser),
+        );
+      },
+      // Out of view, the page runs like a background tab.
+      () => {
+        followPanelHostActivity(
+          globalThis as unknown as Window,
+          this.hostElement,
+          browser as unknown as { docShellIsActive: boolean },
+        );
+      },
+      // The rail reads titles (unread counts) when they change.
+      () =>
+        forwardPanelLiveStateEvents(
+          globalThis as unknown as Window,
+          this.hostElement,
+        ),
       // The outer panel <browser> disables fullscreen, but Gecko checks that
       // only in the parent after the page asked, and never answers the page:
       // its requestFullscreen() stays pending. Deny it in content instead.
@@ -261,6 +288,20 @@ export class WebsitePanelWindowChild {
     }
   }
 
+  /** The sidebar `<browser>` this window is embedded in, if any. */
+  private get hostElement(): Element | null {
+    return (globalThis.browsingContext?.embedderElement ?? null) as
+      | Element
+      | null;
+  }
+
+  private applyUserAgent(browser: WebPanelBrowserElement): void {
+    applyWebPanelUserAgent(
+      browser as unknown as Parameters<typeof applyWebPanelUserAgent>[0],
+      this.userAgent,
+    );
+  }
+
   setZoomLevel(browser: WebPanelBrowserElement) {
     const panelId = this.webpanelId;
     if (!panelId) {
@@ -278,7 +319,6 @@ export class WebsitePanelWindowChild {
       throw new Error("Web panel prerequisites are missing");
     }
 
-    globalThis.floorpBmsUserAgent = this.userAgent;
     globalThis.bmsLoadedURI = loadURL;
 
     this.hideChromeUi();
@@ -295,6 +335,7 @@ export class WebsitePanelWindowChild {
     const load = () => {
       if (started) return;
       started = true;
+      this.applyUserAgent(browser);
       loadUriInWebPanelBrowser(browser, loadURL);
       this.setZoomLevel(browser);
     };
@@ -302,8 +343,20 @@ export class WebsitePanelWindowChild {
     // A panel preloaded out of view gets no animation frames.
     globalThis.setTimeout(load, 250);
 
-    Services.prefs.addObserver(PANEL_SIDEBAR_DATA_PREF_NAME, () => {
-      this.setZoomLevel(browser);
-    });
+    // Browser-wide services that would keep this window alive after the
+    // panel unloads (see web-panel-teardown.ts).
+    globalThis.addEventListener(
+      "unload",
+      () => releaseWebPanelWindow(globalThis as unknown as Window),
+      { once: true },
+    );
+
+    // The pref service holds its observers strongly: remove this one with
+    // the window, or every unloaded panel window stays in memory.
+    const onDataChange = () => this.setZoomLevel(browser);
+    Services.prefs.addObserver(PANEL_SIDEBAR_DATA_PREF_NAME, onDataChange);
+    globalThis.addEventListener("unload", () => {
+      Services.prefs.removeObserver(PANEL_SIDEBAR_DATA_PREF_NAME, onDataChange);
+    }, { once: true });
   }
 }

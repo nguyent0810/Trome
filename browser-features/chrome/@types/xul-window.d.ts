@@ -207,7 +207,6 @@ declare namespace globalThis {
     goForward?: () => void;
   };
   var floorpSsbWindow: unknown;
-  var floorpBmsUserAgent: unknown;
   var gMiddleClickNewTabUsesPasteboard: unknown;
 
   // Gecko utility globals

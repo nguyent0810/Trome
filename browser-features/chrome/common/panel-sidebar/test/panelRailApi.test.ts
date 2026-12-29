@@ -90,6 +90,13 @@ function testPanelsToSleep(): void {
     "shown,idle",
     "nothing shown",
   );
+  assertEquals(
+    panelsToSleep(panels, "shown", (id) => loaded.has(id), {
+      includeKept: true,
+    }).join(),
+    "kept,idle",
+    "sleeping chat apps too takes kept panels, never the shown one",
+  );
 }
 
 /**
@@ -110,6 +117,12 @@ function testSleepAllIsWired(): void {
     typeof win.floorpPanelSidebarSleepAll,
     "function",
     "sleep all is published",
+  );
+  assertEquals(
+    typeof (win as Window & { floorpPanelSidebarSleepAllChats?: unknown })
+      .floorpPanelSidebarSleepAllChats,
+    "function",
+    "sleeping chat apps is published",
   );
 }
 

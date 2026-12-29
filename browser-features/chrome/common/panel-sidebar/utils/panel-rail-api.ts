@@ -14,6 +14,8 @@
  *   window.floorpPanelSidebarAddAccount(panelId): boolean  (second account)
  *   window.floorpPanelSidebarShowCatalog(): void           (the "+" catalog)
  *   window.floorpPanelSidebarSleepAll(): number   (only when given `unload`)
+ *   window.floorpPanelSidebarSleepAllChats(): number   (same, kept apps too;
+ *     callers confirm first: chat apps send no notifications while asleep)
  *
  * In focus mode the snapshot reports no unread counts, as the rail does.
  */
@@ -55,15 +57,22 @@ export function nthWebPanelId(
   return panels.filter((panel) => panel.type === "web")[n - 1]?.id ?? null;
 }
 
-/** Loaded panels "Sleep all apps" unloads: hidden, web, not kept running. */
+/**
+ * Loaded panels "Sleep all apps" unloads: hidden, web, not kept running.
+ * With `includeKept` ("also chat apps") kept panels sleep as well.
+ */
 export function panelsToSleep(
   panels: readonly Panel[],
   selectedId: string | null,
   isLoaded: (panelId: string) => boolean,
+  options: { includeKept?: boolean } = {},
 ): string[] {
   return panels
     .filter((panel) =>
-      mayUnloadInBackground(panel, selectedId) && isLoaded(panel.id)
+      mayUnloadInBackground(
+        options.includeKept ? { ...panel, keepAlive: false } : panel,
+        selectedId,
+      ) && isLoaded(panel.id)
     )
     .map((panel) => panel.id);
 }
@@ -91,6 +100,7 @@ type RailApiWindow = Window & {
   floorpPanelSidebarAddAccount?: (panelId: string) => boolean;
   floorpPanelSidebarShowCatalog?: () => void;
   floorpPanelSidebarSleepAll?: () => number;
+  floorpPanelSidebarSleepAllChats?: () => number;
 };
 
 /**
@@ -133,15 +143,18 @@ export function installPanelRailApi(
   win.floorpPanelSidebarShowCatalog = () =>
     showServiceCatalog(document?.getElementById("panel-sidebar-add") ?? null);
   if (unloadPanel) {
-    win.floorpPanelSidebarSleepAll = () => {
+    const sleep = (includeKept: boolean) => {
       const ids = panelsToSleep(
         panelSidebarData(),
         selectedPanelId(),
         (id) => panelLiveState(id) !== null,
+        { includeKept },
       );
       for (const id of ids) unloadPanel(id);
       return ids.length;
     };
+    win.floorpPanelSidebarSleepAll = () => sleep(false);
+    win.floorpPanelSidebarSleepAllChats = () => sleep(true);
   }
   onCleanup(() => {
     delete win.floorpPanelSidebarSnapshot;
@@ -151,5 +164,6 @@ export function installPanelRailApi(
     delete win.floorpPanelSidebarAddAccount;
     delete win.floorpPanelSidebarShowCatalog;
     delete win.floorpPanelSidebarSleepAll;
+    delete win.floorpPanelSidebarSleepAllChats;
   });
 }

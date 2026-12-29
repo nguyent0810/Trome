@@ -2,6 +2,7 @@
 // @colocated-env browser
 
 import {
+  CLEAR_UNREAD_AFTER_MS,
   formatBadge,
   hasUnread,
   parseUnreadFromTitle,
@@ -77,15 +78,26 @@ function testTotals(): void {
 function testSettleUnread(): void {
   const one = { count: 1, dot: false };
   const none = { count: 0, dot: false };
-  let step = settleUnread(none, one, 0);
+  const wait = CLEAR_UNREAD_AFTER_MS;
+  let step = settleUnread(none, one, null, 0);
   assertEquals(step.unread.count, 1, "a count shows at once");
-  step = settleUnread(step.unread, none, step.emptyStreak);
-  assertEquals(step.unread.count, 1, "one empty sample keeps the badge");
-  step = settleUnread(step.unread, one, step.emptyStreak);
-  assertEquals(step.emptyStreak, 0, "a count resets the streak");
-  step = settleUnread(step.unread, none, step.emptyStreak);
-  step = settleUnread(step.unread, none, step.emptyStreak);
-  assertEquals(step.unread.count, 0, "two empty samples clear it");
+  step = settleUnread(step.unread, none, step.emptySince, 1000);
+  assertEquals(step.unread.count, 1, "an empty title keeps the badge");
+  assertEquals(step.emptySince, 1000, "and remembers when it went empty");
+  step = settleUnread(step.unread, none, step.emptySince, 1050);
+  assertEquals(
+    step.unread.count,
+    1,
+    "two title changes 50 ms apart do not clear it",
+  );
+  step = settleUnread(step.unread, one, step.emptySince, 1500);
+  assertEquals(step.emptySince, null, "a count resets the wait");
+  step = settleUnread(step.unread, none, step.emptySince, 2000);
+  step = settleUnread(step.unread, none, step.emptySince, 2000 + wait - 1);
+  assertEquals(step.unread.count, 1, "not before the wait is over");
+  step = settleUnread(step.unread, none, step.emptySince, 2000 + wait);
+  assertEquals(step.unread.count, 0, "empty for the whole wait clears it");
+  assertEquals(step.emptySince, null, "nothing left to wait for");
 }
 
 export function runAllTests(): void {

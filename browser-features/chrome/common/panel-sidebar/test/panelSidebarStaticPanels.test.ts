@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @colocated-env browser
 
-import { STATIC_PANEL_DATA } from "../data/static-panels.ts";
+import { STATIC_PANEL_DATA, svgToDataUrl } from "../data/static-panels.ts";
 import enUS from "#i18n/en-US/browser-chrome.json" with {
   type: "json",
 };
@@ -204,8 +204,22 @@ function testStaticPanelL10nKeysHaveTranslations(): void {
 // Runner
 // ---------------------------------------------------------------------------
 
+function testSvgToDataUrl(): void {
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg"><title>Trôme #1 50%</title></svg>';
+  const url = svgToDataUrl(svg);
+  const prefix = "data:image/svg+xml;charset=utf-8,";
+  assert(url.startsWith(prefix), "SVG data URL");
+  assertEquals(
+    decodeURIComponent(url.slice(prefix.length)),
+    svg,
+    "markup survives, including non-ASCII, # and %",
+  );
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
+    { name: "SVG to data URL", fn: testSvgToDataUrl },
     { name: "STATIC_PANEL_DATA exists", fn: testStaticPanelDataExists },
     { name: "bookmarks panel", fn: testBookmarksPanelExists },
     { name: "history panel", fn: testHistoryPanelExists },

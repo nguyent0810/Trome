@@ -7,13 +7,9 @@ import { launchDevPorts } from "#modules/common/dev-port-offset.ts";
 
 /** Launch-local dev port resolver. */
 const launchDevPort = launchDevPorts();
-function svgToDataUrl(svgContent: string): string {
-  const svgBytes = new TextEncoder().encode(svgContent);
-  let binString = "";
-  svgBytes.forEach((byte) => {
-    binString += String.fromCharCode(byte);
-  });
-  return `data:image/svg+xml;base64,${btoa(binString)}`;
+/** SVG markup as a data URL, without a byte-by-byte base64 pass. */
+export function svgToDataUrl(svgContent: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`;
 }
 
 const osIconRaw = import.meta.glob("../icons/os.svg", {
@@ -22,7 +18,15 @@ const osIconRaw = import.meta.glob("../icons/os.svg", {
   eager: true,
 }) as { [key: string]: string };
 
-const osIcon = svgToDataUrl(Object.values(osIconRaw)[0]);
+/**
+ * The Floorp OS icon (126 KB) is encoded only when its panel is listed, and
+ * once; most windows (and every embedded web panel window) never need it.
+ */
+let osIconUrl: string | null = null;
+function osIcon(): string {
+  osIconUrl ??= svgToDataUrl(Object.values(osIconRaw)[0] ?? "");
+  return osIconUrl;
+}
 
 export type StaticPanelConfig = {
   url: string;
@@ -102,7 +106,9 @@ function getConditionalPanels(): StaticPanelData {
     if (floorpOSEnabled) {
       conditionalPanels["floorp//floorp-os"] = {
         url: `http://localhost:8081`,
-        icon: osIcon,
+        get icon() {
+          return osIcon();
+        },
         l10n: "floorp-os-sidebar",
         defaultWidth: 600,
       };

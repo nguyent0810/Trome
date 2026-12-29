@@ -6,7 +6,8 @@
 /**
  * Which web panels stay loaded. Hidden panels unload after a while unless
  * the user keeps them running; kept panels the user has used before load
- * shortly after startup, so their messages arrive without opening them.
+ * when the browser is first idle, so their messages arrive without opening
+ * them.
  * Decisions are pure so tests can cover them; panel-sidebar.tsx acts on them.
  */
 
@@ -19,8 +20,45 @@ export const DEFAULT_IDLE_UNLOAD_MINUTES = 10;
 /** Choices offered in Settings; 0 never unloads. */
 export const IDLE_UNLOAD_CHOICES = [0, 5, 10, 30, 60] as const;
 
-export const STARTUP_PRELOAD_DELAY_MS = 8000;
-export const STARTUP_PRELOAD_STAGGER_MS = 1500;
+/**
+ * Kept panels preload one by one when the browser is idle. A browser that is
+ * never idle still loads each one after this long, so chat messages and
+ * unread counts are never held back for long.
+ */
+export const PRELOAD_IDLE_TIMEOUT_MS = 10_000;
+/**
+ * A sidebar that mounts late (slow startup) delays the preload instead of
+ * cancelling it: checked this often, for this long.
+ */
+export const PRELOAD_MOUNT_POLL_MS = 500;
+export const PRELOAD_MOUNT_WAIT_MS = 120_000;
+
+/**
+ * `memory-pressure` data that should unload hidden panels. "heap-minimize"
+ * is not one: idle reclaim and about:memory send it to trim heaps, and an
+ * app reloaded from scratch afterwards costs more than it frees.
+ */
+export function unloadsOnMemoryPressure(data: string | null): boolean {
+  return data === "low-memory" || data === "low-memory-ongoing";
+}
+
+/** What decides whether the selected panel can be seen. */
+export interface PanelViewState {
+  selectedId: string | null;
+  /** The sidebar box is shown (not closed, not a retracted hover preview). */
+  sidebarVisible: boolean;
+  /** The browser window is minimized or fully covered. */
+  windowHidden: boolean;
+}
+
+/**
+ * Whether a panel is on screen. Panels out of view run like background tabs:
+ * scripts, sockets and notifications go on, painting stops and timers slow.
+ */
+export function isPanelInView(panelId: string, view: PanelViewState): boolean {
+  return view.selectedId === panelId && view.sidebarVisible &&
+    !view.windowHidden;
+}
 
 /**
  * New profiles start with DEFAULT_IDLE_UNLOAD_MINUTES (see default-prerf.ts).
