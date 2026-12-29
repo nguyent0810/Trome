@@ -65,9 +65,11 @@ export function WaitingCard({ view }: { view: SocialAppsView }) {
 
   return (
     <section className="trome-card" aria-labelledby="trome-waiting">
-      <h2 id="trome-waiting" className="trome-card-title">
-        <InboxIcon className="w-4 h-4 trome-accent-text" aria-hidden="true" />
-        {t("home.waiting.title")}
+      <div className="trome-card-head">
+        <h2 id="trome-waiting" className="trome-card-title">
+          <InboxIcon className="w-4 h-4 trome-accent-text" aria-hidden="true" />
+          {t("home.waiting.title")}
+        </h2>
         {hasInbox && (
           <button
             type="button"
@@ -77,7 +79,7 @@ export function WaitingCard({ view }: { view: SocialAppsView }) {
             {t("home.waiting.openInbox")} · Alt+0
           </button>
         )}
-      </h2>
+      </div>
       {view.tiles.length === 0
         ? <p className="text-sm trome-muted py-1.5">{t("home.social.empty")}</p>
         : !hasUnread && (

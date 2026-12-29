@@ -37,3 +37,18 @@ export function lunarMarker(l: LunarDate): "firstDay" | "fullMoon" | null {
   if (l.day === 15) return "fullMoon";
   return null;
 }
+
+/**
+ * Lunar part of the Home date line and its tag. Vietnamese already starts
+ * the first day with "Mùng 1", so only Rằm gets a tag there.
+ */
+export function lunarLine(
+  l: LunarDate,
+  vi: boolean,
+): { text: string; marker: "firstDay" | "fullMoon" | null } {
+  const marker = lunarMarker(l);
+  return {
+    text: vi ? formatLunarVi(l) : formatLunarEn(l),
+    marker: vi && marker === "firstDay" ? null : marker,
+  };
+}

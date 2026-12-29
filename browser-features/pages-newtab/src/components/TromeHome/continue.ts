@@ -8,6 +8,7 @@ import type {
 } from "./types.ts";
 
 const MAX_ITEMS = 3;
+const SHORT_GAP_MS = 6 * 3_600_000;
 /** Browser pages (settings, new tab, blank): nothing to "continue" there. */
 const BROWSER_PAGE = /^(?:about|chrome|moz-extension|resource|view-source):/;
 
@@ -80,7 +81,10 @@ function dayNumber(ms: number): number {
   );
 }
 
-/** "just now", "25 minutes", "2 hours" (same day), "yesterday", "3 days". */
+/**
+ * "just now", "25 minutes", "2 hours" (same day, or under 6 hours across
+ * midnight), "yesterday", "3 days".
+ */
 export function relativeTime(then: number, now: number): RelativeTime {
   const diff = now - then;
   if (diff < 60_000) return { unit: "now", count: 0 };
@@ -88,7 +92,11 @@ export function relativeTime(then: number, now: number): RelativeTime {
     return { unit: "minutes", count: Math.floor(diff / 60_000) };
   }
   const days = dayNumber(now) - dayNumber(then);
-  if (days <= 0) return { unit: "hours", count: Math.floor(diff / 3_600_000) };
+  // Short gaps read in hours even across midnight: at 00:40, something
+  // from 23:30 is "1 hour ago", not "yesterday".
+  if (days <= 0 || diff < SHORT_GAP_MS) {
+    return { unit: "hours", count: Math.floor(diff / 3_600_000) };
+  }
   if (days === 1) return { unit: "yesterday", count: 1 };
   return { unit: "days", count: days };
 }

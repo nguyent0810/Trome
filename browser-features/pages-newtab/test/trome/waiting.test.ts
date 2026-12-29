@@ -196,6 +196,59 @@ const tests: TestCase[] = [
       assertEquals(empty.rows.length, 0, "awake app without unread hidden");
     },
   },
+  {
+    name: "an identical reply keeps the same view object (no re-render)",
+    fn: () => {
+      const apps = [
+        app("z", ZALO, { unreadCount: 2 }),
+        app("t", TELEGRAM, { loaded: false }),
+      ];
+      const first = viewOf(apps, EMPTY_VIEW, 1000);
+      const again = viewOf(apps.map((a) => ({ ...a })), first, 6000);
+      assertEquals(again === first, true, "same object");
+      const changed = viewOf(
+        [
+          app("z", ZALO, { unreadCount: 3 }),
+          app("t", TELEGRAM, { loaded: false }),
+        ],
+        first,
+        11000,
+      );
+      assertEquals(changed === first, false, "new object on change");
+    },
+  },
+  {
+    name: "an app waking up with unread is not counted as new",
+    fn: () => {
+      const asleep = viewOf(
+        [
+          app("z", ZALO, { unreadCount: 1 }),
+          app("m", MESSENGER, { loaded: false }),
+        ],
+        EMPTY_VIEW,
+        1000,
+      );
+      const awake = viewOf(
+        [
+          app("z", ZALO, { unreadCount: 1 }),
+          app("m", MESSENGER, { unreadCount: 5 }),
+        ],
+        asleep,
+        6000,
+      );
+      assertEquals(awake.changedAt.get("m"), 0, "waking is not growth");
+      assertEquals(summary(awake).join(" "), "Messenger:5 Zalo:1", "by count");
+      const grew = viewOf(
+        [
+          app("z", ZALO, { unreadCount: 1 }),
+          app("m", MESSENGER, { unreadCount: 6 }),
+        ],
+        awake,
+        11000,
+      );
+      assertEquals(grew.changedAt.get("m"), 11000, "growth once awake");
+    },
+  },
 ];
 
 export async function runAllTests(): Promise<void> {

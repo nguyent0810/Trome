@@ -4,12 +4,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useComponents } from "@/contexts/ComponentsContext.tsx";
 import { lunarDate } from "@/lib/lunar/lunar.ts";
-import {
-  formatLunarEn,
-  formatLunarVi,
-  lunarDayKey,
-  lunarMarker,
-} from "@/lib/lunar/format.ts";
+import { lunarDayKey, lunarLine } from "@/lib/lunar/format.ts";
 
 /**
  * Date under the Trome Home clock, e.g.
@@ -35,11 +30,8 @@ export function HomeDateLine({ now }: { now: Date }) {
     });
     if (!showLunar) return { solar, lunar: null, marker: null };
     const l = lunarDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
-    return {
-      solar,
-      lunar: vi ? formatLunarVi(l) : formatLunarEn(l),
-      marker: lunarMarker(l),
-    };
+    const line = lunarLine(l, vi);
+    return { solar, lunar: line.text, marker: line.marker };
     // `now` changes every minute; the text only depends on its day.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dayKey, locale, showLunar]);

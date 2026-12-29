@@ -188,6 +188,11 @@ body {
     border-radius: 14px;
     padding: 12px 16px 10px;
   }
+  .trome-card-head {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+  }
   .trome-card-title {
     display: flex;
     align-items: center;
@@ -196,6 +201,9 @@ body {
     font-size: 12px;
     font-weight: 650;
     color: var(--trome-muted);
+  }
+  .trome-card-head .trome-card-title {
+    margin-bottom: 0;
   }
   .trome-card-link {
     margin-left: auto;

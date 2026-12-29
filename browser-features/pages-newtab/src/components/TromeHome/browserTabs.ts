@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { pageBrowserWindow } from "./pageWindow.ts";
 import type { BrowserSnapshot, TabSnapshot } from "./types.ts";
 
 /**
  * The browser window's tabs for the "Continue" card, without any new actor:
  *
  * - The installed start page (chrome://noraneko-newtab) runs with the system
- *   principal and already reads prefs through `Services`; it reads the most
- *   recent browser window's tabs the same way.
- * - Pages without `Services` (the dev server) use `NRGetRecentTabs` /
+ *   principal in the parent process; it reads the tabs of its own window
+ *   (see pageWindow.ts), never another or a private one.
+ * - Pages that cannot see their window (the dev server) use `NRGetRecentTabs` /
  *   `NRSelectTab` when an actor provides them; otherwise the card is hidden.
  *
  * One pass over `gBrowser.tabs`, only when the page asks (on show); no timer.
@@ -38,9 +39,6 @@ export type BrowserWindowLike = {
 };
 
 type Privileged = {
-  Services?: {
-    wm?: { getMostRecentWindow(type: string): BrowserWindowLike | null };
-  };
   NRGetRecentTabs?: (callback: (data: string) => void) => void;
   NRSelectTab?: (key: string, callback: (data: string) => void) => void;
 };
@@ -60,8 +58,8 @@ function keyOf(tab: TabLike): string {
   if (!key) {
     key = `t${nextKey++}`;
     keys.set(tab, key);
-    tabsByKey.set(key, new WeakRef(tab));
   }
+  if (!tabsByKey.has(key)) tabsByKey.set(key, new WeakRef(tab));
   return key;
 }
 
@@ -70,7 +68,15 @@ export function readBrowserSnapshot(win: BrowserWindowLike): BrowserSnapshot {
   const gBrowser = win.gBrowser;
   if (!gBrowser) return { tabs: [], groups: [] };
   const tabs: TabSnapshot[] = [];
-  for (const tab of Array.from(gBrowser.tabs)) {
+  const all = Array.from(gBrowser.tabs);
+  // Forget keys of tabs that are gone, so the map stays as small as the
+  // window.
+  const live = new Set(all);
+  for (const [key, ref] of tabsByKey) {
+    const tab = ref.deref();
+    if (!tab || !live.has(tab)) tabsByKey.delete(key);
+  }
+  for (const tab of all) {
     // Hidden tabs belong to another workspace; closing ones are going away.
     if (tab.hidden || tab.closing) continue;
     const icon = tab.image ?? "";
@@ -106,11 +112,7 @@ export function selectTabInWindow(
 }
 
 function browserWindow(): BrowserWindowLike | null {
-  try {
-    return page.Services?.wm?.getMostRecentWindow("navigator:browser") ?? null;
-  } catch {
-    return null;
-  }
+  return pageBrowserWindow<BrowserWindowLike>();
 }
 
 function callActor<T>(

@@ -41,12 +41,12 @@
         "disableFloorpStartDescription": "When enabled, Trome Home will be replaced by the classic Firefox new tab / home page.",
         "restartRequired": "Requires browser restart to take full effect.",
         "firefoxLayout": "Use Legacy Layout (Like Firefox Home)",
-        "socialApps": "“Waiting for you” card (unread messages)",
+        "socialApps": "“Waiting for you” section (unread messages)",
         "lunarDate": "Show lunar date",
         "blockedSites": "Blocked sites",
         "unblock": "Unblock",
         "noBlockedSites": "No sites are blocked.",
-        "continueCard": "“Continue” card (recent tabs)",
+        "continueCard": "“Continue” section (recent tabs)",
         "appGrid": "Show app grid"
     },
     "searchBar": {

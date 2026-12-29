@@ -175,7 +175,8 @@ function trackChanges(
   const changedAt = new Map<string, number>();
   for (const tile of tiles) {
     const old = before.get(tile.id);
-    const grew = old !== undefined &&
+    // A sleeping app reports nothing; waking up is not a new message.
+    const grew = old !== undefined && !old.asleep &&
       (tile.unreadCount > old.unreadCount || (tile.dot && !old.dot));
     changedAt.set(tile.id, grew ? now : prev.changedAt.get(tile.id) ?? 0);
   }
@@ -203,13 +204,30 @@ export function applySocialReply(
     nextIcons = updated;
   }
   const tiles = toSocialTiles(reply.apps, nextIcons);
-  return {
-    view: {
-      available: reply.available,
-      tiles,
-      total: totalUnread(reply.apps),
-      changedAt: trackChanges(prev, tiles, now),
-    },
-    icons: nextIcons,
+  const view: SocialAppsView = {
+    available: reply.available,
+    tiles,
+    total: totalUnread(reply.apps),
+    changedAt: trackChanges(prev, tiles, now),
   };
+  // Same answer as last time: keep the old object so the page does not
+  // re-render on every poll.
+  return { view: sameView(prev, view) ? prev : view, icons: nextIcons };
+}
+
+function sameTile(a: SocialAppTile, b: SocialAppTile): boolean {
+  return a.id === b.id && a.name === b.name && a.container === b.container &&
+    a.icon === b.icon && a.badge === b.badge &&
+    a.unreadCount === b.unreadCount && a.dot === b.dot &&
+    a.asleep === b.asleep;
+}
+
+function sameView(a: SocialAppsView, b: SocialAppsView): boolean {
+  if (a.available !== b.available || a.total !== b.total) return false;
+  if (a.tiles.length !== b.tiles.length) return false;
+  if (a.changedAt.size !== b.changedAt.size) return false;
+  for (const [id, at] of b.changedAt) {
+    if (a.changedAt.get(id) !== at) return false;
+  }
+  return a.tiles.every((tile, i) => sameTile(tile, b.tiles[i]));
 }

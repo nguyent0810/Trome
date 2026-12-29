@@ -144,6 +144,11 @@ const tests: TestCase[] = [
       assertEquals(show(at(28, 23, 50)), "yesterday1", "late yesterday");
       assertEquals(show(at(26, 9, 0)), "days3", "days");
       assertEquals(show(now + 5000), "now0", "clock skew");
+      // Just past midnight, 70 minutes ago reads as "1 giờ trước", not
+      // "hôm qua": people count short gaps in hours, not calendar days.
+      const midnight = new Date(2026, 11, 30, 0, 40).getTime();
+      const r = relativeTime(at(29, 23, 30), midnight);
+      assertEquals(`${r.unit}${r.count}`, "hours1", "across midnight");
     },
   },
 ];

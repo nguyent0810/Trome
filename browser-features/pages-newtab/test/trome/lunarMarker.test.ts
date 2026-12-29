@@ -2,7 +2,7 @@
 // @colocated-env browser
 
 import { lunarDate } from "../../src/lib/lunar/lunar.ts";
-import { lunarMarker } from "../../src/lib/lunar/format.ts";
+import { lunarLine, lunarMarker } from "../../src/lib/lunar/format.ts";
 import {
   assertEquals,
   runTests,
@@ -37,6 +37,28 @@ const tests: TestCase[] = [
       assertEquals(markerOn(2026, 12, 29), null, "21 tháng 11 Bính Ngọ");
       assertEquals(markerOn(2026, 2, 18), null, "Mùng 2 Tết");
       assertEquals(markerOn(2026, 3, 4), null, "16 tháng Giêng");
+    },
+  },
+  {
+    name: "Vietnamese date line says Mùng 1 once, Rằm as a tag",
+    fn: () => {
+      const tet = lunarLine(lunarDate(2026, 2, 17), true);
+      assertEquals(tet.text, "Mùng 1 tháng Giêng năm Bính Ngọ", "Tết text");
+      assertEquals(tet.marker, null, "no second Mùng 1");
+      const ram = lunarLine(lunarDate(2026, 9, 25), true);
+      assertEquals(ram.text, "15 tháng 8 năm Bính Ngọ", "Trung thu text");
+      assertEquals(ram.marker, "fullMoon", "Rằm tag");
+      const plain = lunarLine(lunarDate(2026, 12, 29), true);
+      assertEquals(plain.text, "21 tháng 11 năm Bính Ngọ", "plain text");
+      assertEquals(plain.marker, null, "no tag");
+    },
+  },
+  {
+    name: "English date line tags both days",
+    fn: () => {
+      const tet = lunarLine(lunarDate(2026, 2, 17), false);
+      assertEquals(tet.text, "Day 1, month 1, Bính Ngọ year", "Tết text");
+      assertEquals(tet.marker, "firstDay", "first-day tag");
     },
   },
 ];
