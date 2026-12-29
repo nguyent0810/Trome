@@ -137,6 +137,7 @@ export function toSocialTiles(
       badge,
       unreadCount: entry.unreadCount,
       dot: badge === null && entry.unreadDot,
+      asleep: !entry.loaded,
     };
   });
 }
@@ -157,7 +158,29 @@ export const EMPTY_VIEW: SocialAppsView = {
   available: false,
   tiles: [],
   total: 0,
+  changedAt: new Map(),
 };
+
+/**
+ * When each app's unread last grew. Growth is a higher count, or a dot that
+ * was not there; reading messages never makes an app newer. Apps seen for
+ * the first time get 0, so a fresh page orders by count alone.
+ */
+function trackChanges(
+  prev: SocialAppsView,
+  tiles: readonly SocialAppTile[],
+  now: number,
+): ReadonlyMap<string, number> {
+  const before = new Map(prev.tiles.map((tile) => [tile.id, tile]));
+  const changedAt = new Map<string, number>();
+  for (const tile of tiles) {
+    const old = before.get(tile.id);
+    const grew = old !== undefined &&
+      (tile.unreadCount > old.unreadCount || (tile.dot && !old.dot));
+    changedAt.set(tile.id, grew ? now : prev.changedAt.get(tile.id) ?? 0);
+  }
+  return changedAt;
+}
 
 /**
  * Fold one actor answer into the view and icon cache. `null` (no answer in
@@ -170,6 +193,7 @@ export function applySocialReply(
   reply: SocialAppsReply | null,
   requestedIcons: boolean,
   icons: ReadonlyMap<string, string>,
+  now: number = Date.now(),
 ): { view: SocialAppsView; icons: ReadonlyMap<string, string> } {
   if (reply === null) return { view: prev, icons };
   let nextIcons = icons;
@@ -178,11 +202,13 @@ export function applySocialReply(
     for (const app of reply.apps) updated.set(app.url, app.icon ?? "");
     nextIcons = updated;
   }
+  const tiles = toSocialTiles(reply.apps, nextIcons);
   return {
     view: {
       available: reply.available,
-      tiles: toSocialTiles(reply.apps, nextIcons),
+      tiles,
       total: totalUnread(reply.apps),
+      changedAt: trackChanges(prev, tiles, now),
     },
     icons: nextIcons,
   };
