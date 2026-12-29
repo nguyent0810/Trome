@@ -78,12 +78,34 @@ export function parseDisabledFeatures(raw: string): ReadonlySet<string> {
   );
 }
 
+/**
+ * Features other features import or the browser chrome depends on. They are
+ * never removed by `noraneko.features.disabled` (switching workspaces off
+ * would also hide the tabs of other workspaces).
+ */
+export const REQUIRED_FEATURES: ReadonlySet<string> = new Set([
+  // common
+  "workspaces",
+  "designs",
+  "ui-custom",
+  "modal-parent",
+  "chrome-css",
+  "tab",
+  "tabbar",
+  // static
+  "overrides",
+  "prefs",
+]);
+
 /** Module keys whose feature is not in `disabled`, order kept. */
 export function withoutDisabledFeatures(
   moduleKeys: readonly string[],
   disabled: ReadonlySet<string>,
 ): string[] {
-  return moduleKeys.filter((key) => !disabled.has(featureNameOf(key)));
+  return moduleKeys.filter((key) => {
+    const name = featureNameOf(key);
+    return REQUIRED_FEATURES.has(name) || !disabled.has(name);
+  });
 }
 
 export function planFeatureLoading(

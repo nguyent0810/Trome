@@ -107,7 +107,26 @@ function testBrokenDisabledPrefIsIgnored(): void {
   }
 }
 
+function testRequiredFeaturesCannotBeDisabled(): void {
+  const disabled = parseDisabledFeatures(
+    '["workspaces","./designs/index.ts","./overrides/index.ts","mouse-gesture"]',
+  );
+  assertEquals(
+    withoutDisabledFeatures(
+      [...ALL, "./designs/index.ts", "./overrides/index.ts"],
+      disabled,
+    ).join(","),
+    "./workspaces/index.ts,./tab-stacks/index.ts,./split-view/index.ts," +
+      "./designs/index.ts,./overrides/index.ts",
+    "only optional features are removed; required ones keep loading",
+  );
+}
+
 const tests: TestCase[] = [
+  {
+    name: "required features cannot be disabled",
+    fn: testRequiredFeaturesCannotBeDisabled,
+  },
   {
     name: "noraneko.features.disabled is subtracted",
     fn: testDisabledFeaturesAreSubtracted,
