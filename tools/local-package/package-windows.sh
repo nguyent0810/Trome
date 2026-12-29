@@ -19,7 +19,6 @@ RUNTIME_DIR="${RUNTIME_DIR:-/c/trome-build/runtime}"
 CACHE_DIR="${CACHE_DIR:-/c/trome-build/cache}"
 OUT_DIR="${OUT_DIR:-/c/trome-build/out}"
 ARTIFACT_NAME="floorp-windows-x86_64-moz-artifact.zip"
-RELEASE_BASE="https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download"
 
 # MozillaBuild's login shell keeps a minimal PATH; add Deno (winget, scoop or
 # the official installer) if it is not already there.
@@ -132,17 +131,36 @@ for p in .github/patches/packaging/*.patch; do
 done
 
 # --- 5. Prebuilt runtime artifact (cached) ---
+# Newest successful [PGO] (PGO + LTO) daily release built from this Runtime
+# commit; "releases/latest" may be a non-PGO build (see runtime_release.py).
+# RUNTIME_TAG=daily-N overrides the choice (offline rebuilds).
+# Unlike CI, this does not switch the Runtime checkout to the release's
+# commit: $RUNTIME_DIR is a long-lived tree with its own obj dir, so a
+# mismatch stops here and the resolver prints which commit to check out.
 step "Runtime artifact"
-if [ ! -s "$CACHE_DIR/$ARTIFACT_NAME" ] || [ -n "$(find "$CACHE_DIR/$ARTIFACT_NAME" -mtime +7 2>/dev/null)" ]; then
-  curl -fL "$RELEASE_BASE/$ARTIFACT_NAME" -o "$CACHE_DIR/$ARTIFACT_NAME"
+PYTHON="$(command -v python3 || command -v python || echo "$(cygpath -u "${MOZILLABUILD:-C:/mozilla-build/}")/python3/python3.exe")"
+if [ -z "${RUNTIME_TAG:-}" ]; then
+  eval "$("$PYTHON" -I "$TROME_SRC/tools/local-package/runtime_release.py" \
+    --sha "$(git rev-parse HEAD)" --asset "$ARTIFACT_NAME" | tr -d '\r')"
 fi
+ARTIFACT_FILE="$CACHE_DIR/$RUNTIME_TAG/$ARTIFACT_NAME"
+if [ ! -s "$ARTIFACT_FILE" ]; then
+  mkdir -p "$CACHE_DIR/$RUNTIME_TAG"
+  curl -fL "https://github.com/Floorp-Projects/Floorp-Runtime/releases/download/$RUNTIME_TAG/$ARTIFACT_NAME" \
+    -o "$ARTIFACT_FILE.part"
+  mv "$ARTIFACT_FILE.part" "$ARTIFACT_FILE"
+fi
+if [ -n "${RUNTIME_SHA256:-}" ]; then
+  echo "$RUNTIME_SHA256  $ARTIFACT_FILE" | sha256sum -c -
+fi
+echo "Runtime $RUNTIME_TAG: $ARTIFACT_FILE"
 
 # --- 6. Build Trome UI, mach build, inject ---
 step "Build Trome (before-mach)"
 ( cd noraneko && NODE_ENV=production deno task feles-build build --phase before-mach )
 
 step "mach build"
-MOZ_ARTIFACT_FILE="$(cygpath -m "$CACHE_DIR/$ARTIFACT_NAME")" ./mach build
+MOZ_ARTIFACT_FILE="$(cygpath -m "$ARTIFACT_FILE")" ./mach build
 
 step "Inject Trome (after-mach)"
 DIST_ROOT="$RUNTIME_DIR/obj-artifact-build-output/dist"

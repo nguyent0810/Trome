@@ -613,6 +613,47 @@ jobs:
                 if (!/^[0-9a-fA-F]{40}$/.test(runtimeRef || "")) {
                   fail(`Legacy Runtime run has an invalid head SHA: ${runtimeRef}`);
                 }
+              } else if (!prQA) {
+                // Legacy release path. "releases/latest" can be a non-PGO
+                // build (daily-1237 was one), so take the newest successful
+                // "Daily Runtime Build [PGO]" release and build from the
+                // Runtime commit that release was made from. Same rules as
+                // tools/local-package/runtime_release.py (unit-tested there).
+                const [owner, repo] = runtimeRepository.split("/");
+                const assetName = {
+                  windows: "floorp-windows-x86_64-moz-artifact.zip",
+                  linux: "floorp-linux-x86_64-moz-artifact.tar.xz",
+                  linuxAarch64: "floorp-linux-aarch64-moz-artifact.tar.xz",
+                  mac: "floorp-macOS-universal-moz-artifact.dmg",
+                }[contract.key];
+                const { data: releases } = await github.rest.repos.listReleases({
+                  owner, repo, per_page: 100,
+                });
+                const { data: { workflow_runs: runs } } =
+                  await github.rest.actions.listWorkflowRuns({
+                    owner, repo, workflow_id: "daily-build.yml", per_page: 100,
+                  });
+                const runsByNumber = new Map(runs.map((run) => [run.run_number, run]));
+                let chosen = null;
+                for (const release of releases) {
+                  const match = /^daily-(\d+)$/.exec(release.tag_name || "");
+                  if (!match || release.prerelease || release.draft) continue;
+                  const number = Number(match[1]);
+                  const run = runsByNumber.get(number);
+                  if (!run || run.conclusion !== "success" ||
+                      !(run.display_title || "").includes("[PGO]")) continue;
+                  const asset = (release.assets || []).find((a) => a.name === assetName);
+                  if (!/^sha256:[0-9a-f]{64}$/.test(asset?.digest || "")) continue;
+                  if (!chosen || number > chosen.number) {
+                    chosen = { number, tag: release.tag_name, sha: run.head_sha,
+                               digest: asset.digest.slice(7) };
+                  }
+                }
+                if (!chosen) fail(`No successful [PGO] Runtime release has ${assetName}`);
+                validateSha("PGO Runtime release commit", chosen.sha);
+                runtimeRef = chosen.sha;
+                core.setOutput("legacy_release_tag", chosen.tag);
+                core.setOutput("legacy_release_sha256", chosen.digest);
               }
 
               core.setOutput("is_v2", "false");
@@ -1430,6 +1471,8 @@ jobs:
           PR_TAG: ${{ steps.provenance.outputs.pr_tag }}
           PR_SHA256: ${{ steps.provenance.outputs.pr_sha256 }}
           FRAMEWORK_SHA256: ${{ steps.provenance.outputs.pr_framework_sha256 }}
+          LEGACY_RELEASE_TAG: ${{ steps.provenance.outputs.legacy_release_tag }}
+          LEGACY_RELEASE_SHA256: ${{ steps.provenance.outputs.legacy_release_sha256 }}
         run: |
           mkdir -p ~/downloads
           if [[ "${{ inputs.pr_qa }}" == "true" ]]; then
@@ -1448,13 +1491,21 @@ jobs:
           if [[ "$CANON_PLATFORM" == *-x64 ]]; then
             CANON_PLATFORM="${CANON_PLATFORM%-x64}-x86_64"
           fi
+          # The provenance step chose the newest successful [PGO] release and
+          # checked out the Runtime commit it was built from; verify its digest.
+          set -euo pipefail
+          [[ "$LEGACY_RELEASE_TAG" =~ ^daily-[0-9]+$ ]] || { echo "No PGO Runtime release chosen" >&2; exit 1; }
+          [[ "$LEGACY_RELEASE_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "Bad Runtime digest" >&2; exit 1; }
+          RUNTIME_TAG="$LEGACY_RELEASE_TAG"
+          RUNTIME_SHA256="$LEGACY_RELEASE_SHA256"
+          echo "RUNTIME_TAG=$RUNTIME_TAG" >> "$GITHUB_ENV"
+          echo "Runtime release: $RUNTIME_TAG"
+          base="https://github.com/Floorp-Projects/Floorp-Runtime/releases/download/$RUNTIME_TAG"
+          curl -fL "$base/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
+          echo "$RUNTIME_SHA256  $HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}" | sha256sum -c -
           case "$CANON_PLATFORM" in
             "macOS-x86_64")
-              curl -L "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
-              curl -L "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}"
-              ;;
-            *)
-              curl -L "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${ARTIFACT_FROM_RELEASE_NAME}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME}"
+              curl -fL "$base/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}" -o "$HOME/downloads/${ARTIFACT_FROM_RELEASE_NAME_FRAMEWORK}"
               ;;
           esac
 
@@ -2380,6 +2431,7 @@ jobs:
         if: ${{ !inputs.pr_qa && inputs.provenance_mode == 'legacy' && env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID == 'false' }}
         run: |
           set -euo pipefail
+          [[ "${RUNTIME_TAG:-}" =~ ^daily-[0-9]+$ ]] || { echo "RUNTIME_TAG not set by the artifact download step" >&2; exit 1; }
           mkdir -p ~/downloads
           RAW_PLATFORM="${INPUT_PLATFORM:-${{ inputs.platform }}}"
           CANON_PLATFORM="${CANON_PLATFORM:-$RAW_PLATFORM}"
@@ -2396,7 +2448,7 @@ jobs:
           success=0
           for file in "${files[@]}"; do
             DOWNLOAD_PATH="$HOME/downloads/$file"
-            if curl -fL "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${file}" -o "$DOWNLOAD_PATH"; then
+            if curl -fL "https://github.com/Floorp-Projects/Floorp-Runtime/releases/download/${RUNTIME_TAG}/${file}" -o "$DOWNLOAD_PATH"; then
               unzip "$DOWNLOAD_PATH" -d ./obj-artifact-build-output/dist/host
               success=1
               break
@@ -2422,6 +2474,7 @@ jobs:
         if: ${{ !inputs.pr_qa && inputs.provenance_mode == 'legacy' && env.RUNTIME_ARTIFACT_WORKFLOW_RUN_ID == 'false' }}
         run: |
           set -euo pipefail
+          [[ "${RUNTIME_TAG:-}" =~ ^daily-[0-9]+$ ]] || { echo "RUNTIME_TAG not set by the artifact download step" >&2; exit 1; }
           mkdir -p ~/downloads ~/noraneko-dev
           RAW_PLATFORM="${INPUT_PLATFORM:-${{ inputs.platform }}}"
           CANON_PLATFORM="${CANON_PLATFORM:-$RAW_PLATFORM}"
@@ -2438,7 +2491,7 @@ jobs:
           success=0
           for file in "${files[@]}"; do
             DOWNLOAD_PATH="$HOME/downloads/$file"
-            if curl -fL "https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download/${file}" -o "$DOWNLOAD_PATH"; then
+            if curl -fL "https://github.com/Floorp-Projects/Floorp-Runtime/releases/download/${RUNTIME_TAG}/${file}" -o "$DOWNLOAD_PATH"; then
               unzip "$DOWNLOAD_PATH" -d ~/noraneko-dev
               success=1
               break
