@@ -9,8 +9,10 @@ a build without PGO/LTO. This picks the newest `daily-N` release that:
     artifact must match the sources `mach build` uses),
   - has the requested asset.
 
-Usage (prints shell assignments RUNTIME_TAG, RUNTIME_SHA256, RUNTIME_URL):
+Usage (prints shell assignments RUNTIME_TAG, RUNTIME_SHA256, RUNTIME_URL,
+RUNTIME_COMMIT, quoted for `eval`):
   python -I runtime_release.py --sha <runtime HEAD> --asset <file name>
+Without --sha any Runtime commit is accepted (RUNTIME_COMMIT says which).
 Set GITHUB_TOKEN to raise the API rate limit (public data, no scope needed).
 """
 
@@ -18,6 +20,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import sys
 import urllib.request
 
@@ -25,10 +28,14 @@ REPO = "Floorp-Projects/Floorp-Runtime"
 WORKFLOW = "daily-build.yml"
 API = "https://api.github.com"
 _DAILY = re.compile(r"^daily-(\d+)$")
+_DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
 def select_release(releases, runs, runtime_sha, asset_name):
-    """{"tag", "sha256", "url"} of the newest PGO release, or None."""
+    """{"tag", "sha256", "url", "commit"} of the newest PGO release, or None.
+
+    runtime_sha None accepts a release built from any Runtime commit.
+    """
     runs_by_number = {r.get("run_number"): r for r in runs}
     candidates = []
     for rel in releases:
@@ -38,17 +45,18 @@ def select_release(releases, runs, runtime_sha, asset_name):
         run = runs_by_number.get(int(match.group(1)))
         if (not run or run.get("conclusion") != "success"
                 or "[PGO]" not in (run.get("display_title") or "")
-                or run.get("head_sha") != runtime_sha):
+                or (runtime_sha is not None and run.get("head_sha") != runtime_sha)):
             continue
         asset = next((a for a in rel.get("assets") or []
                       if a.get("name") == asset_name), None)
         digest = (asset or {}).get("digest") or ""
-        if not digest.startswith("sha256:"):
+        if not _DIGEST.match(digest):
             continue
         candidates.append((int(match.group(1)), {
             "tag": rel["tag_name"],
             "sha256": digest[len("sha256:"):],
             "url": asset["browser_download_url"],
+            "commit": run.get("head_sha"),
         }))
     return max(candidates, key=lambda c: c[0])[1] if candidates else None
 
@@ -63,25 +71,40 @@ def _get(path):
         return json.load(response)
 
 
-def main():
+def shell_assignments(chosen):
+    """LF-only `NAME=value` lines, each value quoted for the shell."""
+    names = (("RUNTIME_TAG", "tag"), ("RUNTIME_SHA256", "sha256"),
+             ("RUNTIME_URL", "url"), ("RUNTIME_COMMIT", "commit"))
+    return "".join(f"{name}={shlex.quote(str(chosen[key]))}\n"
+                   for name, key in names)
+
+
+def main(argv=None, get=_get, stdout=sys.stdout, stderr=sys.stderr):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--sha", required=True, help="Floorp-Runtime commit")
+    parser.add_argument("--sha", help="Floorp-Runtime commit (default: any)")
     parser.add_argument("--asset", required=True)
-    args = parser.parse_args()
-    releases = _get(f"/repos/{REPO}/releases?per_page=100")
-    runs = _get(f"/repos/{REPO}/actions/workflows/{WORKFLOW}/runs"
-                "?per_page=100")["workflow_runs"]
+    args = parser.parse_args(argv)
+    releases = get(f"/repos/{REPO}/releases?per_page=100")
+    runs = get(f"/repos/{REPO}/actions/workflows/{WORKFLOW}/runs"
+               "?per_page=100")["workflow_runs"]
     chosen = select_release(releases, runs, args.sha, args.asset)
     if not chosen:
         print(f"No successful [PGO] Floorp-Runtime release built from {args.sha} "
-              f"has {args.asset}", file=sys.stderr)
+              f"has {args.asset}.", file=stderr)
+        newest = select_release(releases, runs, None, args.asset)
+        if newest:
+            print(f"Newest PGO release: {newest['tag']}, built from Runtime "
+                  f"commit {newest['commit']}. Check out that commit in the "
+                  "Runtime tree, or set RUNTIME_TAG to reuse a cached artifact.",
+                  file=stderr)
         return 1
-    print(f"RUNTIME_TAG={chosen['tag']}")
-    print(f"RUNTIME_SHA256={chosen['sha256']}")
-    print(f"RUNTIME_URL={chosen['url']}")
+    stdout.write(shell_assignments(chosen))
+    stdout.flush()
     return 0
 
 
 if __name__ == "__main__":
+    # LF only, so `eval` in a POSIX shell never sees a carriage return.
+    sys.stdout.reconfigure(newline="\n")
     sys.exit(main())

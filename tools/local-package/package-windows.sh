@@ -134,6 +134,9 @@ done
 # Newest successful [PGO] (PGO + LTO) daily release built from this Runtime
 # commit; "releases/latest" may be a non-PGO build (see runtime_release.py).
 # RUNTIME_TAG=daily-N overrides the choice (offline rebuilds).
+# Unlike CI, this does not switch the Runtime checkout to the release's
+# commit: $RUNTIME_DIR is a long-lived tree with its own obj dir, so a
+# mismatch stops here and the resolver prints which commit to check out.
 step "Runtime artifact"
 PYTHON="$(command -v python3 || command -v python || echo "$(cygpath -u "${MOZILLABUILD:-C:/mozilla-build/}")/python3/python3.exe")"
 if [ -z "${RUNTIME_TAG:-}" ]; then
