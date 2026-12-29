@@ -30,6 +30,15 @@ const TAB_EVENTS = [
   "TabSplitViewDeactivate",
 ] as const;
 
+/** `ownerGlobal` is not exposed to this scope; the document's view is. */
+function windowOf(
+  node: Element | null,
+): (Window & { gBrowser?: EntryGBrowser }) | null {
+  return (node?.ownerDocument?.defaultView as
+    | (Window & { gBrowser?: EntryGBrowser })
+    | null) ?? null;
+}
+
 function buttonIn(doc: Document | null | undefined): XULElement | null {
   return (doc?.getElementById(SPLIT_ENTRY_WIDGET_ID) as XULElement | null) ??
     null;
@@ -40,8 +49,7 @@ function syncButton(node?: XULElement): void {
   const button = node ?? buttonIn(document);
   if (!button) return;
   // The widget is shared by all windows: read the button's own window.
-  const win = button.ownerGlobal as (Window & { gBrowser?: EntryGBrowser }) |
-    null;
+  const win = windowOf(button);
   const active = !!win?.gBrowser?.selectedTab?.splitview;
   button.toggleAttribute("checked", active);
   button.setAttribute("aria-pressed", String(active));
@@ -81,10 +89,7 @@ export function initSplitEntryButton(): void {
       removable: true,
       defaultArea: CustomizableUI.AREA_NAVBAR,
       onCommand: (event: Event) => {
-        const win = (event.target as Element | null)?.ownerGlobal as
-          | (Window & { gBrowser?: EntryGBrowser })
-          | undefined;
-        const gBrowser = win?.gBrowser;
+        const gBrowser = windowOf(event.target as Element | null)?.gBrowser;
         if (!gBrowser) return;
         try {
           toggleSplitView(gBrowser);
