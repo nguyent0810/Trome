@@ -68,10 +68,14 @@ export class TabSleepIndicator {
         return text;
       }
     };
+    const hadOwn = Object.hasOwn(browser, "getTabTooltip");
     browser.getTabTooltip = wrapped;
     this.restoreTooltip = () => {
-      if (browser.getTabTooltip === wrapped) {
+      if (browser.getTabTooltip !== wrapped) return;
+      if (hadOwn) {
         browser.getTabTooltip = original;
+      } else {
+        delete browser.getTabTooltip;
       }
     };
   }

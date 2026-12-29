@@ -476,8 +476,9 @@ panel[type="arrow"] {
 }
 
 @media not (forced-colors: active) {
+  /* Menus and panels are floating layers: the opaque overlay tone. */
   :root:not([lwtheme]) :is(menupopup, panel) {
-    --panel-background-color: var(--trome-raised);
+    --panel-background-color: var(--trome-overlay);
     --panel-text-color: var(--trome-text);
     --panel-border-color: var(--trome-border);
   }

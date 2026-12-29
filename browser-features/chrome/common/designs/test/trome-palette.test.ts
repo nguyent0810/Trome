@@ -245,7 +245,10 @@ function testTanRungTokensInSkin(): void {
     const value = `light-dark(${pair.light}, ${pair.dark})`.toLowerCase();
     assert(css.includes(`${name}: ${value}`), `trome.css ${name} = ${value}`);
   }
-  assert(!css.includes("backdrop-filter"), "trome.css has no backdrop-filter");
+  assert(
+    !/backdrop-filter\s*:/.test(css),
+    "trome.css declares no backdrop-filter",
+  );
 }
 
 export async function runAllTests(): Promise<void> {
