@@ -2031,9 +2031,18 @@ export class CommandPaletteController {
       .map((c) => ({ ...c, category: "recent" as string }));
 
     const otherCommands = allCommands
-      .filter((c) => !recentSet.has(c.id))
+      .filter((c) => !recentSet.has(c.id) && c.category !== SOCIAL_CATEGORY)
       .sort((a, b) => (freqs[b.id] ?? 0) - (freqs[a.id] ?? 0));
 
-    return [...recentCommands, ...otherCommands];
+    // Sidebar apps (Trome): only "Jump to unread messages" and the apps with
+    // unread messages, so the opening list is not crowded by every app.
+    const social = getSocialCommands(this.targetWindow);
+    const maxPerCategory = getMaxResultsPerCategory();
+    const socialGroup = buildSocialGroup("", social.apps, social.actions, {
+      limit: maxPerCategory > 0 ? maxPerCategory : Number.MAX_SAFE_INTEGER,
+      excludeIds: recentSet,
+    });
+
+    return [...recentCommands, ...socialGroup, ...otherCommands];
   }
 }

@@ -25,6 +25,7 @@ export type { SocialRailApi, SocialStrings };
 export const SOCIAL_CATEGORY = "social";
 
 const APP_COMMAND_PREFIX = "__app__";
+const STRICT_WORD_SCORE = 50;
 
 export const JUMP_TO_UNREAD_ID = "trome-jump-to-unread";
 export const TOGGLE_FOCUS_ID = "trome-toggle-focus-mode";
@@ -147,8 +148,11 @@ function scoreAndSort(
   commands: readonly PaletteCommand[],
   strict: boolean,
 ): PaletteCommand[] {
-  // A subsequence-only match scores at most one point per typed character.
-  const minScore = strict ? query.replace(/\s+/g, "").length + 1 : 1;
+  // fuzzyScore per word: label 60+, keyword 50+, description 30+, loose
+  // subsequence a point per letter. Strict keeps label and keyword matches:
+  // "zalo" should not pull in "Open App Catalog" for its description.
+  const words = query.split(/\s+/).filter(Boolean).length;
+  const minScore = strict ? STRICT_WORD_SCORE * words : 1;
   return commands
     .map((command) => ({ command, score: fuzzyScore(query, command) }))
     .filter(({ score }) => score >= minScore)
@@ -193,7 +197,6 @@ function action(
     keywords: [
       ...englishKeywords,
       foldDiacritics(label),
-      foldDiacritics(description),
     ],
     fn,
   };

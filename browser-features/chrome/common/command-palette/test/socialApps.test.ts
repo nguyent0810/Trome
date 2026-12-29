@@ -358,6 +358,21 @@ const rawTests: TestCase[] = [
         "action by label",
       );
       assertEquals(
+        ids(buildSocialGroup("unread", apps, actions, { limit: 5 })).join(),
+        "trome-jump-to-unread",
+        "action by keyword",
+      );
+      const catalog = buildSocialActions(
+        fakeApi(rail, [], { showCatalog: () => {} }),
+        { ...strings, openCatalogDescription: "Add Zalo and other apps" },
+      );
+      assert(
+        !buildSocialGroup("zalo", apps, catalog, { limit: 5 }).some((c) =>
+          c.id === "trome-open-app-catalog"
+        ),
+        "a description-only match stays out of the global group",
+      );
+      assertEquals(
         ids(
           buildSocialGroup("zalo", apps, actions, {
             limit: 5,

@@ -153,6 +153,27 @@ tests.push(
       }),
   },
   {
+    name: "opening list shows unread apps only, after jump to unread",
+    fn: () =>
+      withPalette(async (_search, ctrl) => {
+        ctrl.togglePalette();
+        try {
+          const rows = ctrl.state.filteredCommands();
+          assertEquals(
+            rows.slice(0, 3).map((r) => r.id).join(),
+            "trome-jump-to-unread,__app__social-zalo,__app__social-messenger",
+            "jump, then unread apps",
+          );
+          assert(
+            !rows.some((r) => r.id === "__app__social-telegram"),
+            "read apps stay out of the opening list",
+          );
+        } finally {
+          ctrl.hidePalette();
+        }
+      }),
+  },
+  {
     name: "social actions are searchable",
     fn: () =>
       withPalette(async (search) => {
