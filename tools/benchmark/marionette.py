@@ -58,6 +58,8 @@ class Marionette:
     def chrome(self, script_timeout_ms=180000):
         self.command("Marionette:SetContext", {"value": "chrome"})
         self.command("WebDriver:SetTimeouts", {"script": script_timeout_ms})
+        # A slow script must time out in the browser, not in the socket.
+        self.socket.settimeout(script_timeout_ms / 1000 + 30)
 
     def script(self, source, *args):
         result = self.command("WebDriver:ExecuteScript",

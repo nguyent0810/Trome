@@ -343,3 +343,22 @@ def parse_samples(text):
     if len(set(names)) != len(names):
         raise ValueError("sample names must be unique")
     return sorted(schedule, key=lambda entry: entry[1])
+
+
+def free_port():
+    """A TCP port on 127.0.0.1 that nothing listens on right now."""
+    import socket
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def session_belongs(browser_pid, tree_pids):
+    """Whether a Marionette session answered from the browser we launched."""
+    return browser_pid is not None and browser_pid in tree_pids
+
+
+def run_order(labels, run_index):
+    """Browser order for run n: as given on odd runs, reversed on even ones,
+    so neither browser always runs first on a warmer or quieter machine."""
+    return list(labels) if run_index % 2 else list(reversed(labels))

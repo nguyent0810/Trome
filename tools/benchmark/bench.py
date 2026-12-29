@@ -62,7 +62,6 @@ DEFAULT_SAMPLES = {
     "tabs": "settled:90,late:390",
     "sidebar": "settled:90,m10:600,m30:1800",
 }
-MARIONETTE_PORT = 2929
 
 DEFAULT_TROME = Path(r"C:\Users\Admin\Apps\Trome\floorp.exe")
 DEFAULT_CHROME = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
@@ -133,10 +132,12 @@ def browser_args(kind, exe, profile, verify, urls, marionette=False):
     return args + urls
 
 
-def trome_prefs(scenario, marionette):
+def trome_prefs(scenario, marionette_port=None):
     prefs = {}
-    if marionette:
-        prefs.update({"marionette.port": MARIONETTE_PORT,
+    if marionette_port:
+        # A free port per launch, so the harness never drives another
+        # browser (a dev build of another agent, a leftover run).
+        prefs.update({"marionette.port": marionette_port,
                       # Do not let Marionette change any other preference.
                       "remote.prefs.recommended": False})
     if scenario == "sidebar":
@@ -312,8 +313,10 @@ def remove_dir(path):
     log(f"could not remove {path}")
 
 
-def launch(browser, profile, args, urls, marionette):
+def launch(browser, profile, args, urls, marionette, scenario):
     """Start the browser; return (process roots, startup timings, client)."""
+    port = benchcore.free_port() if marionette else None
+    write_user_js(browser, profile, scenario, port)
     cmd = browser_args(browser["kind"], browser["exe"], profile, args.verify,
                        urls, marionette)
     t0_epoch = time.time()
@@ -342,14 +345,23 @@ def launch(browser, profile, args, urls, marionette):
         time.sleep(0.02)
     client = None
     if marionette:
+        verified = False
         try:
-            client = Marionette.connect(MARIONETTE_PORT,
-                                        alive=lambda: bool(tree(roots)))
+            client = Marionette.connect(port, alive=lambda: bool(tree(roots)))
             client.chrome()
+            pid = client.script("return Services.appinfo.processID;")
+            if not benchcore.session_belongs(pid, tree(roots)):
+                raise RuntimeError(f"Marionette on port {port} is not our browser "
+                                   f"(pid {pid}); run aborted")
+            verified = True
             ready = ready_epoch(client)
             timings["skeleton_ui"] = client.script(
                 "return Services.startup.showedPreXULSkeletonUI;")
         except Exception:
+            if client is not None and not verified:
+                # Another browser may have answered: never quit it.
+                client.close()
+                client = None
             close_browser(roots, timeout=5, client=client)
             raise
         if ready:
@@ -357,34 +369,42 @@ def launch(browser, profile, args, urls, marionette):
     return roots, timings, client, t0
 
 
-def write_user_js(browser, profile, scenario, marionette):
+def write_user_js(browser, profile, scenario, marionette_port):
     base = (browser["user_js"].read_text(encoding="utf-8")
             if browser.get("user_js") else "")
-    prefs = trome_prefs(scenario, marionette) if browser["kind"] == "firefox" else {}
+    prefs = (trome_prefs(scenario, marionette_port)
+             if browser["kind"] == "firefox" else {})
     if base or prefs:
         (profile / "user.js").write_text(benchcore.user_js(prefs, base),
                                          encoding="utf-8")
 
 
 def run_startup(browser, index, args):
-    """First start on a new profile, then --warm restarts of the same one."""
+    """First start on a new profile, then --warm restarts of the same one.
+
+    Trome runs without Marionette (as a user starts it) unless --ready asks
+    for Gecko's sessionRestored milestone, which needs it.
+    """
     profile = Path(tempfile.mkdtemp(prefix=f"bench-{browser['label']}-",
                                     dir=args.work))
-    marionette = browser["kind"] == "firefox"
-    write_user_js(browser, profile, "startup", marionette)
+    marionette = browser["kind"] == "firefox" and args.ready
     log(f"{browser['label']} startup run {index}")
     attempts = []
-    for attempt in range(args.warm + 1):
-        roots, timings, client, _ = launch(browser, profile, args, [], marionette)
-        time.sleep(args.startup_wait)
-        close_browser(roots, client=client)
-        log(f"  {'first' if attempt == 0 else 'warm'}: {timings}")
-        attempts.append(timings)
-        time.sleep(3)
-    remove_dir(profile)
+    try:
+        for attempt in range(args.warm + 1):
+            roots, timings, client, _ = launch(browser, profile, args, [],
+                                               marionette, "startup")
+            time.sleep(args.startup_wait)
+            close_browser(roots, client=client)
+            log(f"  {'first' if attempt == 0 else 'warm'}: {timings}")
+            attempts.append(timings)
+            time.sleep(3)
+    finally:
+        remove_dir(profile)
     first, warm = attempts[0], attempts[1:]
     return {
         "label": browser["label"], "run": index, "samples": {}, "tabs": None,
+        "marionette": marionette,
         "startup_visible_s": first["startup_visible_s"],
         "startup_s": first["startup_s"], "ready_s": first["ready_s"],
         "startup_warm_visible_s": benchcore.median(
@@ -402,14 +422,17 @@ def run_once(browser, index, args):
                                     dir=args.work))
     is_trome = browser["kind"] == "firefox"
     marionette = is_trome and (args.scenario == "sidebar" or args.about_memory)
-    write_user_js(browser, profile, args.scenario, marionette)
     log(f"{browser['label']} run {index}: starting ({args.scenario})")
-    roots, timings, client, t0 = launch(
-        browser, profile, args, scenario_urls(browser["kind"], args.scenario),
-        marionette)
+    try:
+        roots, timings, client, t0 = launch(
+            browser, profile, args, scenario_urls(browser["kind"], args.scenario),
+            marionette, args.scenario)
+    except Exception:
+        remove_dir(profile)
+        raise
     log(f"  windows: {timings}")
     result = {"label": browser["label"], "run": index, **timings,
-              "samples": {}, "tabs": None}
+              "marionette": marionette, "samples": {}, "tabs": None}
     try:
         if client and args.scenario == "sidebar":
             result["sidebar_opened"] = open_sidebar_apps(client, args.app_gap)
@@ -424,18 +447,22 @@ def run_once(browser, index, args):
         last_at = schedule[-1][1]
         cpu_start_at = last_at - args.cpu_idle if args.cpu_idle else None
         cpu_start = None
-        dumps = args.out / "about-memory"
+        dumps = args.out.resolve() / "about-memory"
         for name, at in schedule:
-            if cpu_start_at is not None and cpu_start is None and cpu_start_at <= at:
+            if cpu_start_at is not None and at == last_at:
+                # Starts after the previous sample (about:memory dump, session
+                # file read) has finished, never during it.
                 wait_until(cpu_start_at)
                 if args.background == "minimize":
                     for hwnd, _ in winproc.visible_windows(tree(roots)):
                         winproc.minimize(hwnd)
                 cpu_start = cpu_snapshot(roots, browser["exe"].parent)
+                cpu_t0 = time.perf_counter()
             wait_until(at)
             if cpu_start is not None and at == last_at:
                 result["cpu_idle"] = benchcore.cpu_delta(
                     cpu_start, cpu_snapshot(roots, browser["exe"].parent))
+                result["cpu_idle"]["window_s"] = round(time.perf_counter() - cpu_t0, 1)
                 result["cpu_idle_s"] = result["cpu_idle"]["cpu_s"]
             data = sample(roots, browser["exe"].parent)
             if client:
@@ -489,6 +516,9 @@ def main():
                         help="seconds between opening two sidebar apps")
     parser.add_argument("--warm", type=int, default=5,
                         help="startup scenario: warm restarts per run")
+    parser.add_argument("--ready", action="store_true",
+                        help="startup scenario: start Trome with Marionette to "
+                             "also record sessionRestored (adds -marionette)")
     parser.add_argument("--startup-wait", type=float, default=8.0,
                         help="startup scenario: seconds to stay open per start")
     parser.add_argument("--pause", type=int, default=15,
@@ -560,7 +590,10 @@ def main():
     if args.runs < 1:
         parser.error("--runs must be at least 1")
     for index in range(1, args.runs + 1):
-        for browser in browsers:  # interleaved to spread background noise
+        # Interleaved, and the order flips every run, so background noise and
+        # disk-cache warmth do not always favour the same browser.
+        for label in benchcore.run_order([b["label"] for b in browsers], index):
+            browser = next(b for b in browsers if b["label"] == label)
             runs.append(run_once(browser, index, args))
             table = write_report(args.out, meta, runs)
             time.sleep(args.pause)

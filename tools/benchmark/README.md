@@ -22,8 +22,9 @@ Scenarios (`--scenario`):
   `settled:90,m10:600,m30:1800`. Final runs add `--cpu-idle 300`.
 - `startup`: no URLs; one first start on a new profile, then `--warm 5`
   restarts of the same profile. Reports time to the first visible window
-  (Trome's pre-XUL skeleton window has no title), to the titled window, and
-  for Trome to "browser ready" (Gecko's `sessionRestored` milestone).
+  and to the titled window. Trome runs without Marionette, as a user starts
+  it; `--ready` adds `-marionette` to also record "browser ready" (Gecko's
+  `sessionRestored` milestone).
 
 Round 4 final run, interleaved, 3 runs each:
 
@@ -36,7 +37,7 @@ python -I tools/benchmark/bench.py --scenario startup --runs 3 --out tools/bench
 Options: `--browsers trome,chrome,trome-no-ublock,trome-userjs`,
 `--samples name:seconds,...` (seconds after launch), `--cpu-idle N`,
 `--background minimize|none`, `--about-memory`, `--app-gap 3`,
-`--warm 5`, `--trome <floorp.exe>`, `--chrome <chrome.exe>`,
+`--warm 5`, `--ready`, `--trome <floorp.exe>`, `--chrome <chrome.exe>`,
 `--user-js <file>` (A/B-test prefs on the installed build), `--verify`
 (read Chrome's tab list over a DevTools port; off for real runs),
 `--rerender` (rebuild results.md from results.json).
@@ -45,15 +46,19 @@ Options: `--browsers trome,chrome,trome-no-ublock,trome-userjs`,
 
 1. Creates a fresh, empty profile directory. For Trome it writes a `user.js`
    with the A/B prefs (`--user-js`) and, when Marionette is used, only
-   `marionette.port` and `remote.prefs.recommended=false` (so Marionette
+   `marionette.port` (a free port chosen for each launch) and
+   `remote.prefs.recommended=false` (so Marionette
    changes no other preference). In the sidebar scenario it also sets
    `floorp.panelSidebar.openedPanels` to the 7 apps, as for a user who has
    used them before (Trome then preloads the chat apps itself).
 2. Launches the browser with the scenario's URLs on the command line:
    - Trome: `floorp.exe [-marionette] -no-remote -profile <dir> <url>...`
-     (Marionette in the sidebar and startup scenarios and with
-     `--about-memory`; started with `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` so it
-     may run chrome-context scripts).
+     (Marionette in the sidebar scenario, with `--about-memory`, and in the
+     startup scenario with `--ready`; started with
+     `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` so it may run chrome-context
+     scripts). The harness first checks that `Services.appinfo.processID`
+     belongs to the process tree it launched; if not, the run is aborted
+     and that browser is left alone.
    - Chrome: `chrome.exe --user-data-dir=<dir> --no-first-run
      --no-default-browser-check <url>...`
 3. **Startup**: time from process creation to the first visible top-level
@@ -70,7 +75,9 @@ Options: `--browsers trome,chrome,trome-no-ublock,trome-userjs`,
    about:memory) and summarized per process (explicit including
    heap-unclassified, resident-unique, top-level explicit categories).
 6. **CPU when idle** (`--cpu-idle N`): the windows are minimized N seconds
-   before the last sample and the CPU time (user + kernel) used by the
+   before the last sample (or, if the previous sample's work overran, as
+   soon as it finished; the real length is `cpu_idle.window_s`) and the CPU
+   time (user + kernel) used by the
    process tree in those N quiet seconds is recorded. Processes that exit
    in the window are counted in `cpu_idle.exited`; their last seconds are
    lost.
@@ -78,8 +85,9 @@ Options: `--browsers trome,chrome,trome-no-ublock,trome-userjs`,
    waits for the tree to exit (kills only that tree after 45 s), deletes
    the profile.
 
-Browsers are interleaved (Trome, Chrome, Trome, ...) so background noise is
-spread over both, and medians are reported.
+Browsers are interleaved and the order flips every run (Trome, Chrome;
+Chrome, Trome; ...) so background noise and disk-cache warmth are spread
+over both, and medians are reported.
 
 The process tree is every process whose parent chain leads to the launched
 PID (the Gecko launcher process exits early; its children still carry its PID

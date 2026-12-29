@@ -222,6 +222,11 @@ build cannot patch mozglue. `Services.startup.showedPreXULSkeletonUI`
 stayed false even when the window appeared, so the harness relies on the
 window timings.
 
+The phase-1 startup numbers were taken with `-marionette` (needed for
+`sessionRestored`) and Trome only, so they are not comparable with Chrome.
+The final run measures startup without Marionette (`--ready` is opt-in)
+and flips the browser order every run.
+
 **Pref candidates** (sidebar scenario, sample at 150 s, 2 runs each,
 interleaved, about:memory per process; `all-candidates.user.js` =
 `browser.ml.enable`, `browser.ml.chat.enabled`, `browser.ml.linkPreview.enabled`,

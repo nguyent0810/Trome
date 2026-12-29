@@ -351,3 +351,24 @@ class SampleScheduleTests(unittest.TestCase):
         for bad in ("m10", "m10:abc", "m10:-5", "a:1,a:2", ""):
             with self.assertRaises(ValueError):
                 benchcore.parse_samples(bad)
+
+
+class MarionettePortTests(unittest.TestCase):
+    def test_free_port_is_bindable_on_loopback(self):
+        import socket
+        port = benchcore.free_port()
+        self.assertTrue(1024 <= port <= 65535)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", port))
+
+    def test_session_belongs_only_to_our_process_tree(self):
+        self.assertTrue(benchcore.session_belongs(42, {7, 42}))
+        self.assertFalse(benchcore.session_belongs(99, {7, 42}))
+        self.assertFalse(benchcore.session_belongs(None, {7, 42}))
+
+
+class RunOrderTests(unittest.TestCase):
+    def test_alternates_browser_order_each_run(self):
+        self.assertEqual(benchcore.run_order(["trome", "chrome"], 1), ["trome", "chrome"])
+        self.assertEqual(benchcore.run_order(["trome", "chrome"], 2), ["chrome", "trome"])
+        self.assertEqual(benchcore.run_order(["a", "b", "c"], 3), ["a", "b", "c"])
