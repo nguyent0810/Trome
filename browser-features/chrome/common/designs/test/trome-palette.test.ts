@@ -20,6 +20,7 @@ import pagePaletteRaw from "#libs/ui/dai-lam-moc.css?raw";
 import pageTokensRaw from "#libs/ui/tokens.css?raw";
 import tromeStylesRaw from "@nora/skin/trome/css/trome.css?raw";
 import homeStylesRaw from "#features-pages/pages-newtab/src/globals.css?raw";
+import panelSidebarStylesRaw from "../../panel-sidebar/components/style.css?raw";
 import {
   assert,
   assertEquals,
@@ -121,6 +122,38 @@ function testPagePaletteMatches(): void {
   }
 }
 
+function testPageTokensMatchPalette(): void {
+  const css = normalize(pageTokensRaw);
+  const tokens: [string, keyof SchemePalette][] = [
+    ["--floorp-brand", "brand"],
+    ["--floorp-brand-hover", "brandHover"],
+    ["--trome-tint-strong", "tintStrong"],
+    ["--floorp-switch-off", "switchOff"],
+  ];
+  for (const [name, key] of tokens) {
+    assert(
+      css.includes(`${name}: ${lightDark(key)}`),
+      `tokens.css ${name} matches palette.ts ${key} (AA-checked)`,
+    );
+  }
+}
+
+function testPanelSidebarReadsTokens(): void {
+  const css = normalize(panelSidebarStylesRaw);
+  assert(
+    css.includes("var(--trome-unread,"),
+    "rail badges read --trome-unread",
+  );
+  assert(
+    css.includes("var(--trome-accent,"),
+    "rail focus mode and catalog read --trome-accent",
+  );
+  assert(
+    normalize(tromeStylesRaw).includes("--trome-unread: var(--trome-badge)"),
+    "the Trome skin defines --trome-unread from its badge colour",
+  );
+}
+
 function testPagesUseSharedPalette(): void {
   assert(
     pageTokensRaw.includes('@import "./dai-lam-moc.css"'),
@@ -139,6 +172,7 @@ function testOldGradientIsGone(): void {
       ["tokens.css", pageTokensRaw],
       ["dai-lam-moc.css", pagePaletteRaw],
       ["Trome Home globals.css", homeStylesRaw],
+      ["panel-sidebar style.css", panelSidebarStylesRaw],
     ] as const
   ) {
     const css = raw.toLowerCase();
@@ -161,6 +195,11 @@ export async function runAllTests(): Promise<void> {
     {
       name: "pages build on the shared palette",
       fn: testPagesUseSharedPalette,
+    },
+    { name: "page tokens match palette.ts", fn: testPageTokensMatchPalette },
+    {
+      name: "panel-sidebar sheet reads the Trome tokens",
+      fn: testPanelSidebarReadsTokens,
     },
     { name: "the teal/indigo gradient is gone", fn: testOldGradientIsGone },
   ]);

@@ -12,16 +12,18 @@
   /* Solid fills behind white text (>= 4.5:1 on both ends). */
   --trome-gradient-strong: var(--dlm-gradient-solid);
   --trome-tint: var(--dlm-tint);
-  --trome-tint-strong: light-dark(#C4E2D1, #194A40);
+  --trome-tint-strong: light-dark(#C9EFD9, #194A40);
   --trome-radius-box: var(--dlm-radius);
   --trome-radius-field: var(--dlm-radius-small);
   --trome-shadow: var(--dlm-shadow);
   --trome-duration: var(--dlm-duration);
   --trome-ease: var(--dlm-ease);
 
+  /* Literal light-dark() pairs below mirror palette.ts (brand, brandHover,
+   * tintStrong, switchOff); the palette test parses them. */
   --floorp-brand-deep: light-dark(var(--dlm-moss), #06121A);
-  --floorp-brand: var(--dlm-jade-deep);
-  --floorp-brand-hover: light-dark(#0B5F43, #128A62);
+  --floorp-brand: light-dark(#0E7553, #12845E);
+  --floorp-brand-hover: light-dark(#0B5F43, #11805C);
   --floorp-canvas: var(--dlm-surface);
   --floorp-subtle: var(--dlm-raised-2);
   --floorp-surface: var(--dlm-raised);
@@ -30,7 +32,7 @@
   --floorp-line: var(--dlm-line);
   --floorp-control-border: var(--dlm-control);
   --floorp-switch-on: light-dark(var(--dlm-jade-deep), #3FC08F);
-  --floorp-switch-off: light-dark(var(--dlm-control), #35505A);
+  --floorp-switch-off: light-dark(#6F8A81, #5E8279);
   --floorp-action: var(--dlm-accent);
   --floorp-focus: var(--dlm-accent);
   --floorp-on-purple: #fff;

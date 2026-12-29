@@ -60,6 +60,14 @@ export interface SchemePalette {
   gradientEnd: string;
   /** Solid divider/control border (non-text, >= 3:1 on surface). */
   control: string;
+  /** Solid brand fill behind white text (primary buttons, dialog accents);
+   * also >= 3:1 against surface and raised as a UI part. */
+  brand: string;
+  brandHover: string;
+  /** Stronger selected tint (chosen option); accent text stays AA. */
+  tintStrong: string;
+  /** Switch track when off (UI part, >= 3:1 on surface and raised). */
+  switchOff: string;
 }
 
 export const DARK: SchemePalette = {
@@ -76,6 +84,10 @@ export const DARK: SchemePalette = {
   gradientStart: BRAND.jadeLight,
   gradientEnd: "#4FB0D6",
   control: "#5E8279",
+  brand: "#12845E",
+  brandHover: "#11805C",
+  tintStrong: "#194A40",
+  switchOff: "#5E8279",
 };
 
 export const LIGHT: SchemePalette = {
@@ -92,6 +104,10 @@ export const LIGHT: SchemePalette = {
   gradientStart: BRAND.jade,
   gradientEnd: BRAND.lake,
   control: "#6F8A81",
+  brand: BRAND.jadeDeep,
+  brandHover: "#0B5F43",
+  tintStrong: "#C9EFD9",
+  switchOff: "#6F8A81",
 };
 
 /** White text sits on these solid fills (primary buttons, badges). */
@@ -169,6 +185,49 @@ export function contrastPairs(): ContrastPair[] {
         });
       }
     }
+    for (
+      const [fillName, fill] of [
+        ["brand", p.brand],
+        ["brandHover", p.brandHover],
+      ] as const
+    ) {
+      pairs.push({
+        name: `${scheme} white on ${fillName}`,
+        fg: "#FFFFFF",
+        bg: fill,
+        min: 4.5,
+      });
+    }
+    for (
+      const [bgName, bg] of [
+        ["surface", p.surface],
+        ["raised", p.raised],
+      ] as const
+    ) {
+      pairs.push(
+        { name: `${scheme} brand on ${bgName}`, fg: p.brand, bg, min: 3 },
+        {
+          name: `${scheme} switchOff on ${bgName}`,
+          fg: p.switchOff,
+          bg,
+          min: 3,
+        },
+      );
+    }
+    pairs.push(
+      {
+        name: `${scheme} text on tintStrong`,
+        fg: p.text,
+        bg: p.tintStrong,
+        min: 4.5,
+      },
+      {
+        name: `${scheme} accent on tintStrong`,
+        fg: p.accent,
+        bg: p.tintStrong,
+        min: 4.5,
+      },
+    );
     pairs.push({
       name: `${scheme} onAccent on accent`,
       fg: p.onAccent,
