@@ -4,10 +4,13 @@
 import {
   DEFAULT_IDLE_UNLOAD_MINUTES,
   idleUnloadMs,
+  isPanelInView,
   mayUnloadInBackground,
   panelsToPreload,
   parseOpenedPanels,
+  PRELOAD_IDLE_TIMEOUT_MS,
   rememberOpenedPanel,
+  unloadsOnMemoryPressure,
 } from "../utils/panel-lifecycle.ts";
 import { socialPresetPanels } from "../utils/social-preset.ts";
 import type { Panel, PanelSidebarConfig } from "../utils/type.ts";
@@ -120,6 +123,45 @@ function testChatPresetsKeepRunning(): void {
   );
 }
 
+function testMemoryPressureKinds(): void {
+  assert(unloadsOnMemoryPressure("low-memory"), "real low memory unloads");
+  assert(
+    unloadsOnMemoryPressure("low-memory-ongoing"),
+    "ongoing low memory unloads",
+  );
+  assert(
+    !unloadsOnMemoryPressure("heap-minimize"),
+    "idle reclaim and about:memory minimize must not unload apps",
+  );
+  assert(!unloadsOnMemoryPressure("low-memory-no-forward"), "unknown kinds");
+  assert(!unloadsOnMemoryPressure(null), "no data");
+}
+
+function testPanelInView(): void {
+  const shown = { selectedId: "a", sidebarVisible: true, windowHidden: false };
+  assert(isPanelInView("a", shown), "selected panel in a visible sidebar");
+  assert(!isPanelInView("b", shown), "other panels are out of view");
+  assert(
+    !isPanelInView("a", { ...shown, sidebarVisible: false }),
+    "closed or retracted sidebar hides the panel",
+  );
+  assert(
+    !isPanelInView("a", { ...shown, windowHidden: true }),
+    "minimized or occluded window hides the panel",
+  );
+  assert(
+    !isPanelInView("a", { ...shown, selectedId: null }),
+    "nothing selected",
+  );
+}
+
+function testPreloadWaitsForIdle(): void {
+  assert(
+    PRELOAD_IDLE_TIMEOUT_MS >= 5_000 && PRELOAD_IDLE_TIMEOUT_MS <= 30_000,
+    "a busy browser still preloads chat apps within half a minute",
+  );
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "idle unload delay", fn: testIdleUnloadMs },
@@ -127,6 +169,9 @@ export function runAllTests(): void {
     { name: "panels to preload", fn: testPanelsToPreload },
     { name: "opened panels", fn: testOpenedPanels },
     { name: "chat presets keep running", fn: testChatPresetsKeepRunning },
+    { name: "memory pressure kinds", fn: testMemoryPressureKinds },
+    { name: "panel in view", fn: testPanelInView },
+    { name: "preload waits for idle", fn: testPreloadWaitsForIdle },
   ];
   const failures: string[] = [];
   for (const test of tests) {

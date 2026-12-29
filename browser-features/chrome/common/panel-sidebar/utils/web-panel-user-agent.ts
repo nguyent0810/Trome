@@ -3,86 +3,43 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { isWebPanelChildUrl } from "./web-panel-context.ts";
+/**
+ * Mobile user agent of a web panel, set on its own browsing context as the
+ * responsive design mode does. Gecko then sends it in every request of the
+ * panel (documents, subresources, reloads) and reports it to the page's
+ * `navigator.userAgent`; other tabs and panels keep the normal one. No HTTP
+ * observer runs for the rest of the browser.
+ */
 
-const { BrowserWindowTracker } = ChromeUtils.importESModule(
-  "resource:///modules/BrowserWindowTracker.sys.mjs",
-);
-
-// Mobile User-Agent string for Android
-const MOBILE_UA =
+/** Android user agent that sites answer with their mobile layout. */
+export const MOBILE_USER_AGENT =
   "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Mobile Safari/537.36 Edg/114.0.1823.79";
 
-/** Own the HTTP override in the parent window, never in embedded panel realms. */
-export function observeWebPanelRequests(ownerWindow: Window): () => void {
-  if (
-    ownerWindow.closed || ownerWindow.floorpWebPanelWindow ||
-    isWebPanelChildUrl(ownerWindow.location.href)
-  ) return () => {};
-
-  const topic = "http-on-modify-request";
-  const httpRequestObserver = {
-    QueryInterface: ChromeUtils.generateQI(["nsIObserver"]),
-    observe(subject: nsISupports, observedTopic: string): void {
-      if (
-        observedTopic !== topic || !(subject instanceof Ci.nsIHttpChannel)
-      ) return;
-
-      const channel = subject as nsIHttpChannel;
-      // Each parent owns only its own panels, including panels hidden for reuse.
-      if (!getWebPanelWindowByBrowserId(channel.browserId, [ownerWindow])) {
-        return;
-      }
-      try {
-        channel.setRequestHeader("User-Agent", MOBILE_UA, false);
-      } catch (error) {
-        console.error("[PanelSidebar] Failed to set User-Agent:", error);
-      }
-    },
-  };
-
-  let observing = true;
-  const dispose = () => {
-    if (!observing) return;
-    observing = false;
-    ownerWindow.removeEventListener("unload", dispose);
-    Services.obs.removeObserver(httpRequestObserver, topic);
-  };
-  Services.obs.addObserver(httpRequestObserver, topic, false);
-  // Native window close and Solid/HMR cleanup may both call this disposer.
-  ownerWindow.addEventListener("unload", dispose, { once: true });
-  return dispose;
+/** Override for a panel: the mobile agent, or "" for the browser's own. */
+export function userAgentOverrideFor(
+  mobile: boolean | null | undefined,
+): string {
+  return mobile === true ? MOBILE_USER_AGENT : "";
 }
 
-export function getWebPanelWindowByBrowserId(
-  browserId: number,
-  windows: readonly Window[] = BrowserWindowTracker.orderedWindows,
-): Window | null {
-  // A missing ID must never match an uninitialized browser.
-  if (!Number.isSafeInteger(browserId) || browserId <= 0) return null;
-  for (const win of windows) {
-    if (win.closed) continue;
-    if (
-      win.floorpWebPanelWindow && win.floorpBmsUserAgent &&
-      win.floorpWebPanelContentBrowser?.isConnected !== false &&
-      win.floorpWebPanelContentBrowser?.browserId === browserId
-    ) return win;
+type UserAgentBrowser = {
+  browsingContext?: { customUserAgent: string } | null;
+};
 
-    // Web panels embed browser.xhtml inside a sidebar <browser>; those child
-    // windows are not necessarily in BrowserWindowTracker. Match the inner
-    // content browser, never the sidebar host or a normal browser tab.
-    for (
-      const host of win.document.querySelectorAll(".sidebar-panel-browser")
-    ) {
-      const child = (host as XULBrowserElement).browsingContext
-        ?.associatedWindow as Window | undefined;
-      if (
-        child?.floorpWebPanelWindow && !child.closed &&
-        child.floorpBmsUserAgent &&
-        child.floorpWebPanelContentBrowser?.isConnected !== false &&
-        child.floorpWebPanelContentBrowser?.browserId === browserId
-      ) return child;
-    }
+/**
+ * Apply the panel's agent to its content browser. Call before the first
+ * load; a change applies from the next load, so reload after it.
+ * Returns false when the browser has no browsing context yet.
+ */
+export function applyWebPanelUserAgent(
+  browser: UserAgentBrowser,
+  mobile: boolean | null | undefined,
+): boolean {
+  const context = browser.browsingContext;
+  if (!context) return false;
+  const wanted = userAgentOverrideFor(mobile);
+  if (context.customUserAgent !== wanted) {
+    context.customUserAgent = wanted;
   }
-  return null;
+  return true;
 }

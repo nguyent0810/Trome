@@ -11,6 +11,7 @@ import { WebSiteBrowser } from "../browsers/web-site-browser.tsx";
 import {
   isFloating,
   isPanelSidebarHoverPreview,
+  isPanelSidebarVisible,
   panelSidebarConfig,
   panelSidebarData,
   selectedPanelId,
@@ -20,24 +21,42 @@ import {
   setSelectedPanelId,
 } from "../data/data.ts";
 import type { Panel } from "../utils/type.ts";
-import { createEffect, on, onCleanup } from "solid-js";
+import { createEffect, createSignal, on, onCleanup } from "solid-js";
 import { getExtensionSidebarAction } from "../extension-panels.ts";
 import { WebsitePanel } from "../website-panel-window-parent.ts";
 import { addAccountPanel } from "../utils/social-containers.ts";
 import {
   idleUnloadMs,
+  isPanelInView,
   mayUnloadInBackground,
   OPENED_PANELS_PREF,
   panelsToPreload,
   parseOpenedPanels,
+  PRELOAD_IDLE_TIMEOUT_MS,
   rememberOpenedPanel,
-  STARTUP_PRELOAD_STAGGER_MS,
+  unloadsOnMemoryPressure,
 } from "../utils/panel-lifecycle.ts";
+import { markPanelHostActive } from "../utils/web-panel-activity.ts";
+import { getWebPanelContentBrowser } from "../utils/web-panel-browser.ts";
+import { applyWebPanelUserAgent } from "../utils/web-panel-user-agent.ts";
+import { announcePanelLiveStateChange } from "../utils/web-panel-live-events.ts";
+
+type IdleWindow = Window & {
+  requestIdleCallback(
+    callback: () => void,
+    options?: { timeout: number },
+  ): number;
+  cancelIdleCallback(handle: number): void;
+  isFullyOccluded?: boolean;
+  windowState?: number;
+  STATE_MINIMIZED?: number;
+};
 
 export class CPanelSidebar {
   private panelDisposers: Map<string, () => void> = new Map();
   private idleTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
-  private preloadTimers: Set<ReturnType<typeof setTimeout>> = new Set();
+  private preloadIdleHandle: number | null = null;
+  private readonly windowHidden = createSignal(isWindowHidden());
   private get parentElement() {
     return document?.getElementById("panel-sidebar-browser-box") as unknown as
       | XULElement
@@ -108,16 +127,34 @@ export class CPanelSidebar {
         }, { defer: true }),
       );
 
+      // Panels out of view run like background tabs. A minimized or covered
+      // window hides its panels as well.
+      const [, setWindowHidden] = this.windowHidden;
+      const onWindowVisibility = () => setWindowHidden(isWindowHidden());
+      document?.addEventListener("visibilitychange", onWindowVisibility);
+      window.addEventListener("sizemodechange", onWindowVisibility);
+      window.addEventListener("occlusionstatechange", onWindowVisibility);
+      createEffect(() => {
+        panelSidebarData();
+        this.syncPanelActivity();
+      });
+
+      // Only real low memory unloads: "heap-minimize" comes from idle
+      // reclaim and about:memory, see unloadsOnMemoryPressure().
       const memoryPressure = {
-        observe: () => this.unloadIdlePanelsNow(),
+        observe: (_subject: unknown, _topic: string, data: string | null) => {
+          if (unloadsOnMemoryPressure(data)) this.unloadIdlePanelsNow();
+        },
       };
       Services.obs.addObserver(memoryPressure, "memory-pressure");
       onCleanup(() => {
         Services.obs.removeObserver(memoryPressure, "memory-pressure");
+        document?.removeEventListener("visibilitychange", onWindowVisibility);
+        window.removeEventListener("sizemodechange", onWindowVisibility);
+        window.removeEventListener("occlusionstatechange", onWindowVisibility);
         for (const timer of this.idleTimers.values()) clearTimeout(timer);
         this.idleTimers.clear();
-        for (const timer of this.preloadTimers) clearTimeout(timer);
-        this.preloadTimers.clear();
+        this.cancelPreload();
       });
     };
     if (this.owner) runWithOwner(this.owner, exec);
@@ -156,6 +193,29 @@ export class CPanelSidebar {
     }
 
     return <BrowserComponent {...panel} />;
+  }
+
+  /**
+   * Mark each loaded web panel in view or not; the embedded window sets its
+   * page active to match (see web-panel-activity.ts). Reactive: re-runs when
+   * the selection, the sidebar or the window visibility changes.
+   */
+  public syncPanelActivity(): void {
+    const view = {
+      selectedId: selectedPanelId(),
+      sidebarVisible: isPanelSidebarVisible(),
+      windowHidden: this.windowHidden[0](),
+    };
+    for (const panel of panelSidebarData()) {
+      if (panel.type !== "web") continue;
+      const host = this.getBrowserElement(panel.id);
+      if (host) {
+        markPanelHostActive(
+          host as unknown as Element,
+          isPanelInView(panel.id, view),
+        );
+      }
+    }
   }
 
   private resetBrowsersFlex(): void {
@@ -197,6 +257,9 @@ export class CPanelSidebar {
     if (this.owner) runWithOwner(this.owner, exec);
     else createRoot(exec);
 
+    // Before the embedded window sets up its page, so a preloaded panel
+    // starts in the background.
+    this.syncPanelActivity();
     this.initBrowser(panel);
   }
 
@@ -343,28 +406,44 @@ export class CPanelSidebar {
     }
   }
 
-  /** Load the kept panels the user has used before, one at a time. */
+  /**
+   * Load the kept panels the user has used before, one per idle period:
+   * each embedded window is a sizeable chunk of main-thread work. Panels
+   * the user opens meanwhile are skipped; a busy browser still loads each
+   * within PRELOAD_IDLE_TIMEOUT_MS.
+   */
   public preloadKeptPanels(): void {
-    const opened = parseOpenedPanels(
-      Services.prefs.getStringPref(OPENED_PANELS_PREF, "[]"),
+    this.cancelPreload();
+    const next = () => {
+      this.preloadIdleHandle = null;
+      if (window.closed) return;
+      const opened = parseOpenedPanels(
+        Services.prefs.getStringPref(OPENED_PANELS_PREF, "[]"),
+      );
+      const loaded = new Set(
+        panelSidebarData().map((p) => p.id).filter((id) =>
+          this.isPanelLoaded(id)
+        ),
+      );
+      const [panel] = panelsToPreload(panelSidebarData(), opened, loaded);
+      if (!panel) return;
+      this.preloadPanel(panel);
+      this.preloadIdleHandle = (window as IdleWindow).requestIdleCallback(
+        next,
+        { timeout: PRELOAD_IDLE_TIMEOUT_MS },
+      );
+    };
+    this.preloadIdleHandle = (window as IdleWindow).requestIdleCallback(
+      next,
+      { timeout: PRELOAD_IDLE_TIMEOUT_MS },
     );
-    const loaded = new Set(
-      panelSidebarData().map((p) => p.id).filter((id) =>
-        this.isPanelLoaded(id)
-      ),
-    );
-    panelsToPreload(panelSidebarData(), opened, loaded).forEach(
-      (panel, index) => {
-        const timer = setTimeout(() => {
-          this.preloadTimers.delete(timer);
-          const current = this.getPanelData(panel.id);
-          if (current?.keepAlive && !window.closed) {
-            this.preloadPanel(current);
-          }
-        }, index * STARTUP_PRELOAD_STAGGER_MS);
-        this.preloadTimers.add(timer);
-      },
-    );
+  }
+
+  private cancelPreload(): void {
+    if (this.preloadIdleHandle !== null) {
+      (window as IdleWindow).cancelIdleCallback(this.preloadIdleHandle);
+      this.preloadIdleHandle = null;
+    }
   }
 
   public toggleKeepAlive(panelId: string): void {
@@ -459,6 +538,7 @@ export class CPanelSidebar {
     const browser = this.getBrowserElement(panelId);
     if (browser) {
       browser.remove();
+      if (document) announcePanelLiveStateChange(document);
     }
   }
 
@@ -501,13 +581,29 @@ export class CPanelSidebar {
       throw new Error(`Panel not found: ${panelId}`);
     }
 
-    // Toggle the userAgent property for the specified panel
+    const mobile = !panel.userAgent;
     setPanelSidebarData((prev) =>
-      prev.map((p) => p.id === panelId ? { ...p, userAgent: !p.userAgent } : p)
+      prev.map((p) => p.id === panelId ? { ...p, userAgent: mobile } : p)
     );
 
-    // Unload and reload the panel to apply the new user agent
-    this.unloadPanel(panelId);
-    this.changePanel(panelId);
+    // A loaded panel switches in place: the new agent applies from the
+    // reload on, for the page and its requests alike.
+    const browser = getWebPanelContentBrowser(panelId);
+    if (browser && applyWebPanelUserAgent(browser, mobile)) {
+      const chromeWindow = browser.ownerGlobal as
+        | (Window & { floorpBmsUserAgent?: unknown })
+        | null;
+      if (chromeWindow) chromeWindow.floorpBmsUserAgent = mobile;
+      browser.reload?.();
+    }
+    this.openPanel(panelId);
   }
+}
+
+/** Minimized, fully covered, or otherwise not shown. */
+function isWindowHidden(): boolean {
+  const win = window as IdleWindow;
+  return !!document?.hidden || win.isFullyOccluded === true ||
+    (win.STATE_MINIMIZED !== undefined &&
+      win.windowState === win.STATE_MINIMIZED);
 }

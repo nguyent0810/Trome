@@ -15,16 +15,11 @@ import { WebPanelPopupNotifications } from "./utils/web-panel-popup-notification
 import { isPanelSidebarEnabled, selectedPanelId } from "./data/data";
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { createEffect, onCleanup } from "solid-js";
-import { observeWebPanelRequests } from "./utils/webRequest.ts";
 import {
   ensureSocialPresetContainers,
   watchAccountContainers,
 } from "./utils/social-containers.ts";
-import {
-  samplePanelLiveStates,
-  watchPanelLiveStates,
-} from "./utils/panel-live-state.ts";
-import { STARTUP_PRELOAD_DELAY_MS } from "./utils/panel-lifecycle.ts";
+import { watchPanelLiveStates } from "./utils/panel-live-state.ts";
 import { installPanelRailApi } from "./utils/panel-rail-api.ts";
 import { watchFocusModeAudio } from "./utils/focus-mode-audio.ts";
 import { renderServiceCatalog } from "./components/service-catalog.tsx";
@@ -39,17 +34,15 @@ export default class PanelSidebar extends NoraComponentBase {
       return;
     }
 
-    onCleanup(observeWebPanelRequests(window));
     migratePanelSidebarData();
     ensureSocialPresetContainers();
     watchAccountContainers();
-    watchPanelLiveStates();
+    const readPanelLiveStates = watchPanelLiveStates();
     watchFocusModeAudio();
-    // Opening or unloading a panel shows at once, not on the next sample.
+    // Opening or closing a panel shows on the rail at once.
     createEffect(() => {
       selectedPanelId();
-      const timer = setTimeout(samplePanelLiveStates, 300);
-      onCleanup(() => clearTimeout(timer));
+      readPanelLiveStates();
     });
     const popupRouter = WebPanelPopupNotifications.install();
     // Show the prompts a web panel asked for while it was in the background.
@@ -72,12 +65,12 @@ export default class PanelSidebar extends NoraComponentBase {
     );
 
     // Kept chat panels load in one ordinary window per session: more windows
-    // would double memory use and notifications.
+    // would double memory use and notifications. They wait for the window's
+    // delayed startup, then for idle time (see preloadKeptPanels).
     if (claimPreloadWindow()) {
-      const timer = setTimeout(() => {
+      onCleanup(afterDelayedStartup(() => {
         if (isPanelSidebarEnabled()) ctx.preloadKeptPanels();
-      }, STARTUP_PRELOAD_DELAY_MS);
-      onCleanup(() => clearTimeout(timer));
+      }));
     }
   }
 }
@@ -105,4 +98,32 @@ function claimPreloadWindow(): boolean {
   }
   (window as PreloadMarkedWindow).floorpPanelPreloadOwner = true;
   return true;
+}
+
+type StartupWindow = Window & {
+  gBrowserInit?: { delayedStartupFinished?: boolean };
+};
+
+/** Run `callback` once this window finished its delayed startup. */
+function afterDelayedStartup(callback: () => void): () => void {
+  if ((window as StartupWindow).gBrowserInit?.delayedStartupFinished) {
+    callback();
+    return () => {};
+  }
+  const topic = "browser-delayed-startup-finished";
+  const observer = {
+    observe(subject: unknown) {
+      if (subject !== window) return;
+      Services.obs.removeObserver(observer, topic);
+      callback();
+    },
+  };
+  Services.obs.addObserver(observer, topic);
+  return () => {
+    try {
+      Services.obs.removeObserver(observer, topic);
+    } catch {
+      // Already removed after startup.
+    }
+  };
 }

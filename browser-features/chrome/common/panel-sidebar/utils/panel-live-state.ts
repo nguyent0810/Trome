@@ -8,9 +8,12 @@
  * title and unread count. The rail reads it for badges, tooltips and the
  * "sleeping" look; the Windows taskbar shows the window's total.
  *
- * Titles are sampled every two seconds rather than through title events: a
- * panel's inner window is torn down and rebuilt on unload, user-agent changes
- * and re-renders, and a few property reads per tick cost nothing measurable.
+ * Panels are read when something tells us they changed: a page title
+ * change, a panel loading or unloading (see web-panel-live-events.ts). There
+ * is no polling. The one timer left is a single follow-up read while a badge
+ * waits to clear (settleUnread needs two empty reads apart in time, as titles
+ * like Messenger's alternate between a count and a message); it stops once
+ * the badge has settled.
  */
 
 import { createEffect, createSignal, on, onCleanup } from "solid-js";
@@ -27,12 +30,16 @@ import {
 } from "./unread-badge.ts";
 import { getWebPanelContentBrowser } from "./web-panel-browser.ts";
 import { isFocusMode } from "./focus-mode-state.ts";
+import { PANEL_LIVE_STATE_EVENT } from "./web-panel-live-events.ts";
 
 const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs",
 );
 
-const SAMPLE_INTERVAL_MS = 2000;
+/** Delay of the follow-up read that lets a cleared badge go away. */
+export const SETTLE_RECHECK_MS = 2000;
+/** Title bursts (several changes in one task) are read once. */
+const COALESCE_MS = 50;
 
 type LiveStates = ReadonlyMap<string, WebPanelLiveState>;
 
@@ -68,8 +75,11 @@ function readTitle(panel: Panel): string | null {
 /** Per panel: empty samples seen in a row while a badge is still shown. */
 const emptyStreaks = new Map<string, number>();
 
-/** Read every web panel once; publish only when something changed. */
-export function samplePanelLiveStates(): void {
+/**
+ * Read every web panel once; publish only when something changed.
+ * Returns whether a badge still waits to clear (read again later).
+ */
+export function samplePanelLiveStates(): boolean {
   const previous = panelLiveStates();
   const next = new Map<string, WebPanelLiveState>();
   let changed = false;
@@ -108,11 +118,37 @@ export function samplePanelLiveStates(): void {
     setPanelLiveStates(next);
     updateTaskbarOverlay(next);
   }
+  for (const streak of emptyStreaks.values()) {
+    if (streak > 0) return true;
+  }
+  return false;
 }
 
-/** Start sampling for this window; stops with the owning root. */
-export function watchPanelLiveStates(): void {
-  const timer = setInterval(samplePanelLiveStates, SAMPLE_INTERVAL_MS);
+/**
+ * Read panels whenever one announces a change; stops with the owning root.
+ * Returns the function that schedules a read, for callers that know of a
+ * change without an event.
+ */
+export function watchPanelLiveStates(): () => void {
+  let readTimer: ReturnType<typeof setTimeout> | null = null;
+  let settleTimer: ReturnType<typeof setTimeout> | null = null;
+  const read = () => {
+    readTimer = null;
+    if (settleTimer !== null) {
+      clearTimeout(settleTimer);
+      settleTimer = null;
+    }
+    if (samplePanelLiveStates()) {
+      settleTimer = setTimeout(() => {
+        settleTimer = null;
+        schedule();
+      }, SETTLE_RECHECK_MS);
+    }
+  };
+  const schedule = () => {
+    if (readTimer === null) readTimer = setTimeout(read, COALESCE_MS);
+  };
+  document?.addEventListener(PANEL_LIVE_STATE_EVENT, schedule);
   // Focus mode hides the taskbar count; leaving it shows the count again.
   createEffect(
     on(isFocusMode, () => updateTaskbarOverlay(panelLiveStates()), {
@@ -120,9 +156,13 @@ export function watchPanelLiveStates(): void {
     }),
   );
   onCleanup(() => {
-    clearInterval(timer);
+    document?.removeEventListener(PANEL_LIVE_STATE_EVENT, schedule);
+    if (readTimer !== null) clearTimeout(readTimer);
+    if (settleTimer !== null) clearTimeout(settleTimer);
     clearTaskbarOverlay();
   });
+  schedule();
+  return schedule;
 }
 
 // ---------------------------------------------------------------------------

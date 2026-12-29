@@ -18,13 +18,12 @@ import {
   loadUriInWebPanelBrowser,
   type WebPanelBrowserElement,
 } from "../utils/web-panel-browser.ts";
-import { getWebPanelWindowByBrowserId } from "../utils/webRequest.ts";
+import { MOBILE_USER_AGENT } from "../utils/web-panel-user-agent.ts";
 
 // A loopback HTTP echo server using shipped XPCOM APIs, so the colocated
 // runner does not need a mochitest-only testing-common resource mapping.
 async function testNetworkUserAgent(): Promise<void> {
-  const mobileUA =
-    "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Mobile Safari/537.36 Edg/114.0.1823.79";
+  const mobileUA = MOBILE_USER_AGENT;
   const server = Cc["@mozilla.org/network/server-socket;1"].createInstance(
     Ci.nsIServerSocket,
   );
@@ -60,8 +59,9 @@ async function testNetworkUserAgent(): Promise<void> {
           const target = headers.split(" ")[1];
           socketStates.push(target);
           const ua = /^User-Agent: (.*)\r?$/im.exec(headers)?.[1]?.trim() ?? "";
+          // The page reports navigator.userAgent through its title.
           const body =
-            "<!doctype html><title>User-Agent regression</title><p>Loaded</p>";
+            "<!doctype html><title>pending</title><p>Loaded</p><script>document.title = navigator.userAgent;</script>";
           const reply =
             `HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: ${body.length}\r\n\r\n${body}`;
           const output = transport.openOutputStream(0, 0, 0);
@@ -123,6 +123,9 @@ async function testNetworkUserAgent(): Promise<void> {
     );
   }
   const ua = (key: string): string => received.get(key)?.at(-1) ?? "";
+  const pageUA = (browser: WebPanelBrowserElement): string =>
+    (browser as WebPanelBrowserElement & { contentTitle?: string })
+      .contentTitle ?? "";
   const count = (key: string): number => received.get(key)?.length ?? 0;
 
   async function ready(
@@ -174,6 +177,10 @@ async function testNetworkUserAgent(): Promise<void> {
       browser.browserId,
       "HTTP channel must identify the inner content browser",
     );
+    await waitFor(
+      () => pageUA(browser) === ua(key),
+      `${key} navigator.userAgent matches the request header`,
+    );
   }
 
   async function reload(
@@ -219,18 +226,15 @@ async function testNetworkUserAgent(): Promise<void> {
     await navigate(mobile, "mobile");
     assert(ua("mobile").includes("Mobile"), "server must receive mobile UA");
     assertEquals(
-      getWebPanelWindowByBrowserId(originalId),
-      getWebPanelChromeWindow(id),
-      "lookup must resolve the live panel",
+      pageUA(mobile),
+      mobileUA,
+      "navigator.userAgent in the page must be mobile too",
     );
-    const host = document.getElementById(`sidebar-panel-${id}`) as
-      | XULBrowserElement
-      | null;
-    assert(host, "outer panel host must exist");
     assertEquals(
-      getWebPanelWindowByBrowserId(host.browserId),
-      null,
-      "outer chrome host must not match the inner content browser",
+      (gBrowser.selectedBrowser as unknown as XULBrowserElement)
+        .browsingContext?.customUserAgent ?? "",
+      "",
+      "the selected tab must keep the browser's own agent",
     );
 
     await reload(mobile, "mobile");
@@ -244,6 +248,23 @@ async function testNetworkUserAgent(): Promise<void> {
       mobile.browserId,
       originalId,
       "navigation must preserve panel identity",
+    );
+    // Another site loads in another content process: the agent follows.
+    loadUriInWebPanelBrowser(
+      mobile,
+      `http://localhost:${server.port}/ua?cross-site`,
+    );
+    await waitFor(() => received.has("cross-site"), "cross-site request");
+    assertEquals(ua("cross-site"), mobileUA, "cross-site request is mobile");
+    await waitFor(
+      () =>
+        mobile.currentURI?.host === "localhost" &&
+        !mobile.webProgress?.isLoadingDocument,
+      "cross-site document load",
+    );
+    await waitFor(
+      () => pageUA(mobile) === mobileUA,
+      "cross-site navigator.userAgent is mobile",
     );
 
     controller.changePanel(otherId);
@@ -280,22 +301,28 @@ async function testNetworkUserAgent(): Promise<void> {
       "second panel must use the normal desktop UA",
     );
     assertEquals(
-      getWebPanelWindowByBrowserId(tab.linkedBrowser.browserId),
-      null,
-      "normal tab must not match a web panel",
+      tab.linkedBrowser.browsingContext?.customUserAgent ?? "",
+      "",
+      "normal tab must have no agent override",
     );
 
+    // Switching the mode applies in place: same browser, reloaded.
+    let previous = count("background-mobile");
     controller.changeUserAgent(id);
-    const disabled = await ready(id, false);
-    const disabledId = disabled.browserId;
-    assert(
-      disabled.browserId !== originalId,
-      "settings toggle must recreate the content browser",
+    await waitFor(
+      () => count("background-mobile") > previous,
+      "reload after switching mobile off",
+    );
+    const disabled = getWebPanelContentBrowser(id)!;
+    assertEquals(
+      disabled.browserId,
+      originalId,
+      "switching the mode keeps the panel's browser",
     );
     assertEquals(
-      getWebPanelWindowByBrowserId(originalId),
-      null,
-      "retired mobile panel browser must not match",
+      ua("background-mobile"),
+      desktopUA,
+      "the reload after mobile OFF sends the desktop UA",
     );
     assertEquals(
       panelSidebarData().find((panel) => panel.id === id)?.userAgent,
@@ -307,13 +334,14 @@ async function testNetworkUserAgent(): Promise<void> {
     await reload(disabled, "disabled");
     assertEquals(ua("disabled"), desktopUA, "mobile OFF must survive reload");
 
+    previous = count("disabled");
     controller.changeUserAgent(id);
-    const enabled = await ready(id, true);
-    assertEquals(
-      getWebPanelWindowByBrowserId(disabledId),
-      null,
-      "retired desktop panel browser must not match",
+    await waitFor(
+      () => count("disabled") > previous,
+      "reload after switching mobile on",
     );
+    assertEquals(ua("disabled"), mobileUA, "mobile ON applies on reload");
+    const enabled = getWebPanelContentBrowser(id)!;
     await navigate(enabled, "reenabled");
     assert(
       ua("reenabled").includes("Mobile"),
@@ -325,11 +353,7 @@ async function testNetworkUserAgent(): Promise<void> {
       () => getWebPanelContentBrowser(id) === null,
       "panel removal",
     );
-    assertEquals(
-      getWebPanelWindowByBrowserId(retiredId),
-      null,
-      "removed panel must not leave a browser identity behind",
-    );
+    assert(retiredId > 0, "removed panel had a browser");
     await reload(tab.linkedBrowser, "tab");
     assertEquals(
       ua("tab"),
@@ -346,7 +370,6 @@ async function testNetworkUserAgent(): Promise<void> {
       const key of [
         "mobile",
         "mobile-navigation",
-        "background-mobile",
         "reenabled",
       ]
     ) {

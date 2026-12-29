@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: MPL-2.0
+// @colocated-env browser
+
+import {
+  assert,
+  assertEquals,
+  runTests,
+} from "../../../test/utils/test_harness.ts";
+import {
+  panelSidebarConfig,
+  panelSidebarData,
+  selectedPanelId,
+  setPanelSidebarConfig,
+  setPanelSidebarData,
+} from "../data/data.ts";
+import { PanelNavigator } from "../panel-navigator.ts";
+import {
+  getWebPanelContentBrowser,
+  type WebPanelBrowserElement,
+} from "../utils/web-panel-browser.ts";
+import { panelLiveState, panelUnread } from "../utils/panel-live-state.ts";
+import { PANEL_ACTIVE_ATTR } from "../utils/web-panel-activity.ts";
+import type { Panel } from "../utils/type.ts";
+
+/**
+ * A page that reports its visibility and a message counter in its title,
+ * "(n) visible" / "(n) hidden", and counts up every 300 ms: a chat app whose
+ * unread count grows while it is out of view.
+ */
+const PAGE = "data:text/html;charset=utf-8," + encodeURIComponent(
+  `<!doctype html><title>pending</title><script>
+let n = 1;
+const show = () => { document.title = "(" + n + ") " + document.visibilityState; };
+document.addEventListener("visibilitychange", show);
+setInterval(() => { n++; show(); }, 300);
+show();
+</script>`,
+);
+
+type TitledBrowser = WebPanelBrowserElement & {
+  contentTitle?: string;
+  docShellIsActive?: boolean;
+};
+
+async function waitFor(check: () => boolean, label: string): Promise<void> {
+  for (let attempt = 0; attempt < 300; attempt++) {
+    if (check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(`Timed out waiting for: ${label}`);
+}
+
+function webPanel(id: string, extra: Partial<Panel> = {}): Panel {
+  return {
+    id,
+    type: "web",
+    url: PAGE,
+    width: 400,
+    userAgent: false,
+    userContextId: 0,
+    icon: undefined,
+    zoomLevel: undefined,
+    extensionId: undefined,
+    ...extra,
+  };
+}
+
+const titleOf = (id: string): string =>
+  (getWebPanelContentBrowser(id) as TitledBrowser | null)?.contentTitle ?? "";
+const counter = (id: string): number =>
+  Number(/^\((\d+)\)/.exec(titleOf(id))?.[1] ?? 0);
+
+async function withPanels(
+  panels: Panel[],
+  body: () => Promise<void>,
+): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar;
+  assert(controller, "panel sidebar must be initialized");
+  const config = panelSidebarConfig();
+  const saved = panelSidebarData();
+  const selected = selectedPanelId();
+  try {
+    setPanelSidebarConfig({ ...config, autoUnload: false });
+    controller.closePanel();
+    setPanelSidebarData([...saved, ...panels]);
+    await body();
+  } finally {
+    for (const panel of panels) controller.unloadBackgroundPanel(panel.id);
+    controller.closePanel();
+    setPanelSidebarData(saved);
+    setPanelSidebarConfig(config);
+    if (selected) controller.openPanel(selected);
+  }
+}
+
+async function testHiddenPanelRunsInBackground(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const id = "web-panel-background-regression";
+  await withPanels([webPanel(id)], async () => {
+    controller.openPanel(id);
+    await waitFor(() => titleOf(id).endsWith(" visible"), "page visible");
+    const browser = getWebPanelContentBrowser(id) as TitledBrowser;
+    assertEquals(browser.docShellIsActive, true, "shown panel is active");
+
+    controller.closePanel();
+    await waitFor(() => titleOf(id).endsWith(" hidden"), "page hidden");
+    assertEquals(
+      browser.docShellIsActive,
+      false,
+      "hidden panel runs like a background tab",
+    );
+    assertEquals(
+      getWebPanelContentBrowser(id),
+      browser,
+      "hiding keeps the page loaded",
+    );
+
+    // The page keeps running and its unread count reaches the rail.
+    const before = counter(id);
+    await waitFor(() => counter(id) >= before + 2, "page timers keep running");
+    await waitFor(
+      () => panelUnread(id).count >= before + 2,
+      "rail badge follows the title while hidden",
+    );
+    assert(
+      panelLiveState(id)?.title.endsWith(" hidden"),
+      "rail reads the hidden page's title",
+    );
+
+    controller.openPanel(id);
+    await waitFor(() => titleOf(id).endsWith(" visible"), "visible again");
+    assertEquals(browser.docShellIsActive, true, "reopened panel is active");
+  });
+}
+
+async function testPreloadStartsInBackground(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const shown = "web-panel-background-shown";
+  const preloaded = "web-panel-background-preloaded";
+  await withPanels([webPanel(shown), webPanel(preloaded)], async () => {
+    controller.openPanel(shown);
+    controller.preloadPanel(controller.getPanelData(preloaded)!);
+    await waitFor(
+      () => titleOf(preloaded).endsWith(" hidden"),
+      "preloaded page loads hidden",
+    );
+    const host = controller.getBrowserElement(preloaded);
+    assertEquals(
+      host?.getAttribute(PANEL_ACTIVE_ATTR),
+      "false",
+      "preloaded host is marked out of view",
+    );
+    await waitFor(() => titleOf(shown).endsWith(" visible"), "shown visible");
+
+    // Switching apps swaps which one is in view.
+    controller.openPanel(preloaded);
+    await waitFor(
+      () =>
+        titleOf(preloaded).endsWith(" visible") &&
+        titleOf(shown).endsWith(" hidden"),
+      "switching panels swaps visibility",
+    );
+  });
+}
+
+async function testMemoryPressureKinds(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const id = "web-panel-memory-pressure-regression";
+  await withPanels([webPanel(id, { keepAlive: false })], async () => {
+    controller.openPanel(id);
+    await waitFor(() => !!getWebPanelContentBrowser(id), "panel loaded");
+    controller.closePanel();
+    Services.obs.notifyObservers(
+      null as unknown as nsISupports,
+      "memory-pressure",
+      "heap-minimize",
+    );
+    assert(
+      controller.isPanelLoaded(id),
+      "idle reclaim (heap-minimize) leaves hidden apps loaded",
+    );
+    Services.obs.notifyObservers(
+      null as unknown as nsISupports,
+      "memory-pressure",
+      "low-memory",
+    );
+    assert(!controller.isPanelLoaded(id), "real low memory unloads them");
+  });
+}
+
+export async function runAllTests(): Promise<void> {
+  await runTests("webPanelBackground.test.ts", [
+    {
+      name: "hidden panel is a background page whose badge still updates",
+      fn: testHiddenPanelRunsInBackground,
+    },
+    {
+      name: "preloaded panel starts in the background",
+      fn: testPreloadStartsInBackground,
+    },
+    {
+      name: "only real low memory unloads hidden panels",
+      fn: testMemoryPressureKinds,
+    },
+  ]);
+}
