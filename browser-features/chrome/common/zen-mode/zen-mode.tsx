@@ -219,6 +219,7 @@ export class ZenModeController {
       observer = new MutationObserverConstructor(this.handleDocumentMutation);
       this.domObserver = observer;
     }
+    if (!observer) return;
     observer.observe(this.root, {
       attributes: true,
       attributeFilter: ["open"],
