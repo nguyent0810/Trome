@@ -92,6 +92,27 @@ function testPanelsToSleep(): void {
   );
 }
 
+/**
+ * index.ts must hand installPanelRailApi an unload callback, or the palette
+ * never offers "Sleep all apps". Checked on the test window's live rail.
+ */
+function testSleepAllIsWired(): void {
+  const win = window as Window & {
+    floorpPanelSidebarSnapshot?: unknown;
+    floorpPanelSidebarSleepAll?: unknown;
+  };
+  assertEquals(
+    typeof win.floorpPanelSidebarSnapshot,
+    "function",
+    "the sidebar rail API is installed on the browser window",
+  );
+  assertEquals(
+    typeof win.floorpPanelSidebarSleepAll,
+    "function",
+    "sleep all is published",
+  );
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "loaded entry", fn: testLoadedEntry },
@@ -99,6 +120,7 @@ export function runAllTests(): void {
     { name: "focus mode hides unread", fn: testFocusModeHidesUnread },
     { name: "nth web panel", fn: testNthWebPanel },
     { name: "panels to sleep", fn: testPanelsToSleep },
+    { name: "sleep all is wired", fn: testSleepAllIsWired },
   ];
   const failures: string[] = [];
   for (const test of tests) {
