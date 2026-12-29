@@ -76,7 +76,11 @@ def without_ublock_copy(trome_exe, work):
     Chrome without touching the installed copy.
     """
     target = work / "trome-no-ublock"
-    if not (target / trome_exe.name).exists():
+    ini = "application.ini"
+    stale = not (target / ini).exists() or (
+        (target / ini).read_bytes() != (trome_exe.parent / ini).read_bytes())
+    if stale:
+        shutil.rmtree(target, ignore_errors=True)
         log(f"copying {trome_exe.parent} -> {target}")
         shutil.copytree(trome_exe.parent, target, dirs_exist_ok=True)
     policies = target / "distribution" / "policies.json"
