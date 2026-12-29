@@ -86,6 +86,51 @@ function testComposingFlagAlone(): void {
   assertEquals(seen.length, 0, "isComposing input is held");
 }
 
+function testStuckCompositionDoesNotBlockTyping(): void {
+  // A compositionstart whose compositionend never comes (focus moved, IME
+  // switched) must not swallow later plain typing.
+  const seen: string[] = [];
+  const input = makeInput();
+  const handlers = createImeAwareInput((value) => seen.push(value));
+  input.addEventListener("input", handlers.onInput);
+  input.addEventListener("compositionstart", handlers.onCompositionStart);
+  input.dispatchEvent(new CompositionEvent("compositionstart"));
+  input.value = "zalo";
+  input.dispatchEvent(inputEvent(false));
+  assertEquals(seen.join("|"), "zalo", "plain input still searches");
+}
+
+function testNewCompositionForgetsOldCommit(): void {
+  const seen: string[] = [];
+  const input = makeInput();
+  const handlers = createImeAwareInput((value) => seen.push(value));
+  input.addEventListener("input", handlers.onInput);
+  input.addEventListener("compositionstart", handlers.onCompositionStart);
+  input.addEventListener("compositionend", handlers.onCompositionEnd);
+  input.value = "a";
+  input.dispatchEvent(new CompositionEvent("compositionend"));
+  input.dispatchEvent(new CompositionEvent("compositionstart"));
+  // The composition was cancelled back to the committed text.
+  input.dispatchEvent(inputEvent(false));
+  assertEquals(seen.join("|"), "a|a", "not mistaken for the commit's echo");
+}
+
+function testBlurForgetsCommit(): void {
+  // Closing the palette blurs the box; reopening and typing the same text
+  // as the last commit must still search.
+  const seen: string[] = [];
+  const input = makeInput();
+  const handlers = createImeAwareInput((value) => seen.push(value));
+  input.addEventListener("input", handlers.onInput);
+  input.addEventListener("compositionend", handlers.onCompositionEnd);
+  input.addEventListener("blur", handlers.onBlur);
+  input.value = "a";
+  input.dispatchEvent(new CompositionEvent("compositionend"));
+  input.dispatchEvent(new FocusEvent("blur"));
+  input.dispatchEvent(inputEvent(false));
+  assertEquals(seen.join("|"), "a|a", "typing after blur searches");
+}
+
 let ran = 0;
 const COMMAND: PaletteCommand = {
   id: "__ime-test__",
@@ -143,6 +188,9 @@ function enterWhileComposing(): void {
 const tests: TestCase[] = [
   { name: "input while composing is held", fn: testInputWhileComposingIsHeld },
   { name: "isComposing flag alone holds input", fn: testComposingFlagAlone },
+  { name: "stuck composition does not block typing", fn: testStuckCompositionDoesNotBlockTyping },
+  { name: "new composition forgets the old commit", fn: testNewCompositionForgetsOldCommit },
+  { name: "blur forgets the commit", fn: testBlurForgetsCommit },
   { name: "Enter while composing does not run", fn: testEnterWhileComposingDoesNotRun },
 ];
 

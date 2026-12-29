@@ -83,6 +83,7 @@ export function SearchInput(props: SearchInputProps) {
         onInput={ime.onInput}
         onCompositionStart={ime.onCompositionStart}
         onCompositionEnd={ime.onCompositionEnd}
+        onBlur={ime.onBlur}
         placeholder={placeholder()}
         aria-label={ariaLabel()}
         autocomplete="off"

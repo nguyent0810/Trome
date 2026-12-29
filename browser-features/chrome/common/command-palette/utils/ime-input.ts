@@ -25,6 +25,8 @@ export interface ImeAwareInputHandlers {
   onInput: (event: Event) => void;
   onCompositionStart: (event: Event) => void;
   onCompositionEnd: (event: Event) => void;
+  /** Forget a pending commit echo (the box lost focus or the palette hid). */
+  onBlur: () => void;
 }
 
 /**
@@ -34,7 +36,6 @@ export interface ImeAwareInputHandlers {
 export function createImeAwareInput(
   onValue: (value: string) => void,
 ): ImeAwareInputHandlers {
-  let composing = false;
   // Gecko may follow compositionend with a plain input event carrying the
   // same value; skip that one echo only (the box can also be set by code).
   let committed: string | null = null;
@@ -43,20 +44,25 @@ export function createImeAwareInput(
     (target as HTMLInputElement | null)?.value ?? "";
 
   return {
+    // No "composing" flag of our own: a compositionend that never comes
+    // (focus moved, IME switched) would leave it stuck. Gecko marks every
+    // input event of a composition with isComposing.
     onInput(event) {
-      if (composing || (event as InputEvent).isComposing) return;
+      if ((event as InputEvent).isComposing) return;
       const value = valueOf(event.target);
       const echo = committed === value;
       committed = null;
       if (!echo) onValue(value);
     },
     onCompositionStart() {
-      composing = true;
+      committed = null;
     },
     onCompositionEnd(event) {
-      composing = false;
       committed = valueOf(event.target);
       onValue(committed);
+    },
+    onBlur() {
+      committed = null;
     },
   };
 }
