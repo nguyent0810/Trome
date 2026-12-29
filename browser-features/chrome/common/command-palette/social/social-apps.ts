@@ -45,7 +45,7 @@ export const ACTION_ICONS = {
     "chrome://browser/skin/notification-icons/desktop-notification-blocked.svg",
   addAccount: "chrome://browser/skin/login.svg",
   catalog: "chrome://global/skin/icons/plus.svg",
-  sleep: "chrome://browser/skin/tabbrowser/tab-audio-muted-small.svg",
+  sleep: "chrome://global/skin/icons/moon.svg",
 } as const;
 
 export function isAppCommand(id: string): boolean {

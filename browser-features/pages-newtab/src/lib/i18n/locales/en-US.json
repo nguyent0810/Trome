@@ -58,6 +58,7 @@
         "close": "Close"
     },
     "home": {
+        "paletteHint": "Press {{key}} for the command palette · type @a for your apps",
         "greeting": {
             "morning": "Good morning",
             "noon": "Good afternoon",

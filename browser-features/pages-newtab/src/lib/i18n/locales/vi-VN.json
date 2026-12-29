@@ -58,6 +58,7 @@
         "close": "Đóng"
     },
     "home": {
+        "paletteHint": "Nhấn {{key}} để mở bảng lệnh · gõ @a để tìm ứng dụng",
         "greeting": {
             "morning": "Chào buổi sáng",
             "noon": "Chào buổi trưa",
