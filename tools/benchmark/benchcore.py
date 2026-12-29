@@ -63,7 +63,10 @@ def _metric(run, key):
         return run.get(key)
     sample, field = key.split(".", 1)
     data = (run.get("samples") or {}).get(sample)
-    return data.get(field) if data else None
+    # No processes means the browser had already exited: no measurement.
+    if not data or not data.get("processes"):
+        return None
+    return data.get(field)
 
 
 def summarize(runs):

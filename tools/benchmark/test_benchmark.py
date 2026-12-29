@@ -89,6 +89,20 @@ class SummaryTests(unittest.TestCase):
         self.assertIn("2480", private)
         self.assertIn("-20.0%", private)
 
+    def test_empty_sample_counts_as_missing(self):
+        # A browser that exited before the sample has no processes left.
+        runs = [
+            {"label": "c", "startup_s": 1, "tabs": None, "samples": {
+                "late": {"private_mb": 100, "working_set_mb": 1, "processes": 3}}},
+            {"label": "c", "startup_s": 1, "tabs": None, "samples": {
+                "late": {"private_mb": 200, "working_set_mb": 1, "processes": 3}}},
+            {"label": "c", "startup_s": 1, "tabs": None, "samples": {
+                "late": {"private_mb": 0.0, "working_set_mb": 0.0, "processes": 0}}},
+        ]
+        summary = benchcore.summarize(runs)
+        self.assertEqual(summary["c"]["late.private_mb"], 150)
+        self.assertEqual(summary["c"]["late.processes"], 3)
+
     def test_long_sample_rows(self):
         runs = [{"label": "t", "startup_s": 1, "tabs": 1, "samples": {
             "long": {"private_mb": 900, "working_set_mb": 800, "processes": 9}}}]

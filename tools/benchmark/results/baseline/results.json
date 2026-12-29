@@ -41,6 +41,9 @@
    "late.private_mb": 3526.2,
    "late.working_set_mb": 4418.2,
    "late.processes": 27,
+   "long.private_mb": null,
+   "long.working_set_mb": null,
+   "long.processes": null,
    "tabs": 16
   },
   "chrome": {
@@ -49,9 +52,12 @@
    "settled.private_mb": 2690.7,
    "settled.working_set_mb": 3584.1,
    "settled.processes": 32,
-   "late.private_mb": 2565.7,
-   "late.working_set_mb": 2744.6,
-   "late.processes": 31,
+   "late.private_mb": 2605.25,
+   "late.working_set_mb": 3167.95,
+   "late.processes": 32.0,
+   "long.private_mb": null,
+   "long.working_set_mb": null,
+   "long.processes": null,
    "tabs": null
   },
   "trome-no-ublock": {
@@ -63,6 +69,9 @@
    "late.private_mb": 3562.6,
    "late.working_set_mb": 3506.2,
    "late.processes": 32,
+   "long.private_mb": null,
+   "long.working_set_mb": null,
+   "long.processes": null,
    "tabs": 16
   }
  },

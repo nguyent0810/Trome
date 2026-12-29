@@ -264,7 +264,12 @@ def main():
     parser.add_argument("--tag", default="", help="free text stored in the JSON")
     parser.add_argument("--verify", action="store_true",
                         help="also read Chrome's tab list via its DevTools port")
+    parser.add_argument("--rerender", action="store_true",
+                        help="only rebuild results.md from --out/results.json")
     args = parser.parse_args()
+    if args.rerender:
+        rerender(args.out)
+        return
     args.work.mkdir(parents=True, exist_ok=True)
     args.out.mkdir(parents=True, exist_ok=True)
 
@@ -300,20 +305,33 @@ def main():
         "settle_s": args.settle, "late_s": args.late, "long_s": args.long, "urls": URLS,
     }
     runs = []
+    if args.runs < 1:
+        parser.error("--runs must be at least 1")
     for index in range(1, args.runs + 1):
         for browser in browsers:  # interleaved to spread background noise
             runs.append(run_once(browser, index, args))
-            summary = benchcore.summarize(runs)
-            (args.out / "results.json").write_text(json.dumps(
-                {"meta": meta, "summary": summary, "runs": runs}, indent=1),
-                encoding="utf-8")
+            table = write_report(args.out, meta, runs)
             time.sleep(args.pause)
 
+    print(table)
+
+
+def write_report(out, meta, runs):
+    """Write results.json and results.md; return the Markdown table."""
+    summary = benchcore.summarize(runs)
+    (out / "results.json").write_text(json.dumps(
+        {"meta": meta, "summary": summary, "runs": runs}, indent=1),
+        encoding="utf-8")
     reference = "chrome" if "chrome" in summary else next(iter(summary))
     table = benchcore.render_markdown(summary, reference=reference)
-    (args.out / "results.md").write_text(
-        f"Run {meta['started']} {args.tag}\n\n{table}", encoding="utf-8")
-    print(table)
+    (out / "results.md").write_text(
+        f"Run {meta['started']} {meta['tag']}\n\n{table}", encoding="utf-8")
+    return table
+
+
+def rerender(out):
+    data = json.loads((out / "results.json").read_text(encoding="utf-8"))
+    print(write_report(out, data["meta"], data["runs"]))
 
 
 if __name__ == "__main__":
