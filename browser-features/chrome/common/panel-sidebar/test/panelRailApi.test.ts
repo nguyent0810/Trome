@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // @colocated-env browser
 
-import { nthWebPanelId, toRailEntry } from "../utils/panel-rail-api.ts";
+import {
+  nthWebPanelId,
+  panelsToSleep,
+  toRailEntry,
+} from "../utils/panel-rail-api.ts";
 import type { Panel } from "../utils/type.ts";
 import {
   assertEquals,
@@ -67,12 +71,34 @@ function testNthWebPanel(): void {
   assertEquals(nthWebPanelId(panels, 0), null, "zero is not a position");
 }
 
+function testPanelsToSleep(): void {
+  const panels: Panel[] = [
+    { ...panel, id: "kept", keepAlive: true },
+    { ...panel, id: "shown", keepAlive: false },
+    { ...panel, id: "idle", keepAlive: false },
+    { ...panel, id: "asleep", keepAlive: false },
+    { ...panel, id: "notes", type: "static", url: "notes-sidebar" },
+  ];
+  const loaded = new Set(["kept", "shown", "idle", "notes"]);
+  assertEquals(
+    panelsToSleep(panels, "shown", (id) => loaded.has(id)).join(),
+    "idle",
+    "only loaded, hidden web panels without keepAlive",
+  );
+  assertEquals(
+    panelsToSleep(panels, null, (id) => loaded.has(id)).join(),
+    "shown,idle",
+    "nothing shown",
+  );
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "loaded entry", fn: testLoadedEntry },
     { name: "sleeping entry", fn: testSleepingEntry },
     { name: "focus mode hides unread", fn: testFocusModeHidesUnread },
     { name: "nth web panel", fn: testNthWebPanel },
+    { name: "panels to sleep", fn: testPanelsToSleep },
   ];
   const failures: string[] = [];
   for (const test of tests) {

@@ -11,15 +11,20 @@
  *   window.floorpPanelSidebarOpen(panelId): boolean
  *   window.floorpPanelSidebarToggleNth(n): boolean    (Alt+1...9)
  *   window.floorpPanelSidebarToggleFocusMode(): void
+ *   window.floorpPanelSidebarAddAccount(panelId): boolean  (second account)
+ *   window.floorpPanelSidebarShowCatalog(): void           (the "+" catalog)
+ *   window.floorpPanelSidebarSleepAll(): number   (only when given `unload`)
  *
  * In focus mode the snapshot reports no unread counts, as the rail does.
  */
 
 import { onCleanup } from "solid-js";
-import { panelSidebarData } from "../data/data.ts";
+import { panelSidebarData, selectedPanelId } from "../data/data.ts";
 import { panelLiveState } from "./panel-live-state.ts";
-import { containerLabel } from "./social-containers.ts";
+import { addAccountPanel, containerLabel } from "./social-containers.ts";
 import { isFocusMode, toggleFocusMode } from "./focus-mode-state.ts";
+import { mayUnloadInBackground } from "./panel-lifecycle.ts";
+import { showServiceCatalog } from "../components/service-catalog.tsx";
 import type { Panel, PanelRailEntry, WebPanelLiveState } from "./type.ts";
 
 export function toRailEntry(
@@ -50,6 +55,19 @@ export function nthWebPanelId(
   return panels.filter((panel) => panel.type === "web")[n - 1]?.id ?? null;
 }
 
+/** Loaded panels "Sleep all apps" unloads: hidden, web, not kept running. */
+export function panelsToSleep(
+  panels: readonly Panel[],
+  selectedId: string | null,
+  isLoaded: (panelId: string) => boolean,
+): string[] {
+  return panels
+    .filter((panel) =>
+      mayUnloadInBackground(panel, selectedId) && isLoaded(panel.id)
+    )
+    .map((panel) => panel.id);
+}
+
 export function panelRailSnapshot(): PanelRailEntry[] {
   const focus = isFocusMode();
   return panelSidebarData()
@@ -70,12 +88,20 @@ type RailApiWindow = Window & {
   floorpPanelSidebarOpen?: (panelId: string) => boolean;
   floorpPanelSidebarToggleNth?: (n: number) => boolean;
   floorpPanelSidebarToggleFocusMode?: () => void;
+  floorpPanelSidebarAddAccount?: (panelId: string) => boolean;
+  floorpPanelSidebarShowCatalog?: () => void;
+  floorpPanelSidebarSleepAll?: () => number;
 };
 
-/** Publish the API on this window until the owning root is disposed. */
+/**
+ * Publish the API on this window until the owning root is disposed.
+ * `unloadPanel` removes a hidden panel's browser; without it there is no
+ * "sleep all".
+ */
 export function installPanelRailApi(
   openPanel: (panelId: string) => void,
   togglePanel: (panelId: string) => void,
+  unloadPanel?: (panelId: string) => void,
 ): void {
   const win = window as RailApiWindow;
   win.floorpPanelSidebarSnapshot = panelRailSnapshot;
@@ -95,10 +121,35 @@ export function installPanelRailApi(
     return true;
   };
   win.floorpPanelSidebarToggleFocusMode = toggleFocusMode;
+  win.floorpPanelSidebarAddAccount = (panelId: string) => {
+    const panel = panelSidebarData().find((p: Panel) => p.id === panelId);
+    const added = panel ? addAccountPanel(panel) : null;
+    if (!added) {
+      return false;
+    }
+    openPanel(added.id);
+    return true;
+  };
+  win.floorpPanelSidebarShowCatalog = () =>
+    showServiceCatalog(document?.getElementById("panel-sidebar-add") ?? null);
+  if (unloadPanel) {
+    win.floorpPanelSidebarSleepAll = () => {
+      const ids = panelsToSleep(
+        panelSidebarData(),
+        selectedPanelId(),
+        (id) => panelLiveState(id) !== null,
+      );
+      for (const id of ids) unloadPanel(id);
+      return ids.length;
+    };
+  }
   onCleanup(() => {
     delete win.floorpPanelSidebarSnapshot;
     delete win.floorpPanelSidebarOpen;
     delete win.floorpPanelSidebarToggleNth;
     delete win.floorpPanelSidebarToggleFocusMode;
+    delete win.floorpPanelSidebarAddAccount;
+    delete win.floorpPanelSidebarShowCatalog;
+    delete win.floorpPanelSidebarSleepAll;
   });
 }
