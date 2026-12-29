@@ -113,7 +113,11 @@ async function testUnloadedPanelIsFreed(): Promise<void> {
     // Let the panel settle (urlbar and tabbrowser listeners are in place).
     await new Promise((resolve) => setTimeout(resolve, 1000));
     controller.unloadPanel(id);
-    await collect();
+    // The nested document is torn down asynchronously: collect a few times.
+    for (let attempt = 0; attempt < 8; attempt++) {
+      await collect();
+      if (ref.deref() === undefined) break;
+    }
     assertEquals(
       ref.deref() === undefined,
       true,

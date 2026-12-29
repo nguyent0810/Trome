@@ -281,7 +281,10 @@ async function testNetworkUserAgent(): Promise<void> {
     assertEquals(ua("cross-site"), mobileUA, "cross-site request is mobile");
     await waitFor(
       () =>
-        mobile.currentURI?.host === "localhost" &&
+        // nsIURI.host throws for about:blank while the switch is underway.
+        !!mobile.currentURI?.spec.startsWith(
+          `http://localhost:${server.port}/`,
+        ) &&
         !mobile.webProgress?.isLoadingDocument,
       "cross-site document load",
     );
