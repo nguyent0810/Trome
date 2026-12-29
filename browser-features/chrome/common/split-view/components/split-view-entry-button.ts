@@ -87,6 +87,8 @@ const commandObserver = {
     } catch (error) {
       console.error("[split-view] Split view button failed", error);
     }
+    // Separating fires no tab event for the tab that stays selected.
+    syncButton();
   },
 };
 
