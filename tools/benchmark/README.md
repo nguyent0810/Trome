@@ -107,10 +107,8 @@ Each process is tagged with its role from its command line (`main`, `tab`,
 - Marionette sets `navigator.webdriver` in pages and costs a few MB in the
   main process; Chrome runs without automation. Startup numbers of the
   `tabs` scenario without `--about-memory` have no Marionette.
-- The pre-XUL skeleton window only appears for an install whose registry
-  values (`HKCU\SOFTWARE\Ablaze\Floorp\PreXULSkeletonUISettings`,
-  `<floorp.exe path>|Enabled`) Gecko itself has written on an earlier run;
-  the harness never writes the registry.
+- Trome currently never shows the pre-XUL skeleton window (see RESULTS.md,
+  round 4); the harness never writes the registry or Floorp's profiles.
 - Fresh profiles measure a first start; Trome also downloads uBlock Origin
   from addons.mozilla.org on first start (policy), Chrome has no extensions.
   `trome-no-ublock` runs a copy of the install without `policies.json`.
