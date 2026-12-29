@@ -5,6 +5,7 @@
 
 import type { KeyboardShortcutConfig, ShortcutConfig } from "./type.ts";
 import {
+  COMMAND_PALETTE_ACTION,
   createDefaultConfig,
   KEYBOARD_SHORTCUT_SCHEMA_VERSION,
   WEB_PANEL_ACTION_PREFIX,
@@ -102,6 +103,49 @@ export function addMissingWebPanelShortcuts(
     shortcuts[id] = { ...shortcut, modifiers: { ...shortcut.modifiers } };
   }
   return { ...config, shortcuts };
+}
+
+/** Earlier palette defaults: Floorp's F2, and Ctrl+Space from a Trome build. */
+const OLD_PALETTE_DEFAULTS: readonly ShortcutConfig[] = [
+  {
+    key: "F2",
+    modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+    action: COMMAND_PALETTE_ACTION,
+  },
+  {
+    key: "Space",
+    modifiers: { alt: false, ctrl: true, meta: false, shift: false },
+    action: COMMAND_PALETTE_ACTION,
+  },
+];
+
+/**
+ * Move the command palette from an old default (F2, Ctrl+Space) to the
+ * platform default (Alt+K on Windows and Linux). Runs once per profile. A
+ * shortcut the user rebound or deleted stays as it is, and so does the old
+ * key when another shortcut already uses the new one.
+ */
+export function upgradePaletteShortcut(
+  config: KeyboardShortcutConfig,
+  defaults: KeyboardShortcutConfig = createDefaultConfig(),
+): KeyboardShortcutConfig {
+  const current = config.shortcuts[COMMAND_PALETTE_ACTION];
+  const next = defaults.shortcuts[COMMAND_PALETTE_ACTION];
+  if (
+    !current || !next || current.action !== COMMAND_PALETTE_ACTION ||
+    !OLD_PALETTE_DEFAULTS.some((old) => sameCombo(current, old)) ||
+    sameCombo(current, next) ||
+    Object.values(config.shortcuts).some((other) => sameCombo(other, next))
+  ) {
+    return config;
+  }
+  return {
+    ...config,
+    shortcuts: {
+      ...config.shortcuts,
+      [COMMAND_PALETTE_ACTION]: { ...next, modifiers: { ...next.modifiers } },
+    },
+  };
 }
 
 export function migrateLegacyConfig(): KeyboardShortcutConfig | null {

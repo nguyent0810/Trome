@@ -7,6 +7,7 @@ import { CommandItem } from "./CommandItem.tsx";
 import { CategoryHeader } from "./CategoryHeader.tsx";
 import { getCategoryPriority } from "../config.ts";
 import { sortCategoriesByPriority } from "../category-priority.ts";
+import { SOCIAL_CATEGORY } from "../social/social-apps.ts";
 
 interface CommandListProps {
   commands: PaletteCommand[];
@@ -63,11 +64,14 @@ export function CommandList(props: CommandListProps) {
       (g) => g.category === "navigation-suggestion",
     );
     const recentGroups = groups.filter((g) => g.category === "recent");
+    // Sidebar apps (Trome) follow recents, as the controller pushes them.
+    const socialGroups = groups.filter((g) => g.category === SOCIAL_CATEGORY);
     const visibleGroups = groups.filter(
       (g) =>
         g.category !== "shortcut" &&
         g.category !== "navigation-suggestion" &&
-        g.category !== "recent",
+        g.category !== "recent" &&
+        g.category !== SOCIAL_CATEGORY,
     );
 
     const priorityList = getCategoryPriority();
@@ -86,6 +90,7 @@ export function CommandList(props: CommandListProps) {
       ...shortcutGroups,
       ...navSuggestionGroups,
       ...recentGroups,
+      ...socialGroups,
       ...sortedVisible,
     ];
   });

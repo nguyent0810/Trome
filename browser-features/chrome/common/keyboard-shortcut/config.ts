@@ -21,6 +21,7 @@ import {
   clearLegacyConfig,
   migrateConfigToV2,
   migrateLegacyConfig,
+  upgradePaletteShortcut,
 } from "./migration.ts";
 import { createDefaultConfig } from "./defaults.ts";
 import { isRight } from "fp-ts/Either";
@@ -39,6 +40,13 @@ export {
 export const KEYBOARD_SHORTCUT_ENABLED_PREF = "floorp.keyboardshortcut.enabled";
 export const KEYBOARD_SHORTCUT_CONFIG_PREF = "floorp.keyboardshortcut.config";
 /** Set once the sidebar-app shortcuts were offered to this profile. */
+/**
+ * Set once the palette moved from an old default (F2, Ctrl+Space) to the
+ * platform default (Trome). Renamed with Alt+K so profiles moved to
+ * Ctrl+Space by an earlier build move again.
+ */
+export const KEYBOARD_SHORTCUT_PALETTE_DEFAULT_PREF =
+  "floorp.keyboardshortcut.paletteAltK";
 export const KEYBOARD_SHORTCUT_WEB_PANEL_DEFAULTS_PREF =
   "floorp.keyboardshortcut.webPanelDefaultsAdded";
 export const KEYBOARD_SHORTCUT_SAFE_ERROR_HANDLING_PREF =
@@ -136,6 +144,12 @@ function createConfig(): [
   ) {
     initialConfig = addMissingWebPanelShortcuts(initialConfig, defaultConfig);
     Services.prefs.setBoolPref(KEYBOARD_SHORTCUT_WEB_PANEL_DEFAULTS_PREF, true);
+  }
+  if (
+    !Services.prefs.getBoolPref(KEYBOARD_SHORTCUT_PALETTE_DEFAULT_PREF, false)
+  ) {
+    initialConfig = upgradePaletteShortcut(initialConfig, defaultConfig);
+    Services.prefs.setBoolPref(KEYBOARD_SHORTCUT_PALETTE_DEFAULT_PREF, true);
   }
 
   const [config, setConfig] = createSignal<KeyboardShortcutConfig>(

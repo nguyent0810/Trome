@@ -24,6 +24,8 @@ import {
 } from "./multiInputCommand/index.ts";
 import { searchHistory, isHistoryCommand } from "./history-provider.ts";
 import { searchBookmarks, isBookmarkCommand } from "./bookmark-provider.ts";
+import { getSocialCommands } from "./social/window-api.ts";
+import { isAppCommand, SOCIAL_CATEGORY } from "./social/social-apps.ts";
 import type {
   CommandStepChoice,
   StepChoicesResult,
@@ -302,16 +304,30 @@ export function getPaletteCommands(win?: Window): PaletteCommand[] {
   const gestureCommands = cachedCommands[orientationKey];
   const tabCommands = win ? getTabCommands(win) : [];
   const stepCommands = buildStepCommands();
-  return [...tabCommands, ...gestureCommands, ...stepCommands];
+  // Sidebar apps and social actions: listed so recents and @prefix shortcuts
+  // resolve them; the controller shows them in their own pinned group.
+  const social = getSocialCommands(win);
+  return [
+    ...tabCommands,
+    ...gestureCommands,
+    ...stepCommands,
+    ...social.actions,
+    ...social.apps,
+  ];
 }
 
 export function searchCommands(query: string, win?: Window): PaletteCommand[] {
   const commands = getPaletteCommands(win);
   if (!query.trim()) return commands;
-  return fuzzySearch(query, commands);
+  // Sidebar apps and social actions rank in their own group (controller), so
+  // they must not take places in the top 50 kept here.
+  return fuzzySearch(
+    query,
+    commands.filter((c) => c.category !== SOCIAL_CATEGORY),
+  );
 }
 
-export { isHistoryCommand, isBookmarkCommand, isTabCommand };
+export { isHistoryCommand, isBookmarkCommand, isTabCommand, isAppCommand };
 
 /**
  * Search browsing history for the given query.
@@ -351,7 +367,7 @@ export function invalidateCache() {
 }
 
 export function getShortcutForAction(actionId: string): string | null {
-  if (isTabCommand(actionId)) return null;
+  if (isTabCommand(actionId) || isAppCommand(actionId)) return null;
   try {
     const config = getConfig();
     for (const shortcut of Object.values(config.shortcuts)) {

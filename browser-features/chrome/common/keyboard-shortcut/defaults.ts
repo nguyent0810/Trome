@@ -46,6 +46,30 @@ export function createWebPanelShortcuts(
   return shortcuts;
 }
 
+/**
+ * Alt+K on Windows and Linux: like the Ctrl+K of other command palettes
+ * (Firefox keeps Ctrl+K for web search), next to the sidebar apps' Alt+1...9,
+ * clear of Firefox's menu-bar letters (F E V S B T H) and of UniKey's
+ * Ctrl+Shift / Alt+Z, and no Fn key, which F2 needs on most laptops.
+ * Ctrl+Space was tried first: a capture-phase shortcut there breaks column
+ * selection in Sheets, code completion in Monaco and IME switching.
+ * macOS keeps F2: Cmd+K is Firefox's web search, Option+K types a character.
+ */
+export function createCommandPaletteShortcut(platform: string): ShortcutConfig {
+  if (platform === "win" || platform === "linux") {
+    return {
+      key: "KeyK",
+      modifiers: { alt: true, ctrl: false, meta: false, shift: false },
+      action: COMMAND_PALETTE_ACTION,
+    };
+  }
+  return {
+    key: "F2",
+    modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+    action: COMMAND_PALETTE_ACTION,
+  };
+}
+
 export function createZenModeShortcut(platform: string): ShortcutConfig {
   const isMac = platform === "macosx";
 
@@ -65,11 +89,7 @@ export function createDefaultShortcuts(
   platform: string = AppConstants.platform,
 ): Record<string, ShortcutConfig> {
   return {
-    [COMMAND_PALETTE_ACTION]: {
-      key: "F2",
-      modifiers: { alt: false, ctrl: false, meta: false, shift: false },
-      action: COMMAND_PALETTE_ACTION,
-    },
+    [COMMAND_PALETTE_ACTION]: createCommandPaletteShortcut(platform),
     [ZEN_MODE_ACTION]: createZenModeShortcut(platform),
     ...createWebPanelShortcuts(platform),
   };

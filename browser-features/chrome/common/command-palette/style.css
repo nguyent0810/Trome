@@ -299,3 +299,95 @@
   font-size: 0.86em;
   color: var(--text-color-deemphasized, rgba(0, 0, 0, 0.5));
 }
+
+/* Trome: theme from the skin's tokens (skin/trome/css/trome.css), so a new
+   palette there restyles the command palette too. Each var falls back to the
+   Firefox look above when the Trome skin is not loaded. */
+
+#command-palette-container {
+  background: var(--trome-raised, var(--arrowpanel-background, -moz-dialog));
+  color: var(--trome-text, var(--arrowpanel-color, -moz-dialogtext));
+  border-color: var(--trome-border, var(--arrowpanel-border-color, rgba(0, 0, 0, 0.1)));
+  border-radius: var(--trome-radius, 8px);
+  box-shadow: var(--trome-shadow-lg, 0 5px 10px rgba(0, 0, 0, 0.2), 0 15px 40px rgba(0, 0, 0, 0.4));
+}
+
+.command-palette-search-wrapper,
+.command-palette-step-indicator {
+  border-bottom-color: var(--trome-border, var(--arrowpanel-border-color, rgba(0, 0, 0, 0.1)));
+}
+
+.command-palette-category-header,
+.command-palette-item-description,
+.command-palette-step-choice-description {
+  color: var(--trome-text-muted, var(--text-color-deemphasized, rgba(0, 0, 0, 0.5)));
+}
+
+.command-palette-item,
+.command-palette-step-choice-item {
+  margin: 0 6px;
+  border-radius: var(--trome-radius-small, 6px);
+  transition: background-color var(--trome-duration, 120ms) var(--trome-ease, ease-out);
+}
+
+.command-palette-item:hover,
+.command-palette-step-choice-item:hover {
+  background: var(--trome-hover, color-mix(in srgb, currentcolor 8%, transparent));
+}
+
+.command-palette-item[data-selected="true"],
+.command-palette-step-choice-item[data-selected="true"] {
+  background: var(--trome-accent-soft, color-mix(in srgb, currentcolor 12%, transparent));
+  border-left-color: var(--trome-accent, var(--arrowpanel-color, -moz-dialogtext));
+}
+
+.command-palette-match {
+  color: var(--trome-accent, inherit);
+}
+
+/* Sidebar apps (@a): favicon and unread badge, like the rail's. */
+.command-palette-item-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 4px;
+}
+
+/* Action icons are chrome SVGs: draw them in the row's text colour. */
+.command-palette-item-icon[data-symbolic="true"] {
+  border-radius: 0;
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+  fill-opacity: 0.85;
+}
+
+.command-palette-unread-badge {
+  flex-shrink: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--trome-unread, var(--panel-sidebar-unread-color, #e5303f));
+  color: var(--trome-unread-text, #fff);
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.command-palette-unread-badge[data-dot="true"] {
+  min-width: 8px;
+  height: 8px;
+  padding: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #command-palette-overlay,
+  #command-palette-container,
+  .command-palette-item,
+  .command-palette-step-choice-item {
+    transition: none;
+  }
+}

@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * Binds the pure sidebar-app logic to a browser window: the rail API the
+ * panel sidebar publishes (see panel-sidebar/utils/panel-rail-api.ts) and the
+ * palette's i18n strings.
+ */
+
+import i18next from "i18next";
+import type { PanelRailEntry } from "../../panel-sidebar/utils/type.ts";
+import type { PaletteCommand, SocialRailApi, SocialStrings } from "../types.ts";
+import { buildAppCommands, buildSocialActions } from "./social-apps.ts";
+
+type RailWindow = Window & {
+  floorpPanelSidebarSnapshot?: () => PanelRailEntry[];
+  floorpPanelSidebarOpen?: (panelId: string) => boolean;
+  floorpPanelSidebarToggleFocusMode?: () => void;
+  floorpPanelSidebarAddAccount?: (panelId: string) => boolean;
+  floorpPanelSidebarShowCatalog?: () => void;
+  floorpPanelSidebarSleepAll?: () => number;
+};
+
+/** The rail of this window, or null where it is off (or not yet loaded). */
+export function socialRailApiOf(win: Window | undefined): SocialRailApi | null {
+  const rail = win as RailWindow | undefined;
+  const snapshot = rail?.floorpPanelSidebarSnapshot;
+  const open = rail?.floorpPanelSidebarOpen;
+  if (!rail || !snapshot || !open) return null;
+  return {
+    snapshot: () => snapshot(),
+    open: (panelId) => open(panelId),
+    toggleFocusMode: rail.floorpPanelSidebarToggleFocusMode,
+    addAccount: rail.floorpPanelSidebarAddAccount,
+    showCatalog: rail.floorpPanelSidebarShowCatalog,
+    sleepAll: rail.floorpPanelSidebarSleepAll,
+  };
+}
+
+const t = (key: string, defaultValue: string, options = {}): string =>
+  i18next.t(`commandPalette.social.${key}`, { defaultValue, ...options });
+
+export function socialStrings(): SocialStrings {
+  return {
+    appDescription: (account, asleep) =>
+      asleep ? t("appAsleep", "{{account}} · asleep", { account }) : account,
+    jumpToUnread: t("jumpToUnread", "Jump to Unread Messages"),
+    jumpToUnreadTarget: (name, count) =>
+      count > 0
+        ? t("jumpToUnreadTarget", "{{name}} · {{count}} unread", {
+          name,
+          count,
+        })
+        : t("jumpToUnreadTargetDot", "{{name}} · new activity", { name }),
+    noUnread: t("noUnread", "No unread messages"),
+    toggleFocus: t("toggleFocus", "Toggle Focus Mode"),
+    toggleFocusDescription: t(
+      "toggleFocusDescription",
+      "Hide unread badges and mute sidebar apps",
+    ),
+    addAccount: t("addAccount", "Add an Account for…"),
+    addAccountDescription: t(
+      "addAccountDescription",
+      "Sign in to another account of a sidebar app",
+    ),
+    addAccountStepLabel: t("addAccountStepLabel", "Choose an app"),
+    addAccountStepPlaceholder: t(
+      "addAccountStepPlaceholder",
+      "Choose the app to add an account for...",
+    ),
+    openCatalog: t("openCatalog", "Open App Catalog"),
+    openCatalogDescription: t(
+      "openCatalogDescription",
+      "Add Zalo, Messenger, Gmail and other apps to the sidebar",
+    ),
+    sleepAll: t("sleepAll", "Put All Apps to Sleep"),
+    sleepAllDescription: t(
+      "sleepAllDescription",
+      "Unload hidden sidebar apps that are not kept running, to free memory",
+    ),
+  };
+}
+
+export interface SocialCommands {
+  apps: PaletteCommand[];
+  actions: PaletteCommand[];
+}
+
+/** Sidebar apps and social actions of this window; empty without a rail. */
+export function getSocialCommands(win: Window | undefined): SocialCommands {
+  const api = socialRailApiOf(win);
+  if (!api) return { apps: [], actions: [] };
+  try {
+    const strings = socialStrings();
+    return {
+      apps: buildAppCommands(api.snapshot(), (id) => api.open(id), strings),
+      actions: buildSocialActions(api, strings),
+    };
+  } catch (e) {
+    console.error("[command-palette] Failed to list sidebar apps", e);
+    return { apps: [], actions: [] };
+  }
+}

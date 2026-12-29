@@ -98,6 +98,7 @@ export const defaultConfig: CommandPaletteConfig = {
  * - "t" — @t is the built-in open-tabs search mode
  * - "b" — @b is the built-in bookmark search mode
  * - "h" — @h is the built-in history search mode
+ * - "a" — @a is the built-in sidebar apps search mode (Trome)
  *
  * KEEP IN SYNC with:
  * - browser-features/pages-settings/src/app/command-palette/dataManager.ts
@@ -107,6 +108,7 @@ export const RESERVED_SHORTCUT_PREFIXES: readonly string[] = [
   "t",
   "b",
   "h",
+  "a",
 ];
 
 // Bounds for the customizable size/position prefs.

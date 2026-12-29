@@ -18,15 +18,20 @@ import {
   setConfig,
   parseConfig,
 } from "../config.ts";
-import { createWebPanelShortcuts } from "../defaults.ts";
+import {
+  createCommandPaletteShortcut,
+  createWebPanelShortcuts,
+} from "../defaults.ts";
 
 const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs",
 );
 
-/** F2, Zen and, except on Linux, the nine sidebar-app shortcuts. */
+/** Palette, Zen and, except on Linux, the nine sidebar-app shortcuts. */
 const DEFAULT_SHORTCUT_COUNT = 2 +
   Object.keys(createWebPanelShortcuts(AppConstants.platform)).length;
+/** Ctrl+Space on Windows, F2 elsewhere. */
+const PALETTE_KEY = createCommandPaletteShortcut(AppConstants.platform).key;
 
 // ---------------------------------------------------------------------------
 // shortcutToString tests
@@ -360,7 +365,11 @@ function testDefaultConfigStructure(): void {
     "floorp-toggle-command-palette",
     "default shortcut action should be floorp-toggle-command-palette",
   );
-  assertEquals(shortcut.key, "F2", "default shortcut key should be F2");
+  assertEquals(
+    shortcut.key,
+    PALETTE_KEY,
+    "default shortcut key should be the platform default",
+  );
 }
 
 function testStrDefaultConfigIsParseable(): void {
@@ -384,7 +393,11 @@ function testStrDefaultConfigIsParseable(): void {
     "floorp-toggle-command-palette",
     "parsed shortcut action should be floorp-toggle-command-palette",
   );
-  assertEquals(parsedShortcut.key, "F2", "parsed shortcut key should be F2");
+  assertEquals(
+    parsedShortcut.key,
+    PALETTE_KEY,
+    "parsed shortcut key should be the platform default",
+  );
 }
 
 function testPrefConstantsAreStrings(): void {

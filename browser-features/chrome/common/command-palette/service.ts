@@ -2,7 +2,11 @@
 
 import { isEnabled, setSelectableCommands } from "./config.ts";
 import { CommandPaletteController } from "./controller.ts";
-import { getPaletteCommands, isTabCommand } from "./command-registry.ts";
+import {
+  getPaletteCommands,
+  isAppCommand,
+  isTabCommand,
+} from "./command-registry.ts";
 import { createRootHMR } from "@nora/solid-xul";
 import {
   createEffect,
@@ -94,7 +98,7 @@ export class CommandPaletteService {
     try {
       const allCommands = getPaletteCommands(this.targetWindow);
       const selectable = allCommands
-        .filter((c) => !isTabCommand(c.id))
+        .filter((c) => !isTabCommand(c.id) && !isAppCommand(c.id))
         .map((c) => ({ id: c.id, label: c.label, category: c.category }));
       setSelectableCommands(selectable);
     } catch (e) {

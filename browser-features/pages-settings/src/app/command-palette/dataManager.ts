@@ -42,7 +42,7 @@ const COMMAND_PALETTE_SELECTABLE_COMMANDS_PREF =
  * Prefixes reserved for built-in command palette behavior. The settings UI
  * must not allow users to create or remove shortcuts with these prefixes
  * (@s = web search, @t = open-tabs search, @b = bookmark search, @h =
- * history search).
+ * history search, @a = sidebar apps search).
  *
  * KEEP IN SYNC with:
  * - browser-features/chrome/common/command-palette/config.ts
@@ -52,6 +52,7 @@ export const RESERVED_SHORTCUT_PREFIXES: readonly string[] = [
   "t",
   "b",
   "h",
+  "a",
 ];
 
 export function isReservedShortcutPrefix(prefix: string): boolean {
