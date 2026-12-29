@@ -27,7 +27,6 @@
   --trome-shadow: var(--dlm-shadow);
   --trome-glow-a: light-dark(rgb(31 166 122 / .16), rgb(31 166 122 / .2));
   --trome-glow-b: light-dark(rgb(43 140 179 / .1), rgb(43 140 179 / .16));
-  --trome-scale-opacity: .07;
 }
 /* An explicit choice in the page settings wins over the system scheme. */
 :root.light {
@@ -37,44 +36,34 @@
   color-scheme: dark;
 }
 
+/* Dragon scales: one inline SVG tile with its colour and opacity baked in
+   (jade, ~7%), repeated from the bottom and hidden towards the top by a
+   gradient of the page colour. Plain background layers on the body: no
+   pseudo-element, no mask, no fixed attachment, nothing animates. */
+:root {
+  --trome-scales: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cg fill='none' stroke='%230E7553' stroke-opacity='.08' stroke-width='1.6'%3E%3Cpath d='M0 28a28 28 0 0 1 56 0'/%3E%3Cpath d='M-28 14a28 28 0 0 1 56 0M28 14a28 28 0 0 1 56 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --trome-scales: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cg fill='none' stroke='%235CD6A6' stroke-opacity='.07' stroke-width='1.6'%3E%3Cpath d='M0 28a28 28 0 0 1 56 0'/%3E%3Cpath d='M-28 14a28 28 0 0 1 56 0M28 14a28 28 0 0 1 56 0'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+:root.dark {
+  --trome-scales: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cg fill='none' stroke='%235CD6A6' stroke-opacity='.07' stroke-width='1.6'%3E%3Cpath d='M0 28a28 28 0 0 1 56 0'/%3E%3Cpath d='M-28 14a28 28 0 0 1 56 0M28 14a28 28 0 0 1 56 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 body {
   background-color: var(--trome-bg);
   background-image:
     radial-gradient(1100px 560px at 50% -14%, var(--trome-glow-a), transparent 66%),
-    radial-gradient(760px 520px at 100% 100%, var(--trome-glow-b), transparent 62%);
-  background-attachment: fixed;
+    radial-gradient(760px 520px at 100% 100%, var(--trome-glow-b), transparent 62%),
+    linear-gradient(to bottom, var(--trome-bg) 50%, transparent 100%),
+    var(--trome-scales);
+  background-size: auto, auto, auto, 56px 28px;
+  background-position: 0 0, 0 0, 0 0, center bottom;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
   min-height: 100vh;
   color: var(--trome-text);
-}
-
-/* Dragon scales: one inline SVG tile used as a mask, tinted with the jade
-   accent and faded towards the top. Painted once; nothing animates. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: auto 0 0 0;
-  height: 46vh;
-  pointer-events: none;
-  z-index: 0;
-  background-color: var(--dlm-accent);
-  opacity: var(--trome-scale-opacity);
-  mask-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M0 28a28 28 0 0 1 56 0'/%3E%3Cpath d='M-28 14a28 28 0 0 1 56 0M28 14a28 28 0 0 1 56 0'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(to top, #000 0%, transparent 100%);
-  mask-size: 56px 28px, 100% 100%;
-  mask-repeat: repeat, no-repeat;
-  mask-position: center bottom, 0 0;
-  mask-composite: intersect;
-}
-
-/* A photo background brings its own texture. */
-body:has(.trome-on-image)::before {
-  display: none;
-}
-
-#root {
-  position: relative;
-  z-index: 1;
 }
 
 @layer components {
