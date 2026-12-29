@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: MPL-2.0
+ *
+ * "Đại Lâm Mộc" palette for Trome pages (Settings, Welcome, Hub, Trome Home).
+ * Jade (Mộc) leads, deep water (Thủy) is the ground. Values mirror
+ * libs/ui/palette.ts; the palette test keeps the two in sync and checks
+ * WCAG AA for every text/background pair.
+ *
+ * Every colour is a light-dark() pair, so a page only has to set
+ * color-scheme (tokens.css does it from [data-theme]; Trome Home follows the
+ * system). Light is "lá non" (young leaves), dark is "rừng đêm" (night
+ * forest). */
+:root {
+  /* Brand, fixed. */
+  --dlm-jade: #1FA67A;
+  --dlm-jade-light: #5CD6A6;
+  --dlm-jade-deep: #0E7553;
+  --dlm-moss: #0F3B2E;
+  --dlm-thuy-deep: #0A1A24;
+  --dlm-thuy-glass: #10242F;
+  --dlm-lake: #2B8CB3;
+  --dlm-lake-deep: #1A6788;
+
+  /* Scheme colours: light-dark(lá non, rừng đêm). */
+  --dlm-surface: light-dark(#E6F0E9, #0A1A24);
+  --dlm-raised: light-dark(#F6FAF5, #10242F);
+  --dlm-raised-2: light-dark(#EEF5EF, #163341);
+  --dlm-tint: light-dark(#D6EBDF, #123A33);
+  --dlm-text: light-dark(#0E2620, #E8F3EE);
+  --dlm-muted: light-dark(#46655B, #9CBBB0);
+  --dlm-accent: light-dark(#0E7553, #5CD6A6);
+  --dlm-on-accent: light-dark(#FFFFFF, #06231A);
+  --dlm-control: light-dark(#6F8A81, #5E8279);
+  --dlm-line: light-dark(#D2E2D8, #20404A);
+  --dlm-gradient-start: light-dark(#1FA67A, #5CD6A6);
+  --dlm-gradient-end: light-dark(#2B8CB3, #4FB0D6);
+
+  /* Decorative gradient (indicators, brand mark) and the solid button
+   * gradient that keeps white text at >= 4.5:1 on both ends. */
+  --dlm-gradient: linear-gradient(135deg, var(--dlm-gradient-start), var(--dlm-gradient-end));
+  --dlm-gradient-solid: linear-gradient(135deg, #0E7553, #1A6788);
+
+  --dlm-radius: 12px;
+  --dlm-radius-small: 8px;
+  --dlm-shadow: 0 1px 2px light-dark(rgb(14 38 32 / .06), rgb(0 0 0 / .32)),
+    0 6px 20px light-dark(rgb(14 38 32 / .07), rgb(0 0 0 / .28));
+  --dlm-duration: 160ms;
+  --dlm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dlm-duration: 0ms;
+  }
+}

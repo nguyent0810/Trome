@@ -1,62 +1,47 @@
-/* Trome page palette. Neutral surfaces; the teal -> indigo gradient is an
- * accent only (primary actions, current item, brand mark).
+/* Trome page palette: "Đại Lâm Mộc" (see dai-lam-moc.css and palette.ts).
+ * Jade on deep water; light is "lá non", dark is "rừng đêm". The gradient
+ * is an accent only (primary actions, current item, brand mark).
  * Variable names keep the historical --floorp-* prefix because pages and
  * shared components depend on them; --trome-* aliases are for new code. */
-:root {
-  --trome-teal: #0ea5a4;
-  --trome-indigo: #4f46e5;
-  --trome-gradient: linear-gradient(135deg, #0ea5a4 0%, #4f46e5 100%);
-  --trome-gradient-strong: linear-gradient(135deg, #0b7f80 0%, #4f46e5 100%);
-  --trome-tint: #eef0ff;
-  --trome-tint-strong: #dfe2ff;
-  --trome-radius-box: 10px;
-  --trome-radius-field: 8px;
-  --trome-shadow: 0 1px 2px rgb(15 23 42 / .06), 0 4px 16px rgb(15 23 42 / .06);
+@import "./dai-lam-moc.css";
 
-  --floorp-brand-deep: #0f172a;
-  --floorp-brand: #4f46e5;
-  --floorp-brand-hover: #4338ca;
-  --floorp-canvas: #f6f7f9;
-  --floorp-subtle: #eef0f4;
-  --floorp-surface: #fff;
-  --floorp-ink: #111827;
-  --floorp-muted: #5b6472;
-  --floorp-line: #e1e4ea;
-  --floorp-control-border: #7a8290;
-  --floorp-switch-on: #0d9488;
-  --floorp-switch-off: #7a8290;
-  --floorp-action: #4f46e5;
-  --floorp-focus: #4f46e5;
+:root {
+  --trome-jade: var(--dlm-jade);
+  --trome-lake: var(--dlm-lake);
+  --trome-gradient: var(--dlm-gradient);
+  /* Solid fills behind white text (>= 4.5:1 on both ends). */
+  --trome-gradient-strong: var(--dlm-gradient-solid);
+  --trome-tint: var(--dlm-tint);
+  --trome-tint-strong: light-dark(#C4E2D1, #194A40);
+  --trome-radius-box: var(--dlm-radius);
+  --trome-radius-field: var(--dlm-radius-small);
+  --trome-shadow: var(--dlm-shadow);
+  --trome-duration: var(--dlm-duration);
+  --trome-ease: var(--dlm-ease);
+
+  --floorp-brand-deep: light-dark(var(--dlm-moss), #06121A);
+  --floorp-brand: var(--dlm-jade-deep);
+  --floorp-brand-hover: light-dark(#0B5F43, #128A62);
+  --floorp-canvas: var(--dlm-surface);
+  --floorp-subtle: var(--dlm-raised-2);
+  --floorp-surface: var(--dlm-raised);
+  --floorp-ink: var(--dlm-text);
+  --floorp-muted: var(--dlm-muted);
+  --floorp-line: var(--dlm-line);
+  --floorp-control-border: var(--dlm-control);
+  --floorp-switch-on: light-dark(var(--dlm-jade-deep), #3FC08F);
+  --floorp-switch-off: light-dark(var(--dlm-control), #35505A);
+  --floorp-action: var(--dlm-accent);
+  --floorp-focus: var(--dlm-accent);
   --floorp-on-purple: #fff;
-  --floorp-on-purple-muted: #5b6472;
-  --floorp-focus-dark: #5eead4;
-  --floorp-danger: #b42332;
-  --floorp-warning: #8a5300;
-  --floorp-success: #1f6b45;
+  --floorp-on-purple-muted: var(--dlm-muted);
+  --floorp-focus-dark: var(--dlm-jade-light);
+  --floorp-danger: light-dark(#b42332, #ffacb6);
+  --floorp-warning: light-dark(#8a5300, #ffd45c);
+  --floorp-success: light-dark(#1f6b45, #8fd8ae);
   --floorp-font: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", "Noto Sans JP", sans-serif;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --trome-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 16px rgb(0 0 0 / .25);
-  --trome-tint: #23254a;
-  --trome-tint-strong: #2e3163;
-  --floorp-brand-deep: #0b0c0e;
-  --floorp-brand: #5850ec;
-  --floorp-brand-hover: #4f46e5;
-  --floorp-canvas: #121316;
-  --floorp-subtle: #1c1e22;
-  --floorp-surface: #1c1e22;
-  --floorp-ink: #f3f4f6;
-  --floorp-muted: #a3a9b5;
-  --floorp-line: #2e3138;
-  --floorp-control-border: #6f7682;
-  --floorp-switch-on: #14b8a6;
-  --floorp-switch-off: #3a3e46;
-  --floorp-on-purple-muted: #a3a9b5;
-  --floorp-action: #a5b4fc;
-  --floorp-focus: #5eead4;
-  --floorp-danger: #ffacb6;
-  --floorp-warning: #ffd45c;
-  --floorp-success: #8fd8ae;
   color-scheme: dark;
 }
