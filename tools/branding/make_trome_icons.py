@@ -14,7 +14,8 @@ Usage:
     python -I tools/branding/make_trome_icons.py --print-paths
 
 Each raster keeps its file name, size and format; only the pixels change.
-Extra .svg paths (page favicons) are overwritten with the logo SVG, and
+Extra .svg paths (page favicons) are overwritten with the small-size logo
+SVG, and
 libs/ui/trome-mark-paths.ts is regenerated for the inline React mark.
 """
 import math
@@ -70,9 +71,35 @@ def round_cap(center: Point, radius: float, n: int = 24) -> list[Point]:
     ]
 
 
-def glyph(weight: float = 1.0) -> list[list[Point]]:
-    """Polygons of the leaf-T. `weight` > 1 thickens strokes for tiny sizes."""
+def glyph(weight: float = 1.0, small: bool = False) -> list[list[Point]]:
+    """Polygons of the leaf-T. `weight` > 1 thickens strokes for tiny sizes.
+
+    `small` (16-32 px) draws a simplified, unmistakable "T": a wide, nearly
+    flat leaf bar with blunt tips and a straight stem that ends in a short
+    hook instead of the full coil, which reads as a "tau" at that size.
+    """
     shapes: list[list[Point]] = []
+
+    if small:
+        bar = quad((176, 318), (512, 286), (848, 300), 60)
+        bar_w = [max(96.0, 172 * math.sin(math.pi * i / 60) ** 0.35) for i in range(61)]
+        shapes.append(outline(bar, bar_w))
+        shapes.append(round_cap(bar[0], bar_w[0] / 2))
+        shapes.append(round_cap(bar[-1], bar_w[-1] / 2))
+        stem_w = 168.0
+        x0, y_top, y_foot = 512.0, 300.0, 700.0
+        line = [(x0, y_top + (y_foot - y_top) * i / 24) for i in range(25)]
+        widths = [stem_w] * len(line)
+        # A short hook to the right: a hint of the coil, not a loop.
+        r = 96.0
+        cx, cy = x0 + r, y_foot
+        for i in range(1, 25):
+            theta = math.pi - 0.75 * math.pi * i / 24
+            line.append((cx + r * math.cos(theta), cy + r * math.sin(theta)))
+            widths.append(stem_w * (1 - 0.35 * i / 24))
+        shapes.append(outline(line, widths))
+        shapes.append(round_cap(line[-1], widths[-1] / 2))
+        return shapes
 
     # Crossbar: a young leaf, pointed at both tips, rising to the right.
     bar = quad((226, 384), (500, 262), (806, 300), 60)
@@ -168,7 +195,7 @@ def logo(size: int) -> Image.Image:
 
     glyph_mask = Image.new("L", (big, big), 0)
     d = ImageDraw.Draw(glyph_mask)
-    for poly in glyph(weight):
+    for poly in glyph(weight, small=size <= 32):
         d.polygon([(x * k, y * k) for x, y in poly], fill=255)
     fill = Image.new("RGBA", (big, big), GLYPH + (255,))
     background = out.copy()
@@ -243,6 +270,7 @@ def path_data(polys: list[list[Point]]) -> str:
 
 
 GLYPH_PATH = path_data(glyph())
+GLYPH_SMALL_PATH = path_data(glyph(small=True))
 MIDRIB_PATH = path_data(midrib())
 SCALES_PATH = path_data(scales())
 
@@ -267,6 +295,18 @@ SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewB
 </svg>
 """
 
+# Page favicons are shown at 16-32 px: the simplified "T", no scales.
+FAVICON_SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset=".18" stop-color="{hex_rgb(JADE)}"/><stop offset=".68" stop-color="{hex_rgb(LAKE)}"/><stop offset="1" stop-color="{hex_rgb(WATER)}"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="{RADIUS}" fill="url(#g)"/>
+  <path d="{GLYPH_SMALL_PATH}" fill="{hex_rgb(GLYPH)}"/>
+</svg>
+"""
+
 WORDMARK = """<svg xmlns="http://www.w3.org/2000/svg" width="172" height="42" viewBox="0 0 172 42">
   <text x="0" y="34" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="38" font-weight="700" fill="context-fill #0E2620">Trome</text>
 </svg>
@@ -287,6 +327,9 @@ export const MARK_GLYPH_COLOR = "{hex_rgb(GLYPH)}";
 /** The leaf-T with its fiddlehead coil, on a 1024 grid. */
 export const MARK_GLYPH_PATH =
   "{GLYPH_PATH}";
+/** Simplified wide-bar "T" for 32 px and below. */
+export const MARK_GLYPH_SMALL_PATH =
+  "{GLYPH_SMALL_PATH}";
 /** The leaf's vein, filled with the background gradient. */
 export const MARK_MIDRIB_PATH =
   "{MIDRIB_PATH}";
@@ -309,7 +352,7 @@ def main() -> None:
     repo = Path(__file__).resolve().parents[2]
     (repo / "libs/ui/trome-mark-paths.ts").write_text(MARK_TS, encoding="utf-8")
     for extra in sys.argv[2:]:
-        Path(extra).write_text(SVG, encoding="utf-8")
+        Path(extra).write_text(FAVICON_SVG, encoding="utf-8")
         print(extra, "svg")
 
 

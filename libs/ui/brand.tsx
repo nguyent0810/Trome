@@ -3,6 +3,7 @@ import type { BrandProps, TromeMarkProps } from "./types.ts";
 import {
   MARK_GLYPH_COLOR,
   MARK_GLYPH_PATH,
+  MARK_GLYPH_SMALL_PATH,
   MARK_MIDRIB_PATH,
   MARK_RADIUS,
   MARK_STOPS,
@@ -43,7 +44,10 @@ export function TromeMark({ size = 32, title }: TromeMarkProps) {
         rx={MARK_RADIUS}
         fill={`url(#${gradientId})`}
       />
-      <path d={MARK_GLYPH_PATH} fill={MARK_GLYPH_COLOR} />
+      <path
+        d={size <= 32 ? MARK_GLYPH_SMALL_PATH : MARK_GLYPH_PATH}
+        fill={MARK_GLYPH_COLOR}
+      />
       {size >= 48 && <path d={MARK_MIDRIB_PATH} fill={`url(#${gradientId})`} />}
     </svg>
   );
