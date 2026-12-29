@@ -8,6 +8,9 @@ import enUS from "#i18n/en-US/browser-chrome.json" with {
 import jaJP from "#i18n/ja-JP/browser-chrome.json" with {
   type: "json",
 };
+import viVN from "#i18n/vi-VN/browser-chrome.json" with {
+  type: "json",
+};
 import {
   assert,
   assertEquals,
@@ -145,6 +148,12 @@ function testStaticPanelOptionsUseDefaultTranslation(): void {
     ),
     ...Object.values(
       jaJP.panelSidebar.modal.staticPanels as unknown as Record<
+        string,
+        string
+      >,
+    ),
+    ...Object.values(
+      viVN.panelSidebar.modal.staticPanels as unknown as Record<
         string,
         string
       >,

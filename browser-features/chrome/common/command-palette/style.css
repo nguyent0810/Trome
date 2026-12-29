@@ -368,8 +368,8 @@
   padding: 0 6px;
   box-sizing: border-box;
   border-radius: 9px;
-  background: var(--trome-unread, var(--panel-sidebar-unread-color, #e5303f));
-  color: var(--trome-unread-text, #fff);
+  background: var(--trome-unread, #e5303f);
+  color: #fff;
   font-size: 0.72em;
   font-weight: 700;
   line-height: 18px;
