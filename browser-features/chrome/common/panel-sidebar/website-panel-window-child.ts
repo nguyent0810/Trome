@@ -21,6 +21,7 @@ import {
 import { applyWebPanelUserAgent } from "./utils/web-panel-user-agent.ts";
 import { followPanelHostActivity } from "./utils/web-panel-activity.ts";
 import { forwardPanelLiveStateEvents } from "./utils/web-panel-live-events.ts";
+import { releaseWebPanelWindow } from "./utils/web-panel-teardown.ts";
 
 const PANEL_SIDEBAR_DATA_PREF_NAME = "floorp.panelSidebar.data";
 
@@ -341,6 +342,14 @@ export class WebsitePanelWindowChild {
     globalThis.requestAnimationFrame(load);
     // A panel preloaded out of view gets no animation frames.
     globalThis.setTimeout(load, 250);
+
+    // Browser-wide services that would keep this window alive after the
+    // panel unloads (see web-panel-teardown.ts).
+    globalThis.addEventListener(
+      "unload",
+      () => releaseWebPanelWindow(globalThis as unknown as Window),
+      { once: true },
+    );
 
     // The pref service holds its observers strongly: remove this one with
     // the window, or every unloaded panel window stays in memory.
