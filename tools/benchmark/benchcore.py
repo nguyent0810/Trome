@@ -173,8 +173,14 @@ def session_tab_urls(text):
     return urls
 
 
-def process_kind(command_line):
-    """Process role from its command line: main, tab, gpu, renderer, ..."""
+def process_kind(command_line, image=""):
+    """Process role from its command line: main, tab, gpu, renderer, ...
+
+    Helper executables (Gecko's crashhelper.exe) are named after the image.
+    """
+    stem = image.lower().rsplit(".", 1)[0]
+    if stem and stem not in ("floorp", "firefox", "chrome"):
+        return stem
     if not command_line:
         return "unknown"
     if "-contentproc" in command_line:

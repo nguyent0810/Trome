@@ -116,7 +116,7 @@ def sample(roots, exe_dir):
         total_ws += ws
         processes.append({"pid": pid, "image": Path(path).name,
                           "kind": benchcore.process_kind(
-                              winproc.command_line(pid)),
+                              winproc.command_line(pid), Path(path).name),
                           "private_mb": round(private / MB, 1),
                           "working_set_mb": round(ws / MB, 1)})
     total, available = winproc.system_memory()

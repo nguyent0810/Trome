@@ -120,6 +120,12 @@ class ProcessKindTests(unittest.TestCase):
         self.assertEqual(benchcore.process_kind('"chrome.exe" --user-data-dir=x'),
                          "main")
 
+    def test_helper_image(self):
+        self.assertEqual(benchcore.process_kind(
+            r"C:\T\crashhelper.exe 123", "crashhelper.exe"), "crashhelper")
+        self.assertEqual(benchcore.process_kind(
+            "floorp.exe -contentproc - 4 tab", "floorp.exe"), "tab")
+
     def test_unknown(self):
         self.assertEqual(benchcore.process_kind(""), "unknown")
 
