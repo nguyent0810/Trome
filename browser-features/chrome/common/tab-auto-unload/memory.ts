@@ -11,7 +11,13 @@ const BYTES_PER_MB = 1024 * 1024;
 
 /** Share of physical RAM the whole browser may use before it is "short". */
 const AUTO_THRESHOLD_SHARE = 0.3;
-const AUTO_THRESHOLD_MIN_MB = 1024;
+/**
+ * Floor of the automatic threshold: the old fixed default. Below it a small
+ * machine would count as short on memory almost all the time (a few chat
+ * apps alone pass 1.5 GB), and real shortage there is reported by the
+ * system's own low-memory warning anyway.
+ */
+const AUTO_THRESHOLD_MIN_MB = 2048;
 const AUTO_THRESHOLD_MAX_MB = 8192;
 /** Used when Gecko cannot report the machine's RAM. */
 const AUTO_THRESHOLD_FALLBACK_MB = 2048;
@@ -50,4 +56,27 @@ export function isUnderMemoryPressure(input: MemoryPressureInput): boolean {
   }
   return input.residentBytes >= 0 &&
     input.residentBytes >= input.thresholdMB * BYTES_PER_MB;
+}
+
+/** How often a repeated `low-memory-ongoing` warning may trigger a check. */
+export const ONGOING_WARNING_MIN_INTERVAL_MS = 60_000;
+
+/**
+ * Whether a Gecko `memory-pressure` notification with this `data` should
+ * count as a low-memory warning. `heap-minimize` is only a cleanup request
+ * (idle memory reclaim sends one), and `low-memory-ongoing` repeats while
+ * memory stays short, so it counts at most once a minute.
+ */
+export function reactsToMemoryPressure(
+  data: string,
+  now: number,
+  lastReactedAt: number,
+): boolean {
+  if (data === "low-memory") {
+    return true;
+  }
+  if (data === "low-memory-ongoing") {
+    return now - lastReactedAt >= ONGOING_WARNING_MIN_INTERVAL_MS;
+  }
+  return false;
 }

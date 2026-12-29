@@ -14,7 +14,6 @@
 import { onCleanup } from "solid-js";
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import {
-  CHECK_INTERVAL_MS,
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
   LEGACY_TAB_SLEEP_EXCLUSION_PREF,
@@ -35,26 +34,21 @@ import {
   sleepPolicy,
 } from "./settings.ts";
 import { shouldExcludeUrl } from "./patterns.ts";
-import { hasTabsToWatch, selectTabsToSleep } from "./decision.ts";
-import { isUnderMemoryPressure } from "./memory.ts";
+import {
+  isStillSleepy,
+  nextCheckDelayMs,
+  selectTabsToSleep,
+} from "./decision.ts";
+import { isUnderMemoryPressure, reactsToMemoryPressure } from "./memory.ts";
+import {
+  EXCLUDED_ATTRIBUTE,
+  type GeckoHelpers,
+  readTabState,
+  type SleepableTab,
+  tabUrl,
+} from "./tab-state.ts";
 
-type BrowserTab = XULElement & {
-  undiscardable?: boolean;
-  selected?: boolean;
-  pinned?: boolean;
-  pictureinpicture?: boolean;
-  soundPlaying?: boolean;
-  lastAccessed?: number;
-  linkedPanel?: string;
-  linkedBrowser?: {
-    isConnected?: boolean;
-    docShellIsActive?: boolean;
-    currentURI?: { spec: string };
-    browsingContext?: {
-      currentWindowGlobal?: { hasActivePeerConnections?: () => boolean };
-    };
-  };
-};
+type BrowserTab = XULElement & SleepableTab;
 
 type ExtendedGBrowser = typeof globalThis.gBrowser & {
   addTabsProgressListener: (listener: object) => void;
@@ -64,17 +58,14 @@ type ExtendedGBrowser = typeof globalThis.gBrowser & {
   getTabForBrowser: (browser: nsIBrowser) => BrowserTab | null;
 };
 
-interface GeckoHelpers {
-  webrtcUI?: { browserHasStreams(browser: unknown): boolean };
-  privateBrowsing?: { isBrowserPrivate(browser: unknown): boolean };
-  sessionStore?: { getTabState(tab: unknown): string };
-}
-
 /** Tab events after which the set of background tabs may have changed. */
-const WATCH_EVENTS = ["TabOpen", "TabSelect", "TabBrowserInserted"];
-
-/** Attribute marking tabs this feature made undiscardable. */
-const EXCLUDED_ATTRIBUTE = "floorp-auto-unload-excluded";
+const WATCH_EVENTS = [
+  "TabOpen",
+  "TabSelect",
+  "TabBrowserInserted",
+  "TabPinned",
+  "TabUnpinned",
+];
 
 /** Lazily imports the helpers Gecko's TabUnloader uses for its criteria. */
 function loadGeckoHelpers(): GeckoHelpers {
@@ -101,106 +92,6 @@ function loadGeckoHelpers(): GeckoHelpers {
     SessionStore?: GeckoHelpers["sessionStore"];
   }).SessionStore;
   return helpers;
-}
-
-/** Current URL of a tab, or "" while it has no usable URI. */
-function tabUrl(tab: BrowserTab): string {
-  try {
-    return tab.linkedBrowser?.currentURI?.spec ?? "";
-  } catch {
-    return "";
-  }
-}
-
-/** Whether the tab has camera, microphone, screen or peer connections. */
-function usesWebRTC(tab: BrowserTab, helpers: GeckoHelpers): boolean {
-  const browser = tab.linkedBrowser;
-  if (!browser) {
-    return false;
-  }
-  try {
-    return Boolean(
-      helpers.webrtcUI?.browserHasStreams(browser) ||
-        browser.browsingContext?.currentWindowGlobal
-          ?.hasActivePeerConnections?.(),
-    );
-  } catch {
-    // Unknown counts as in use: a call must never be cut off.
-    return true;
-  }
-}
-
-/**
- * Whether the page holds form input the user typed.
- *
- * Session restore already records the fields a user changed on the current
- * page (`formdata` in the tab state), the same data it would restore after a
- * crash. Reading it serializes the tab's state, so it is only done for a tab
- * about to sleep.
- */
-function hasTypedInput(tab: BrowserTab, helpers: GeckoHelpers): boolean {
-  try {
-    const raw = helpers.sessionStore?.getTabState(tab);
-    if (!raw) {
-      return false;
-    }
-    const state = JSON.parse(raw) as {
-      formdata?: { id?: object; xpath?: object; innerHTML?: string };
-    };
-    const formdata = state.formdata;
-    if (!formdata) {
-      return false;
-    }
-    return Object.keys(formdata.id ?? {}).length > 0 ||
-      Object.keys(formdata.xpath ?? {}).length > 0 ||
-      Boolean(formdata.innerHTML);
-  } catch {
-    // Unknown counts as typed: losing a draft is worse than a missed sleep.
-    return true;
-  }
-}
-
-/** Reads what the decision needs to know about one tab. */
-function readTabState(
-  key: string,
-  tab: BrowserTab,
-  helpers: GeckoHelpers,
-  now: number,
-  withTypedInput: boolean,
-): TabSleepState {
-  const browser = tab.linkedBrowser;
-  let visible = false;
-  let privateBrowsing = false;
-  try {
-    visible = Boolean(browser?.docShellIsActive);
-    privateBrowsing = Boolean(
-      browser && helpers.privateBrowsing?.isBrowserPrivate(browser),
-    );
-  } catch {
-    privateBrowsing = true;
-  }
-  const lastAccessed = typeof tab.lastAccessed === "number" &&
-      Number.isFinite(tab.lastAccessed)
-    ? tab.lastAccessed
-    : now;
-  return {
-    key,
-    url: tabUrl(tab),
-    lastAccessed,
-    selected: Boolean(tab.selected),
-    visible,
-    pinned: Boolean(tab.pinned),
-    soundPlaying: Boolean(tab.soundPlaying),
-    pictureInPicture: Boolean(tab.pictureinpicture),
-    usingWebRTC: usesWebRTC(tab, helpers),
-    hasUnsavedInput: withTypedInput && hasTypedInput(tab, helpers),
-    loading: tab.hasAttribute("busy"),
-    privateBrowsing,
-    discarded: !tab.linkedPanel || tab.hasAttribute("pending") ||
-      !browser?.isConnected,
-    undiscardable: Boolean(tab.undiscardable) &&
-      tab.getAttribute(EXCLUDED_ATTRIBUTE) !== "true",
-  };
 }
 
 /** Reads resident memory for the parent and every content process. */
@@ -420,8 +311,12 @@ export default class TabAutoUnload extends NoraComponentBase {
    */
   private setupMemoryObserver(): void {
     this.memoryObserver = {
-      observe: () => {
-        this.lastLowMemoryAt = Date.now();
+      observe: (_subject: nsISupports, _topic: string, data: string) => {
+        const now = Date.now();
+        if (!reactsToMemoryPressure(data, now, this.lastLowMemoryAt)) {
+          return;
+        }
+        this.lastLowMemoryAt = now;
         if (this.settings.enabled && !this.disposed) {
           this.clearTimer();
           void this.check();
@@ -494,17 +389,18 @@ export default class TabAutoUnload extends NoraComponentBase {
       return;
     }
     const { states } = this.snapshot({}, Date.now());
-    if (!hasTabsToWatch(states)) {
+    const delay = nextCheckDelayMs({
+      enabled: this.settings.enabled,
+      tabs: states,
+      policy: sleepPolicy(this.settings, this.minuteMs),
+    });
+    if (delay === null) {
       return;
     }
-    const interval = Math.min(
-      CHECK_INTERVAL_MS,
-      Math.max(1000, this.minuteMs),
-    );
     this.checkTimerId = setTimeout(() => {
       this.checkTimerId = null;
       void this.check();
-    }, interval);
+    }, Math.max(1000, delay));
   }
 
   /** Stops the check timer if it is pending. */
@@ -593,15 +489,12 @@ export default class TabAutoUnload extends NoraComponentBase {
   ): Promise<void> {
     const gBrowser = globalThis.gBrowser as ExtendedGBrowser;
     const policy = sleepPolicy(this.settings, this.minuteMs);
-    // The pressure limit is the shortest one, so a tab the user went back
-    // to in the meantime fails it too.
     const recheck = () =>
-      selectTabsToSleep({
-        tabs: [readTabState("tab", tab, helpers, Date.now(), true)],
-        now: Date.now(),
+      isStillSleepy(
+        readTabState("tab", tab, helpers, Date.now(), true),
         policy,
-        memoryPressure: true,
-      }).length === 1;
+        Date.now(),
+      );
     try {
       if (!recheck()) {
         return;

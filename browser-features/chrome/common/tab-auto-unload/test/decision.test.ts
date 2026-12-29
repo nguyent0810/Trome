@@ -7,8 +7,9 @@ import type {
   TabSleepState,
 } from "../types.ts";
 import {
-  hasTabsToWatch,
+  isStillSleepy,
   keepAwakeReason,
+  nextCheckDelayMs,
   selectTabsToSleep,
 } from "../decision.ts";
 import {
@@ -33,6 +34,7 @@ function tab(
     lastAccessed: NOW - idleMinutes * MINUTE,
     selected: false,
     visible: false,
+    inSplitView: false,
     pinned: false,
     soundPlaying: false,
     pictureInPicture: false,
@@ -88,6 +90,7 @@ function testProtectedTabsStayAwake(): void {
     [{ discarded: true }, "asleep"],
     [{ selected: true }, "selected"],
     [{ visible: true }, "visible"],
+    [{ inSplitView: true }, "splitView"],
     [{ pinned: true }, "pinned"],
     [{ soundPlaying: true }, "audio"],
     [{ pictureInPicture: true }, "pictureInPicture"],
@@ -234,28 +237,70 @@ function testShorterMinuteForDevChecks(): void {
 }
 
 /**
- * The check timer only needs to run while some loaded tab is in the
- * background: a window with one tab, or only sleeping background tabs, has
- * nothing to put to sleep.
+ * The check timer runs only while a loaded background tab could still fall
+ * asleep. Tabs kept awake for good (pinned, always-awake, private) do not
+ * keep it running: pinning, the list or the settings changing re-arm it.
+ * States that can change silently (audio, calls, typing) keep it running.
  */
-function testWatchOnlyLoadedBackgroundTabs(): void {
+function testCheckDelay(): void {
+  const front = tab("front", 0, { selected: true });
+  const delay = (tabs: TabSleepState[], enabled = true, p = policy()) =>
+    nextCheckDelayMs({ enabled, tabs, policy: p });
+  assertEquals(delay([front]), null, "a lone selected tab");
   assertEquals(
-    hasTabsToWatch([tab("only", 0, { selected: true })]),
-    false,
-    "a lone selected tab",
-  );
-  assertEquals(
-    hasTabsToWatch([
-      tab("front", 0, { selected: true }),
-      tab("asleep", 50, { discarded: true }),
-    ]),
-    false,
+    delay([front, tab("asleep", 50, { discarded: true })]),
+    null,
     "background tabs already asleep",
   );
+  assertEquals(delay([front, tab("bg", 1)]), 60_000, "a loaded background tab");
+  assertEquals(delay([front, tab("bg", 1)], false), null, "feature off");
   assertEquals(
-    hasTabsToWatch([tab("front", 0, { selected: true }), tab("bg", 1)]),
-    true,
-    "a loaded background tab",
+    delay([front, tab("pin", 1, { pinned: true })]),
+    null,
+    "only a pinned tab in the background",
+  );
+  assertEquals(
+    delay(
+      [front, tab("chat", 1, { url: "https://chat.zalo.me/" })],
+      true,
+      policy({ alwaysAwake: ["zalo.me"] }),
+    ),
+    null,
+    "only an always-awake site in the background",
+  );
+  assertEquals(
+    delay([front, tab("music", 1, { soundPlaying: true })]),
+    60_000,
+    "audio can stop without an event, keep checking",
+  );
+  assertEquals(
+    delay([front, tab("bg", 1)], true, policy({ minuteMs: 1000 })),
+    1000,
+    "the test pref shortens the interval too",
+  );
+}
+
+/**
+ * Right before a discard the tab is read again: the user may have gone back
+ * to it, or started typing or a call while the discard was being prepared.
+ */
+function testStillSleepy(): void {
+  const p = policy();
+  assertEquals(isStillSleepy(tab("bg", 45), p, NOW), true, "still idle");
+  assertEquals(
+    isStillSleepy(tab("bg", 0), p, NOW),
+    false,
+    "the user came back to it",
+  );
+  assertEquals(
+    isStillSleepy(tab("bg", 45, { hasUnsavedInput: true }), p, NOW),
+    false,
+    "typing started",
+  );
+  assertEquals(
+    isStillSleepy(tab("bg", 45, { usingWebRTC: true }), p, NOW),
+    false,
+    "a call started",
   );
 }
 
@@ -299,10 +344,8 @@ export async function runAllTests(): Promise<void> {
       name: "a shorter minute shortens every limit",
       fn: testShorterMinuteForDevChecks,
     },
-    {
-      name: "only loaded background tabs need watching",
-      fn: testWatchOnlyLoadedBackgroundTabs,
-    },
+    { name: "check timer delay", fn: testCheckDelay },
+    { name: "tabs are re-read before sleeping", fn: testStillSleepy },
   ];
 
   await runTests("decision.test.ts", tests);

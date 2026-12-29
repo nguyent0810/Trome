@@ -38,6 +38,26 @@ function legacyGlobMatch(url: string, lowerPattern: string): boolean {
   }
 }
 
+/**
+ * Turns a Unicode domain pattern (`bücher.de`, `*.bücher.de`) into the
+ * punycode form URLs carry. Anything that is not a plain domain comes back
+ * unchanged.
+ */
+function toAsciiDomainPattern(pattern: string): string {
+  // deno-lint-ignore no-control-regex
+  if (/^[\x00-\x7f]*$/.test(pattern) || /[/:]/.test(pattern)) {
+    return pattern;
+  }
+  const wildcard = pattern.startsWith("*.");
+  const domain = wildcard ? pattern.slice(2) : pattern;
+  try {
+    const host = new URL(`http://${domain}/`).hostname;
+    return wildcard ? `*.${host}` : host;
+  } catch {
+    return pattern;
+  }
+}
+
 const DOMAIN_PATTERN = /^\*\.[a-z0-9][a-z0-9.-]*$|^[a-z0-9][a-z0-9.-]*$/i;
 
 /**
@@ -78,10 +98,11 @@ export function matchPattern(url: string, pattern: string): boolean {
     return legacyGlobMatch(url, lowerPattern);
   }
 
-  if (DOMAIN_PATTERN.test(lowerPattern)) {
-    const domain = lowerPattern.startsWith("*.")
-      ? lowerPattern.slice(2)
-      : lowerPattern;
+  const asciiPattern = toAsciiDomainPattern(lowerPattern);
+  if (DOMAIN_PATTERN.test(asciiPattern)) {
+    const domain = asciiPattern.startsWith("*.")
+      ? asciiPattern.slice(2)
+      : asciiPattern;
     const hostname = getHostname(url);
     if (hostname) {
       return hostname === domain || hostname.endsWith(`.${domain}`);

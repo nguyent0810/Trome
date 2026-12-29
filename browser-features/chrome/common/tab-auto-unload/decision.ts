@@ -62,6 +62,7 @@ const PROTECTED_STATES: [keyof TabSleepState, KeepAwakeReason][] = [
   ["discarded", "asleep"],
   ["selected", "selected"],
   ["visible", "visible"],
+  ["inSplitView", "splitView"],
   ["soundPlaying", "audio"],
   ["pictureInPicture", "pictureInPicture"],
   ["usingWebRTC", "webrtc"],
@@ -122,10 +123,57 @@ export function selectTabsToSleep(input: SleepDecisionInput): string[] {
   return [...overdue, ...early].map((tab) => tab.key);
 }
 
+/** How often a window looks at its background tabs, in "minutes". */
+const CHECK_INTERVAL_MINUTES = 1;
+
 /**
- * Whether a window has anything the check timer could put to sleep: a loaded
- * tab in the background. Without one the timer stays off.
+ * Reasons that keep a tab awake until something the feature hears about
+ * changes: pinning fires an event, the list and private mode come from
+ * settings. Every other reason can end silently, so it keeps the timer on.
  */
-export function hasTabsToWatch(tabs: TabSleepState[]): boolean {
-  return tabs.some((tab) => !tab.selected && !tab.discarded);
+const LASTING_REASONS: ReadonlySet<KeepAwakeReason> = new Set([
+  "asleep",
+  "selected",
+  "pinned",
+  "private",
+  "undiscardable",
+  "alwaysAwake",
+]);
+
+/**
+ * When the window should look at its tabs again, or null to stop the timer:
+ * the feature is off, or no background tab could ever fall asleep without an
+ * event that re-arms the timer anyway.
+ */
+export function nextCheckDelayMs(input: {
+  enabled: boolean;
+  tabs: TabSleepState[];
+  policy: SleepPolicy;
+}): number | null {
+  if (!input.enabled) {
+    return null;
+  }
+  const watchable = input.tabs.some((tab) => {
+    const reason = keepAwakeReason(tab, input.policy, 0, tab.lastAccessed);
+    return reason === null || !LASTING_REASONS.has(reason);
+  });
+  return watchable ? CHECK_INTERVAL_MINUTES * input.policy.minuteMs : null;
+}
+
+/**
+ * Whether a tab picked to sleep may still sleep, read again right before the
+ * discard. The pressure limit is the shortest one, so a tab the user went
+ * back to meanwhile fails it too.
+ */
+export function isStillSleepy(
+  tab: TabSleepState,
+  policy: SleepPolicy,
+  now: number,
+): boolean {
+  return selectTabsToSleep({
+    tabs: [tab],
+    now,
+    policy,
+    memoryPressure: true,
+  }).length === 1;
 }

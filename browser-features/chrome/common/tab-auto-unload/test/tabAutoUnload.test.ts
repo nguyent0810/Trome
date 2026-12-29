@@ -437,6 +437,22 @@ function testSleepPolicy(): void {
   assertEquals(policy.minuteMs, 60_000, "minute length");
 }
 
+/** Unicode domains match the punycode hostnames URLs carry. */
+function testMatchInternationalDomain(): void {
+  assert(
+    matchPattern("https://xn--bcher-kva.de/shop", "bücher.de"),
+    "unicode pattern matches the punycode host",
+  );
+  assert(
+    matchPattern("https://www.xn--bcher-kva.de/", "*.bücher.de"),
+    "unicode wildcard matches subdomains",
+  );
+  assert(
+    !matchPattern("https://example.de/", "bücher.de"),
+    "other hosts still do not match",
+  );
+}
+
 /** Runs every tab auto unload test. */
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
@@ -503,6 +519,7 @@ export async function runAllTests(): Promise<void> {
     { name: "modes round-trip", fn: testModeRoundTrips },
     { name: "effective memory threshold", fn: testEffectiveThreshold },
     { name: "settings become a sleep policy", fn: testSleepPolicy },
+    { name: "international domains match", fn: testMatchInternationalDomain },
   ];
 
   await runTests("tabAutoUnload.test.ts", tests);

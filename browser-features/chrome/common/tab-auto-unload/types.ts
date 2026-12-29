@@ -82,12 +82,6 @@ export const DEFAULT_STATS: TabAutoUnloadStats = {
 export const MIN_MEMORY_THRESHOLD_MB = 0;
 export const MIN_INACTIVE_MINUTES = 1;
 
-/**
- * How often a window looks at its background tabs. The timer only runs while
- * the window has a loaded background tab.
- */
-export const CHECK_INTERVAL_MS = 60_000;
-
 /** How long one memory reading is reused across windows. */
 export const MEMORY_READING_MAX_AGE_MS = 30_000;
 
@@ -123,6 +117,8 @@ export interface TabSleepState {
   selected: boolean;
   /** Being painted right now (split view, another window's tab). */
   visible: boolean;
+  /** Part of a split view, so it is shown with the pane next to it. */
+  inSplitView: boolean;
   pinned: boolean;
   soundPlaying: boolean;
   pictureInPicture: boolean;
@@ -144,6 +140,7 @@ export type KeepAwakeReason =
   | "asleep"
   | "selected"
   | "visible"
+  | "splitView"
   | "pinned"
   | "audio"
   | "pictureInPicture"
@@ -186,4 +183,43 @@ export interface MemoryPressureInput {
   /** When Gecko last broadcast `memory-pressure`, in epoch ms (0 never). */
   lastLowMemoryAt: number;
   now: number;
+}
+
+/** The parts of a Gecko `<tab>` the feature reads. */
+export interface SleepableTab {
+  undiscardable?: boolean;
+  selected?: boolean;
+  pinned?: boolean;
+  pictureinpicture?: boolean;
+  soundPlaying?: boolean;
+  lastAccessed?: number;
+  linkedPanel?: string;
+  /** The split view wrapper the tab belongs to, if any. */
+  splitview?: unknown;
+  linkedBrowser?: {
+    isConnected?: boolean;
+    docShellIsActive?: boolean;
+    currentURI?: { spec: string };
+    browsingContext?: {
+      currentWindowGlobal?: { hasActivePeerConnections?: () => boolean };
+    };
+  };
+  hasAttribute(name: string): boolean;
+  getAttribute(name: string): string | null;
+}
+
+/** Gecko helpers for the criteria TabUnloader uses; each one is optional. */
+export interface GeckoHelpers {
+  webrtcUI?: { browserHasStreams(browser: unknown): boolean };
+  privateBrowsing?: { isBrowserPrivate(browser: unknown): boolean };
+  sessionStore?: { getTabState(tab: unknown): string };
+}
+
+/** Session restore's record of typed form input on one page or frame. */
+export interface FormDataRecord {
+  url?: string;
+  id?: Record<string, unknown>;
+  xpath?: Record<string, unknown>;
+  innerHTML?: string;
+  children?: (FormDataRecord | null)[];
 }
