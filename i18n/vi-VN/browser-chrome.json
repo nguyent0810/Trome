@@ -731,5 +731,16 @@
     "splitWithTabStepLabel": "Chọn thẻ để đặt cạnh thẻ này",
     "splitWithTabStepPlaceholder": "Gõ tên thẻ…"
   },
-  "commandPaletteReadings": {}
+  "commandPaletteReadings": {},
+  "tab-sleep": {
+    "hint": "Đang ngủ, bấm để đánh thức"
+  },
+  "tromeMemory": {
+    "tabs": "{{count}} thẻ",
+    "apps": "{{count}} app",
+    "asleep": "{{list}} đang ngủ",
+    "summary": "{{memory}} · {{asleep}}",
+    "tooltip": "Bộ nhớ trình duyệt đang dùng và những gì đang ngủ. Bấm để mở Cài đặt › Hiệu năng.",
+    "measuring": "Đang đo bộ nhớ…"
+  }
 }

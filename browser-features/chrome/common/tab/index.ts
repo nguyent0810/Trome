@@ -8,6 +8,8 @@ import { TabOpenPosition } from "./openPosition";
 import { TabSizeSpecification } from "./sizeSpecification";
 import { TabDoubleClickClose } from "./doubleClickClose";
 import { TabPinnedTabCustomization } from "./pinnedTabCustomization";
+import { TabSleepIndicator } from "./sleepIndicator/index.ts";
+import { onCleanup } from "solid-js";
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 
 @noraComponent(import.meta.hot)
@@ -18,6 +20,8 @@ export default class Tab extends NoraComponentBase {
     new TabSizeSpecification();
     new TabDoubleClickClose();
     new TabPinnedTabCustomization();
+    const sleepIndicator = new TabSleepIndicator();
+    onCleanup(() => sleepIndicator.dispose());
     this.checkAndShowWelcomePage();
   }
 

@@ -731,5 +731,18 @@
     "splitWithTabStepLabel": "Choose a tab to show beside this one",
     "splitWithTabStepPlaceholder": "Type a tab name…"
   },
-  "commandPaletteReadings": {}
+  "commandPaletteReadings": {},
+  "tab-sleep": {
+    "hint": "Asleep, click to wake"
+  },
+  "tromeMemory": {
+    "tabs_one": "{{count}} tab",
+    "tabs_other": "{{count}} tabs",
+    "apps_one": "{{count}} app",
+    "apps_other": "{{count}} apps",
+    "asleep": "{{list}} asleep",
+    "summary": "{{memory}} · {{asleep}}",
+    "tooltip": "Memory used by the browser and what is asleep. Click to open Settings › Performance.",
+    "measuring": "Measuring memory…"
+  }
 }
