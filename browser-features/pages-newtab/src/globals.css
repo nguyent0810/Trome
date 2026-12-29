@@ -3,56 +3,78 @@
   themes: light --default, dark --prefersdark;
 }
 
-/* ---- Trome Home ------------------------------------------------------- */
-/* Neutral surfaces; the Trome gradient is for accents only. No
-   backdrop-filter, transitions <= 150ms, reduced motion respected. */
-:root {
-  --trome-accent-from: #0ea5a4;
-  --trome-accent-to: #4f46e5;
-  --trome-accent: linear-gradient(135deg, var(--trome-accent-from), var(--trome-accent-to));
-  /* Brand gradient above is for large decorative accents only. Small text,
-     badges and focus rings use these AA-contrast stops (>= 4.5:1). */
-  --trome-accent-strong: linear-gradient(135deg, #0f766e, #4338ca);
-  --trome-accent-text-from: #0f766e;
-  --trome-accent-text-to: #4338ca;
-  --trome-focus: #0f766e;
-  --trome-radius: 10px;
-  --trome-bg: #f5f6f8;
-  --trome-surface: #ffffff;
-  --trome-surface-hover: #f1f3f6;
-  --trome-border: rgba(15, 23, 42, 0.08);
-  --trome-text: #0f172a;
-  --trome-muted: #64748b;
-  --trome-glow-a: rgba(14, 165, 164, 0.1);
-  --trome-glow-b: rgba(79, 70, 229, 0.08);
-  --trome-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
-  color-scheme: light dark;
-}
+@import "../../../libs/ui/dai-lam-moc.css";
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --trome-bg: #0f1115;
-    --trome-surface: #181b22;
-    --trome-surface-hover: #20242d;
-    --trome-border: rgba(255, 255, 255, 0.07);
-    --trome-text: #e6e8ee;
-    --trome-muted: #9aa3b2;
-    --trome-accent-text-from: #2dd4bf;
-    --trome-accent-text-to: #a5b4fc;
-    --trome-focus: #2dd4bf;
-    --trome-glow-a: rgba(14, 165, 164, 0.14);
-    --trome-glow-b: rgba(79, 70, 229, 0.14);
-    --trome-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.2);
-  }
+/* ---- Trome Home: "Đại Lâm Mộc" ----------------------------------------- */
+/* Night forest over deep water (dark) or young leaves (light), with a very
+   faint band of dragon scales along the bottom. Colours come from the shared
+   palette in libs/ui/dai-lam-moc.css. No backdrop-filter, no network
+   resources, no running animation, transitions <= 150ms, reduced motion
+   respected. */
+:root {
+  color-scheme: light dark;
+  --trome-radius: var(--dlm-radius);
+  --trome-bg: var(--dlm-surface);
+  --trome-surface: var(--dlm-raised);
+  --trome-surface-hover: var(--dlm-raised-2);
+  --trome-border: light-dark(rgb(14 38 32 / .09), rgb(232 243 238 / .08));
+  --trome-text: var(--dlm-text);
+  --trome-muted: var(--dlm-muted);
+  --trome-focus: var(--dlm-accent);
+  --trome-accent-text: var(--dlm-accent);
+  /* Solid fill behind white text (>= 4.5:1 on both ends). */
+  --trome-accent-strong: var(--dlm-gradient-solid);
+  --trome-shadow: var(--dlm-shadow);
+  --trome-glow-a: light-dark(rgb(31 166 122 / .16), rgb(31 166 122 / .2));
+  --trome-glow-b: light-dark(rgb(43 140 179 / .1), rgb(43 140 179 / .16));
+  --trome-scale-opacity: .07;
+}
+/* An explicit choice in the page settings wins over the system scheme. */
+:root.light {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
 }
 
 body {
   background-color: var(--trome-bg);
   background-image:
-    radial-gradient(1100px 520px at 50% -12%, var(--trome-glow-a), transparent 65%),
-    radial-gradient(800px 480px at 100% 0%, var(--trome-glow-b), transparent 60%);
+    radial-gradient(1100px 560px at 50% -14%, var(--trome-glow-a), transparent 66%),
+    radial-gradient(760px 520px at 100% 100%, var(--trome-glow-b), transparent 62%);
+  background-attachment: fixed;
   min-height: 100vh;
   color: var(--trome-text);
+}
+
+/* Dragon scales: one inline SVG tile used as a mask, tinted with the jade
+   accent and faded towards the top. Painted once; nothing animates. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 46vh;
+  pointer-events: none;
+  z-index: 0;
+  background-color: var(--dlm-accent);
+  opacity: var(--trome-scale-opacity);
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M0 28a28 28 0 0 1 56 0'/%3E%3Cpath d='M-28 14a28 28 0 0 1 56 0M28 14a28 28 0 0 1 56 0'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(to top, #000 0%, transparent 100%);
+  mask-size: 56px 28px, 100% 100%;
+  mask-repeat: repeat, no-repeat;
+  mask-position: center bottom, 0 0;
+  mask-composite: intersect;
+}
+
+/* A photo background brings its own texture. */
+body:has(.trome-on-image)::before {
+  display: none;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
 }
 
 @layer components {
@@ -74,10 +96,7 @@ body {
   }
 
   .trome-accent-text {
-    background: linear-gradient(135deg, var(--trome-accent-text-from), var(--trome-accent-text-to));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--trome-accent-text);
   }
 
   .trome-surface {
@@ -89,7 +108,9 @@ body {
 
   .trome-tile {
     border-radius: var(--trome-radius);
-    transition: background-color 120ms ease, transform 120ms ease;
+    transition:
+      background-color var(--dlm-duration) var(--dlm-ease),
+      transform var(--dlm-duration) var(--dlm-ease);
   }
   .trome-tile:hover {
     background: var(--trome-surface-hover);
@@ -107,20 +128,36 @@ body {
     border-radius: var(--trome-radius);
     background: var(--trome-surface-hover);
     border: 1px solid var(--trome-border);
+    transition: border-color var(--dlm-duration) var(--dlm-ease);
+  }
+  .trome-tile:hover .trome-icon {
+    border-color: color-mix(in srgb, var(--dlm-accent) 40%, var(--trome-border));
   }
 
   .trome-badge {
-    background: var(--trome-accent-strong);
+    background: #D1343F;
     color: #fff;
     border-radius: 999px;
     box-shadow: 0 0 0 2px var(--trome-surface);
   }
 
   .trome-search {
-    transition: border-color 120ms ease, box-shadow 120ms ease;
+    transition:
+      border-color var(--dlm-duration) var(--dlm-ease),
+      box-shadow var(--dlm-duration) var(--dlm-ease);
   }
   .trome-search:hover {
-    border-color: color-mix(in srgb, var(--trome-accent-from) 45%, var(--trome-border));
+    border-color: color-mix(in srgb, var(--dlm-accent) 50%, var(--trome-border));
+    box-shadow: var(--trome-shadow), 0 0 0 4px color-mix(in srgb, var(--dlm-accent) 10%, transparent);
+  }
+  .trome-search-icon {
+    background: var(--trome-accent-strong);
+    color: #fff;
+  }
+
+  /* Reserved slot under the clock and date (e.g. the lunar date widget). */
+  .trome-hero-extra:empty {
+    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

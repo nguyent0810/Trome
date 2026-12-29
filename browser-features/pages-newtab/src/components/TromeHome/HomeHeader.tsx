@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { greetingPeriod, msUntilNextMinute } from "./greeting.ts";
+import type { HomeHeaderProps } from "./types.ts";
 
 /** Current time, re-rendered once a minute (and on returning to the tab). */
 function useMinuteClock(): Date {
@@ -28,8 +29,11 @@ function useMinuteClock(): Date {
   return now;
 }
 
-/** Greeting by time of day, big clock and date. */
-export function HomeHeader() {
+/**
+ * Greeting by time of day, big clock and date. `children` render in a slot
+ * right under the date (reserved for the lunar date widget).
+ */
+export function HomeHeader({ children }: HomeHeaderProps) {
   const { t, i18n } = useTranslation();
   const now = useMinuteClock();
   const locale = i18n.language || undefined;
@@ -51,7 +55,7 @@ export function HomeHeader() {
         {t(`home.greeting.${greetingPeriod(now.getHours())}`)}
       </p>
       <time
-        className="text-7xl font-semibold tabular-nums tracking-tight leading-none mt-2"
+        className="trome-clock text-7xl font-semibold tabular-nums tracking-tight leading-none mt-2"
         dateTime={now.toISOString()}
       >
         {time}
@@ -59,6 +63,7 @@ export function HomeHeader() {
       <p className="text-base trome-muted mt-3 first-letter:uppercase">
         {date}
       </p>
+      <div className="trome-hero-extra mt-2">{children}</div>
     </header>
   );
 }
