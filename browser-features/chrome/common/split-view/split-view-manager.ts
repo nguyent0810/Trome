@@ -17,6 +17,10 @@ import {
   initToolbarButtonEnhancement,
   destroyToolbarButtonEnhancement,
 } from "./components/split-view-toolbar-button.js";
+import {
+  destroySplitEntryButton,
+  initSplitEntryButton,
+} from "./components/split-view-entry-button.ts";
 import splitViewStyles from "./styles/split-view.css?inline";
 import { createPatchState } from "./patches/patch-state.js";
 import { patchTabpanels } from "./patches/tabpanels-patch.js";
@@ -73,6 +77,7 @@ export class SplitViewManager {
     initContextMenu(this.logger);
     initLayoutPicker();
     initToolbarButtonEnhancement();
+    initSplitEntryButton();
     initSplitViewEvents(this.logger);
     initActivePaneTracker(this.logger);
     initSessionRestore(this.logger);
@@ -102,6 +107,7 @@ export class SplitViewManager {
     clearSplitHandles();
     destroyLayoutPicker();
     destroyToolbarButtonEnhancement();
+    destroySplitEntryButton();
 
     // Remove dynamically created context menu items
     document?.getElementById("floorp_openInSplitView")?.remove();

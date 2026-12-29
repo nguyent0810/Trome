@@ -8,3 +8,7 @@ export { closedTabSwitcherCommand } from "./switcher/closed-tab-switcher.ts";
 export { closedWindowSwitcherCommand } from "./switcher/closed-window-switcher.ts";
 export { historySwitcherCommand } from "./switcher/history-switcher.ts";
 export { bookmarkSwitcherCommand } from "./switcher/bookmark-switcher.ts";
+export {
+  isSplitWithTabAvailable,
+  splitWithTabCommand,
+} from "./split-with-tab.ts";

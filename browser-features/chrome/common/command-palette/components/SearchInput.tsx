@@ -3,6 +3,7 @@
 import { Show } from "solid-js";
 import i18next from "i18next";
 import type { PaletteState } from "../data/state.ts";
+import { createImeAwareInput } from "../utils/ime-input.ts";
 
 interface SearchInputProps {
   query: string;
@@ -40,10 +41,8 @@ export function SearchInput(props: SearchInputProps) {
     });
   };
 
-  const handleInput = (e: Event) => {
-    const target = e.target as HTMLInputElement;
-    props.onInput(target.value);
-  };
+  // Search on committed text only while an IME is composing.
+  const ime = createImeAwareInput((value) => props.onInput(value));
 
   const isInputMode = () => props.state?.mode() === "input";
 
@@ -81,7 +80,10 @@ export function SearchInput(props: SearchInputProps) {
         id="command-palette-search"
         type="text"
         value={props.query}
-        onInput={handleInput}
+        onInput={ime.onInput}
+        onCompositionStart={ime.onCompositionStart}
+        onCompositionEnd={ime.onCompositionEnd}
+        onBlur={ime.onBlur}
         placeholder={placeholder()}
         aria-label={ariaLabel()}
         autocomplete="off"

@@ -11,7 +11,11 @@ import { getEnglishGestureKeywords } from "./utils/getEnglishKeywords.ts";
 import { segmentTextForKeywords } from "./utils/budouxSegmenter.ts";
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
 import { getTabCommands, isTabCommand } from "./tab-provider.ts";
-import { getConfig, shortcutToString } from "../keyboard-shortcut/config.ts";
+import {
+  getConfig,
+  isEnabled as isShortcutsEnabled,
+} from "../keyboard-shortcut/config.ts";
+import { shortcutIndex } from "./utils/shortcut-label.ts";
 import {
   bookmarkSwitcherCommand,
   closedTabSwitcherCommand,
@@ -21,6 +25,8 @@ import {
   searchWebCommand,
   reopenInContainerCommand,
   tabSwitcherCommand,
+  isSplitWithTabAvailable,
+  splitWithTabCommand,
 } from "./multiInputCommand/index.ts";
 import { searchHistory, isHistoryCommand } from "./history-provider.ts";
 import { searchBookmarks, isBookmarkCommand } from "./bookmark-provider.ts";
@@ -283,7 +289,7 @@ function buildGestureCommands(win?: Window): PaletteCommand[] {
     });
 }
 
-function buildStepCommands(): PaletteCommand[] {
+function buildStepCommands(win?: Window): PaletteCommand[] {
   return [
     bookmarkSwitcherCommand,
     closedTabSwitcherCommand,
@@ -293,6 +299,7 @@ function buildStepCommands(): PaletteCommand[] {
     searchWebCommand,
     reopenInContainerCommand,
     tabSwitcherCommand,
+    ...(isSplitWithTabAvailable(win) ? [splitWithTabCommand] : []),
   ];
 }
 
@@ -303,7 +310,7 @@ export function getPaletteCommands(win?: Window): PaletteCommand[] {
   }
   const gestureCommands = cachedCommands[orientationKey];
   const tabCommands = win ? getTabCommands(win) : [];
-  const stepCommands = buildStepCommands();
+  const stepCommands = buildStepCommands(win);
   // Sidebar apps and social actions: listed so recents and @prefix shortcuts
   // resolve them; the controller shows them in their own pinned group.
   const social = getSocialCommands(win);
@@ -366,15 +373,12 @@ export function invalidateCache() {
   }
 }
 
+/** The key bound to `actionId` in Settings › Keyboard shortcuts, if any. */
 export function getShortcutForAction(actionId: string): string | null {
   if (isTabCommand(actionId) || isAppCommand(actionId)) return null;
   try {
-    const config = getConfig();
-    for (const shortcut of Object.values(config.shortcuts)) {
-      if (shortcut.action === actionId) {
-        return shortcutToString(shortcut);
-      }
-    }
+    return shortcutIndex(getConfig(), isShortcutsEnabled()).get(actionId) ??
+      null;
   } catch (err) {
     console.error("[CommandPalette]", "Failed to load keyboard shortcut config", err);
   }

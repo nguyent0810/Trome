@@ -30,6 +30,18 @@ import {
 } from "./command-registry.ts";
 import { shareModeEnabled } from "../browser-share-mode/browser-share-mode.tsx";
 import { fuzzyScore, fuzzySearch } from "./fuzzy.ts";
+import { isImeKeyEvent } from "./utils/ime-input.ts";
+import { foldText } from "./utils/text-fold.ts";
+import {
+  commandModeRows,
+  parsePrefixMode,
+  shortcutModeRows,
+} from "./prefix-modes.ts";
+import { shortcutIndex } from "./utils/shortcut-label.ts";
+import {
+  getConfig as getShortcutConfig,
+  isEnabled as isShortcutsEnabled,
+} from "../keyboard-shortcut/config.ts";
 import { getTabCommands } from "./tab-provider.ts";
 import { searchBookmarks } from "./bookmark-provider.ts";
 import { searchHistory } from "./history-provider.ts";
@@ -127,6 +139,10 @@ export class CommandPaletteController {
   private handlePaletteKeyDown = (event: KeyboardEvent): void => {
     if (!this.state.isVisible()) return;
 
+    // Keys of an IME composition belong to the IME: the Enter that commits
+    // "tiếng" must not run a command, nor its Escape close the palette.
+    if (isImeKeyEvent(event)) return;
+
     // In input mode, handle step-specific keys
     if (this.state.mode() === "input") {
       this.handleInputModeKeyDown(event);
@@ -187,15 +203,16 @@ export class CommandPaletteController {
       return;
     }
 
-    const q = query.trim().toLowerCase();
+    // Accent-insensitive, as in command search: "dong bo" finds "Đồng bộ".
+    const q = foldText(query.trim());
     if (!q) {
       this.state.setFilteredStepChoices(baseChoices);
     } else {
       const filtered = baseChoices.filter(
         (c) =>
-          c.label.toLowerCase().includes(q) ||
-          c.value.toLowerCase().includes(q) ||
-          (c.description?.toLowerCase().includes(q) ?? false),
+          foldText(c.label).includes(q) ||
+          foldText(c.value).includes(q) ||
+          (c.description ? foldText(c.description).includes(q) : false),
       );
       this.state.setFilteredStepChoices(filtered);
     }
@@ -1458,7 +1475,58 @@ export class CommandPaletteController {
       },
     });
 
+    // ">" and "?" are typed without "@"; listed here so "@" teaches them.
+    reserved.push(this.buildModeEntryRow(">", ">", ">", i18next.t(
+      "commandPalette.shortcuts.commandMode",
+      { defaultValue: "Commands only" },
+    )));
+    reserved.push(this.buildModeEntryRow("?", "?", "?", i18next.t(
+      "commandPalette.shortcuts.shortcutMode",
+      { defaultValue: "Keyboard shortcuts" },
+    )));
+
     return reserved;
+  }
+
+  /** A reserved row that switches the query to `query` without closing. */
+  private buildModeEntryRow(
+    key: string,
+    label: string,
+    query: string,
+    description: string,
+  ): PaletteCommand {
+    return {
+      id: `__reserved:${key}`,
+      label,
+      description,
+      category: "shortcut",
+      keywords: [key, label],
+      fn: (win) => {
+        this.state.setQuery(query);
+        this.state.setHighlightQuery("");
+        this.updateSearch(query);
+        // Same direct DOM sync as the other reserved rows (XUL binding).
+        const input = win.document?.getElementById(
+          "command-palette-search",
+        ) as HTMLInputElement | null;
+        if (input) {
+          input.value = query;
+        }
+      },
+    };
+  }
+
+  /** Drops in-flight and debounced bookmark/history lookups. */
+  private cancelPendingSuggestions(): void {
+    this.currentSearchQuery = "";
+    if (this.bookmarkSearchTimer) {
+      clearTimeout(this.bookmarkSearchTimer);
+      this.bookmarkSearchTimer = null;
+    }
+    if (this.historySearchTimer) {
+      clearTimeout(this.historySearchTimer);
+      this.historySearchTimer = null;
+    }
   }
 
   private doUpdateSearch(query: string): void {
@@ -1477,6 +1545,28 @@ export class CommandPaletteController {
     const hasTrailingSpace = /\s$/.test(query);
     const trimmed = query.trim();
     const results: PaletteCommand[] = [];
+
+    // ">" commands only, "?" every bound key (prefix-modes.ts). Like @t, the
+    // list replaces normal search: no URL row, apps, pages or web search.
+    const prefixMode = parsePrefixMode(trimmed);
+    if (prefixMode) {
+      this.cancelPendingSuggestions();
+      const commands = getPaletteCommands(this.targetWindow);
+      results.push(
+        ...(prefixMode.kind === "commands"
+          ? commandModeRows(prefixMode.args, commands)
+          : shortcutModeRows(
+            prefixMode.args,
+            commands,
+            shortcutIndex(getShortcutConfig(), isShortcutsEnabled()),
+            isShortcutsEnabled(),
+          )),
+      );
+      this.state.setHighlightQuery(prefixMode.args);
+      this.state.setFilteredCommands(results);
+      this.state.setSelectedIndex(0);
+      return;
+    }
 
     // @prefix shortcut matching — pinned to the very top, above everything else.
     // When query starts with "@", show matching shortcuts (exact prefix match
