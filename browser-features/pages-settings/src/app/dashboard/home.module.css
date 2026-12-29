@@ -146,7 +146,7 @@
   background: var(--floorp-brand);
 }
 .swatches i:nth-child(2) {
-  background: var(--trome-teal);
+  background: var(--trome-jade);
 }
 .swatches i:nth-child(3) {
   background: var(--floorp-muted);
@@ -181,7 +181,7 @@
   gap: 10px;
 }
 .miniSplit aside {
-  background: linear-gradient(180deg, var(--trome-teal), var(--trome-indigo));
+  background: linear-gradient(180deg, var(--trome-jade), var(--trome-lake));
   width: 24px;
   display: grid;
   place-items: center;

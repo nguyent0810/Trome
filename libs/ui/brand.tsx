@@ -1,7 +1,19 @@
 import { useId } from "react";
 import type { BrandProps, TromeMarkProps } from "./types.ts";
+import {
+  MARK_GLYPH_COLOR,
+  MARK_GLYPH_PATH,
+  MARK_GLYPH_SMALL_PATH,
+  MARK_MIDRIB_PATH,
+  MARK_RADIUS,
+  MARK_STOPS,
+} from "./trome-mark-paths.ts";
 
-/** Trome app icon: teal -> indigo rounded square with a white "T" bubble. */
+/**
+ * Trome app icon, "Đại Lâm Mộc": a jade -> deep water rounded square with a
+ * leaf-crossbar "T" whose stem coils like a fern fiddlehead. The geometry is
+ * generated with the raster icons by tools/branding/make_trome_icons.py.
+ */
 export function TromeMark({ size = 32, title }: TromeMarkProps) {
   const gradientId = `trome-mark-${useId().replace(/:/g, "")}`;
   return (
@@ -17,29 +29,26 @@ export function TromeMark({ size = 32, title }: TromeMarkProps) {
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#0ea5a4" />
-          <stop offset="1" stopColor="#4f46e5" />
+          {MARK_STOPS.map((stop) => (
+            <stop
+              key={stop.offset}
+              offset={stop.offset}
+              stopColor={stop.color}
+            />
+          ))}
         </linearGradient>
       </defs>
-      <rect width="1024" height="1024" rx="230" fill={`url(#${gradientId})`} />
-      <rect x="170" y="190" width="684" height="550" rx="190" fill="#fff" />
-      <path d="M300 700 250 880 470 730z" fill="#fff" />
       <rect
-        x="330"
-        y="300"
-        width="364"
-        height="100"
-        rx="48"
+        width="1024"
+        height="1024"
+        rx={MARK_RADIUS}
         fill={`url(#${gradientId})`}
       />
-      <rect
-        x="462"
-        y="330"
-        width="100"
-        height="310"
-        rx="48"
-        fill={`url(#${gradientId})`}
+      <path
+        d={size <= 32 ? MARK_GLYPH_SMALL_PATH : MARK_GLYPH_PATH}
+        fill={MARK_GLYPH_COLOR}
       />
+      {size >= 48 && <path d={MARK_MIDRIB_PATH} fill={`url(#${gradientId})`} />}
     </svg>
   );
 }
@@ -54,7 +63,7 @@ export function TromeBrand({ onDark = false }: BrandProps) {
         display: "inline-flex",
         alignItems: "center",
         gap: "10px",
-        color: onDark ? "#fff" : "var(--floorp-ink)",
+        color: onDark ? "#E8F3EE" : "var(--floorp-ink)",
         fontFamily: "var(--floorp-font)",
         fontSize: "22px",
         fontWeight: 700,

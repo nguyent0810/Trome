@@ -99,7 +99,7 @@
   color: var(--floorp-warning);
 }
 .choiceBadge[data-kind=recommended] {
-  color: var(--floorp-brand);
+  color: var(--floorp-action);
 }
 .deprecationNotice {
   display: flex;

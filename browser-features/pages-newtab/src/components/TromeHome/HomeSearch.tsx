@@ -21,8 +21,7 @@ export function HomeSearch() {
       className="trome-search trome-surface w-full h-14 flex items-center gap-3 px-4 text-left cursor-text"
     >
       <span
-        className="flex items-center justify-center w-8 h-8 rounded-full text-white shrink-0"
-        style={{ background: "var(--trome-accent-strong)" }}
+        className="trome-search-icon flex items-center justify-center w-8 h-8 rounded-full shrink-0"
         aria-hidden="true"
       >
         <Search size={16} strokeWidth={2.5} />
