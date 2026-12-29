@@ -29,6 +29,16 @@ function testFreshPlatformDefaults(): void {
   assertEquals(windowsZen.modifiers.alt, true, "non-mac Zen uses Alt");
   assertEquals(windowsZen.modifiers.ctrl, true, "non-mac Zen uses Ctrl");
   assertEquals(windowsZen.modifiers.meta, false, "non-mac Zen excludes Meta");
+
+  const palette = "floorp-toggle-command-palette";
+  for (const platform of ["win", "linux"]) {
+    const shortcut =
+      createDefaultKeyboardShortcutConfig(true, platform).shortcuts[palette];
+    assertEquals(shortcut.key, "KeyK", `${platform} palette uses K`);
+    assertEquals(shortcut.modifiers.alt, true, `${platform} palette uses Alt`);
+    assertEquals(shortcut.modifiers.ctrl, false, `${platform} palette no Ctrl`);
+  }
+  assertEquals(mac.shortcuts[palette].key, "F2", "mac palette keeps F2");
 }
 
 function testLegacyMigrationPreservesRebinding(): void {

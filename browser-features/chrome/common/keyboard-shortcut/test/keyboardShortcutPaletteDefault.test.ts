@@ -2,6 +2,7 @@
 // @colocated-env browser
 
 import {
+  assert,
   assertEquals,
   runTests,
   type TestCase,
@@ -22,35 +23,46 @@ const f2: ShortcutConfig = {
   action: COMMAND_PALETTE_ACTION,
 };
 
+const ctrlSpace: ShortcutConfig = {
+  key: "Space",
+  modifiers: { ...none, ctrl: true },
+  action: COMMAND_PALETTE_ACTION,
+};
+
 function config(
   shortcuts: Record<string, ShortcutConfig>,
 ): KeyboardShortcutConfig {
   return { schemaVersion: 2, enabled: true, shortcuts };
 }
 
+function isAltK(shortcut: ShortcutConfig | undefined): boolean {
+  return shortcut?.key === "KeyK" && shortcut.modifiers.alt &&
+    !shortcut.modifiers.ctrl && !shortcut.modifiers.meta &&
+    !shortcut.modifiers.shift;
+}
+
 function testDefaultsPerPlatform(): void {
-  const win = createCommandPaletteShortcut("win");
-  assertEquals(win.key, "Space", "Windows: Space");
-  assertEquals(win.modifiers.ctrl, true, "Windows: with Ctrl");
-  assertEquals(win.modifiers.shift || win.modifiers.alt, false, "Ctrl only");
-  // Ctrl+Space switches input sources on macOS and Linux (IBus).
+  assert(isAltK(createCommandPaletteShortcut("win")), "Windows: Alt+K");
+  assert(isAltK(createCommandPaletteShortcut("linux")), "Linux: Alt+K");
+  // Cmd+K is Firefox's web search on macOS; Option+K types a character.
   assertEquals(createCommandPaletteShortcut("macosx").key, "F2", "macOS: F2");
-  assertEquals(createCommandPaletteShortcut("linux").key, "F2", "Linux: F2");
-  assertEquals(
-    createDefaultConfig("win").shortcuts[COMMAND_PALETTE_ACTION].key,
-    "Space",
-    "fresh Windows profiles get Ctrl+Space",
+  assert(
+    isAltK(createDefaultConfig("win").shortcuts[COMMAND_PALETTE_ACTION]),
+    "fresh Windows profiles get Alt+K",
   );
 }
 
-function testUntouchedF2IsUpgraded(): void {
-  const upgraded = upgradePaletteShortcut(
-    config({ [COMMAND_PALETTE_ACTION]: f2 }),
-    createDefaultConfig("win"),
-  );
-  const shortcut = upgraded.shortcuts[COMMAND_PALETTE_ACTION];
-  assertEquals(shortcut.key, "Space", "moved to Space");
-  assertEquals(shortcut.modifiers.ctrl, true, "with Ctrl");
+function testOldDefaultsAreUpgraded(): void {
+  for (const old of [f2, ctrlSpace]) {
+    const upgraded = upgradePaletteShortcut(
+      config({ [COMMAND_PALETTE_ACTION]: old }),
+      createDefaultConfig("win"),
+    );
+    assert(
+      isAltK(upgraded.shortcuts[COMMAND_PALETTE_ACTION]),
+      `${old.key} moves to Alt+K`,
+    );
+  }
 }
 
 function testRebindingIsKept(): void {
@@ -77,8 +89,8 @@ function testRebindingIsKept(): void {
 
 function testTakenComboIsNotStolen(): void {
   const other: ShortcutConfig = {
-    key: "Space",
-    modifiers: { ...none, ctrl: true },
+    key: "KeyK",
+    modifiers: { ...none, alt: true },
     action: "floorp-toggle-zen-mode",
   };
   const kept = upgradePaletteShortcut(
@@ -88,25 +100,40 @@ function testTakenComboIsNotStolen(): void {
   assertEquals(
     kept.shortcuts[COMMAND_PALETTE_ACTION].key,
     "F2",
-    "Ctrl+Space already used: keep F2",
+    "Alt+K already used: keep F2",
   );
 }
 
-function testOtherPlatformsUnchanged(): void {
+function testMacKeepsF2(): void {
   const kept = upgradePaletteShortcut(
     config({ [COMMAND_PALETTE_ACTION]: f2 }),
-    createDefaultConfig("linux"),
+    createDefaultConfig("macosx"),
   );
-  assertEquals(kept.shortcuts[COMMAND_PALETTE_ACTION].key, "F2", "linux F2");
+  assertEquals(kept.shortcuts[COMMAND_PALETTE_ACTION].key, "F2", "mac F2");
+}
+
+function testDefaultsDoNotCollide(): void {
+  for (const platform of ["win", "linux", "macosx"]) {
+    const shortcuts = Object.values(createDefaultConfig(platform).shortcuts);
+    const combos = shortcuts.map((s) =>
+      `${s.key}|${s.modifiers.alt}|${s.modifiers.ctrl}|${s.modifiers.meta}|${s.modifiers.shift}`
+    );
+    assertEquals(
+      new Set(combos).size,
+      combos.length,
+      `${platform}: every default key is unique`,
+    );
+  }
 }
 
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "defaults per platform", fn: testDefaultsPerPlatform },
-    { name: "untouched F2 is upgraded", fn: testUntouchedF2IsUpgraded },
+    { name: "old defaults are upgraded", fn: testOldDefaultsAreUpgraded },
     { name: "rebinding is kept", fn: testRebindingIsKept },
     { name: "taken combo is not stolen", fn: testTakenComboIsNotStolen },
-    { name: "other platforms unchanged", fn: testOtherPlatformsUnchanged },
+    { name: "mac keeps F2", fn: testMacKeepsF2 },
+    { name: "defaults do not collide", fn: testDefaultsDoNotCollide },
   ];
   await runTests("keyboardShortcutPaletteDefault.test.ts", tests);
 }

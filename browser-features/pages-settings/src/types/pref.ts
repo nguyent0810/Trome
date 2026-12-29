@@ -291,14 +291,22 @@ export function createDefaultKeyboardShortcutConfig(
   platform: string,
 ): KeyboardShortcutConfig {
   const isMac = platform === "macosx";
+  // Alt+K on Windows and Linux, F2 elsewhere. KEEP IN SYNC with
+  // createCommandPaletteShortcut in chrome/common/keyboard-shortcut/defaults.ts.
+  const paletteAltK = platform === "win" || platform === "linux";
 
   return {
     schemaVersion: KEYBOARD_SHORTCUT_SCHEMA_VERSION,
     enabled,
     shortcuts: {
       "floorp-toggle-command-palette": {
-        key: "F2",
-        modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+        key: paletteAltK ? "KeyK" : "F2",
+        modifiers: {
+          alt: paletteAltK,
+          ctrl: false,
+          meta: false,
+          shift: false,
+        },
         action: "floorp-toggle-command-palette",
       },
       [ZEN_MODE_ACTION]: {
