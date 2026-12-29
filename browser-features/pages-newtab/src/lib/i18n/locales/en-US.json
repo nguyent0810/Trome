@@ -41,11 +41,13 @@
         "disableFloorpStartDescription": "When enabled, Trome Home will be replaced by the classic Firefox new tab / home page.",
         "restartRequired": "Requires browser restart to take full effect.",
         "firefoxLayout": "Use Legacy Layout (Like Firefox Home)",
-        "socialApps": "Social apps",
+        "socialApps": "“Waiting for you” card (unread messages)",
         "lunarDate": "Show lunar date",
         "blockedSites": "Blocked sites",
         "unblock": "Unblock",
-        "noBlockedSites": "No sites are blocked."
+        "noBlockedSites": "No sites are blocked.",
+        "continueCard": "“Continue” card (recent tabs)",
+        "appGrid": "Show app grid"
     },
     "searchBar": {
         "searchOrEnterUrl": "Search or enter URL",
@@ -76,6 +78,32 @@
             "empty": "Add Messenger, Gmail, Zalo… to the right sidebar to see unread messages here.",
             "unreadOver99": "Over 99 unread messages"
         },
-        "lunar": "Lunar: {{date}}"
+        "lunar": "Lunar: {{date}}",
+        "lunarMarker": {
+            "firstDay": "1st of the lunar month",
+            "fullMoon": "Full moon"
+        },
+        "waiting": {
+            "title": "Waiting for you",
+            "none": "No new messages",
+            "asleep": "asleep",
+            "asleepHint": "Asleep: its unread count is not updated until you open it",
+            "openInbox": "Open Inbox"
+        },
+        "continue": {
+            "title": "Continue",
+            "unnamedGroup": "Unnamed group",
+            "groupTabs_one": "{{count}} tab",
+            "groupTabs_other": "{{count}} tabs",
+            "time": {
+                "now": "just now",
+                "minutes": "{{count}} min ago",
+                "hours_one": "{{count}} hour ago",
+                "hours_other": "{{count}} hours ago",
+                "yesterday": "yesterday",
+                "days_one": "{{count}} day ago",
+                "days_other": "{{count}} days ago"
+            }
+        }
     }
 }

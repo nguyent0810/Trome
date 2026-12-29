@@ -217,6 +217,30 @@ export function Settings({
             <label className="flex items-center space-x-3">
               <input
                 type="checkbox"
+                checked={components.continueCard}
+                onChange={() => toggleComponent("continueCard")}
+                disabled={isSubmitting}
+                className="form-checkbox h-5 w-5 text-primary rounded border-gray-300 dark:border-gray-600 focus:ring-primary"
+              />
+              <span className="text-gray-700 dark:text-gray-200">
+                {t("settings.continueCard")}
+              </span>
+            </label>
+            <label className="flex items-center space-x-3">
+              <input
+                type="checkbox"
+                checked={components.appGrid}
+                onChange={() => toggleComponent("appGrid")}
+                disabled={isSubmitting}
+                className="form-checkbox h-5 w-5 text-primary rounded border-gray-300 dark:border-gray-600 focus:ring-primary"
+              />
+              <span className="text-gray-700 dark:text-gray-200">
+                {t("settings.appGrid")}
+              </span>
+            </label>
+            <label className="flex items-center space-x-3">
+              <input
+                type="checkbox"
                 checked={components.lunarDate}
                 onChange={() => toggleComponent("lunarDate")}
                 disabled={isSubmitting}

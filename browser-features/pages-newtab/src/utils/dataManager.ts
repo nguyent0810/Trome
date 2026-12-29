@@ -27,8 +27,12 @@ export interface NewTabSettings {
     topSites: boolean;
     clock: boolean;
     searchBar?: boolean;
-    /** Trome Home row of social rail apps with unread counts. */
+    /** Trome Home "Waiting for you" card (social rail unread counts). */
     socialApps?: boolean;
+    /** Trome Home grid of every social rail app; off by default. */
+    appGrid?: boolean;
+    /** Trome Home "Continue" card (recent tabs and tab groups). */
+    continueCard?: boolean;
     /** Lunar date under the Trome Home clock. */
     lunarDate?: boolean;
     firefoxLayout?: boolean;
@@ -79,6 +83,8 @@ const DEFAULT_SETTINGS: NewTabSettings = {
     clock: true,
     searchBar: true,
     socialApps: true,
+    appGrid: false,
+    continueCard: true,
     lunarDate: true,
     firefoxLayout: false,
   },

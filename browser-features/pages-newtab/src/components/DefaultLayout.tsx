@@ -1,15 +1,29 @@
 import { TopSites } from "./TopSites/index.tsx";
 import { HomeHeader } from "./TromeHome/HomeHeader.tsx";
 import { HomeSearch } from "./TromeHome/HomeSearch.tsx";
+import { ContinueCard } from "./TromeHome/ContinueCard.tsx";
 import { SocialApps } from "./SocialApps/index.tsx";
+import { WaitingCard } from "./SocialApps/WaitingCard.tsx";
+import { useSocialApps } from "./SocialApps/useSocialApps.ts";
 import { useComponents } from "@/contexts/ComponentsContext.tsx";
 import { useBackground } from "@/contexts/BackgroundContext.tsx";
 
-/** Trome Home: greeting and clock, search, social apps, quick links. */
+/**
+ * Trome Home: greeting, clock and date, search, the "Waiting for you" and
+ * "Continue" cards, then a row of quick links.
+ */
 export function DefaultLayout() {
   const { components } = useComponents();
   const { type: backgroundType } = useBackground();
   const onImage = backgroundType !== "none";
+  const showWaiting = components.socialApps !== false;
+  const showGrid = components.appGrid === true;
+  const showContinue = components.continueCard !== false;
+
+  // One rail poller for the card and the optional grid; none when both
+  // are off.
+  const social = useSocialApps(showWaiting || showGrid);
+  const waitingView = social.available && showWaiting ? social : null;
 
   return (
     <main
@@ -17,14 +31,20 @@ export function DefaultLayout() {
         onImage ? "trome-on-image" : ""
       }`}
     >
-      <div className="w-full max-w-3xl flex flex-col items-center gap-8">
+      <div className="w-full max-w-[52rem] flex flex-col items-center gap-6">
         {components.clock && <HomeHeader />}
         {components.searchBar && (
           <div className="w-full max-w-2xl">
             <HomeSearch />
           </div>
         )}
-        {components.socialApps && <SocialApps />}
+        {(waitingView || showContinue) && (
+          <div className="trome-cards w-full">
+            {waitingView && <WaitingCard view={waitingView} />}
+            {showContinue && <ContinueCard />}
+          </div>
+        )}
+        {showGrid && <SocialApps view={social} />}
         {components.topSites && (
           <div className="w-full">
             <TopSites />

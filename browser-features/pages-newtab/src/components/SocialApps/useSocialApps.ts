@@ -9,12 +9,14 @@ const REFRESH_MS = 5000;
 
 /**
  * Live social rail state. Refreshes when the page becomes visible and every
- * 5 s while it stays visible; a hidden New Tab does not poll at all.
+ * 5 s while it stays visible; a hidden New Tab does not poll at all, nor
+ * does a Home that shows nothing from the rail (`enabled` false).
  */
-export function useSocialApps(): SocialAppsView {
+export function useSocialApps(enabled = true): SocialAppsView {
   const [view, setView] = useState<SocialAppsView>(EMPTY_VIEW);
 
   useEffect(() => {
+    if (!enabled) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let inFlight = false;
     let disposed = false;
@@ -71,7 +73,7 @@ export function useSocialApps(): SocialAppsView {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [enabled]);
 
   return view;
 }

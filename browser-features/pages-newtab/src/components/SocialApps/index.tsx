@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { TileIcon } from "../TromeHome/TileIcon.tsx";
 import { openSocialApp } from "./bridge.ts";
-import type { SocialAppTile } from "./types.ts";
-import { useSocialApps } from "./useSocialApps.ts";
+import type { SocialAppsView, SocialAppTile } from "./types.ts";
 
 function AppTile({ tile }: { tile: SocialAppTile }) {
   const { t } = useTranslation();
@@ -46,10 +45,14 @@ function AppTile({ tile }: { tile: SocialAppTile }) {
   );
 }
 
-/** The user's social apps from the right-hand rail with live unread counts. */
-export function SocialApps() {
+/**
+ * The user's social apps from the right-hand rail with live unread counts.
+ * Off by default ("Waiting for you" replaces it); a Home setting brings it
+ * back.
+ */
+export function SocialApps({ view }: { view: SocialAppsView }) {
   const { t } = useTranslation();
-  const { available, tiles, total } = useSocialApps();
+  const { available, tiles, total } = view;
 
   if (!available) return null;
 

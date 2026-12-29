@@ -41,11 +41,13 @@
         "disableFloorpStartDescription": "Khi bật, trang thẻ mới / trang chủ sẽ quay về giao diện cổ điển của Firefox.",
         "restartRequired": "Trình duyệt cần khởi động lại để thay đổi được áp dụng hoàn toàn.",
         "firefoxLayout": "Dùng bố cục cũ (giống Firefox Home)",
-        "socialApps": "Ứng dụng mạng xã hội",
+        "socialApps": "Thẻ “Đang chờ bạn” (tin chưa đọc)",
         "lunarDate": "Hiện ngày âm lịch",
         "blockedSites": "Trang đã ẩn",
         "unblock": "Bỏ ẩn",
-        "noBlockedSites": "Chưa ẩn trang nào."
+        "noBlockedSites": "Chưa ẩn trang nào.",
+        "continueCard": "Thẻ “Tiếp tục” (thẻ gần đây)",
+        "appGrid": "Hiện lưới ứng dụng"
     },
     "searchBar": {
         "searchOrEnterUrl": "Tìm kiếm hoặc nhập địa chỉ",
@@ -74,6 +76,29 @@
             "empty": "Thêm Zalo, Messenger, Gmail… vào thanh bên phải để xem tin chưa đọc ở đây.",
             "unreadOver99": "Hơn 99 tin chưa đọc"
         },
-        "lunar": "Âm lịch: {{date}}"
+        "lunar": "{{date}}",
+        "lunarMarker": {
+            "firstDay": "Mùng 1",
+            "fullMoon": "Rằm"
+        },
+        "waiting": {
+            "title": "Đang chờ bạn",
+            "none": "Không có tin mới",
+            "asleep": "đang ngủ",
+            "asleepHint": "Đang ngủ: số tin chưa đọc chỉ cập nhật khi bạn mở app",
+            "openInbox": "Mở Hộp Tin"
+        },
+        "continue": {
+            "title": "Tiếp tục",
+            "unnamedGroup": "Nhóm chưa đặt tên",
+            "groupTabs_other": "{{count}} thẻ",
+            "time": {
+                "now": "vừa xong",
+                "minutes_other": "{{count}} phút trước",
+                "hours_other": "{{count}} giờ trước",
+                "yesterday": "hôm qua",
+                "days_other": "{{count}} ngày trước"
+            }
+        }
     }
 }

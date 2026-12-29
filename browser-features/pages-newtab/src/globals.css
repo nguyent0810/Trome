@@ -144,6 +144,136 @@ body {
     color: #fff;
   }
 
+  /* Lunar part of the date line in jade; "Mùng 1" / "Rằm" as a small tag. */
+  .trome-lunar {
+    color: var(--dlm-accent);
+    font-weight: 600;
+  }
+  .trome-lunar-marker {
+    display: inline-block;
+    padding: 0 8px;
+    border: 1px solid color-mix(in srgb, var(--dlm-accent) 55%, transparent);
+    border-radius: 999px;
+    color: var(--dlm-accent);
+    font-size: 0.85em;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .trome-on-image .trome-hero .trome-lunar,
+  .trome-on-image .trome-hero .trome-lunar-marker {
+    color: #A8EFD2;
+    border-color: rgb(168 239 210 / .6);
+  }
+
+  /* "Waiting for you" and "Continue": two flat panels side by side (one
+     fills the row when the other is hidden), 1 px border, no shadow. */
+  .trome-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .trome-cards:empty {
+    display: none;
+  }
+  .trome-cards > * {
+    flex: 1 1 300px;
+    min-width: 0;
+  }
+  .trome-cards > :first-child:not(:last-child) {
+    flex-grow: 1.25;
+  }
+  .trome-card {
+    background: var(--trome-surface);
+    border: 1px solid var(--trome-border);
+    border-radius: 14px;
+    padding: 12px 16px 10px;
+  }
+  .trome-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--trome-muted);
+  }
+  .trome-card-link {
+    margin-left: auto;
+    color: var(--dlm-accent);
+    font-weight: 400;
+    font-size: 11.5px;
+    border-radius: 6px;
+    padding: 2px 4px;
+  }
+  .trome-card-link:hover {
+    text-decoration: underline;
+  }
+  .trome-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: calc(100% + 16px);
+    min-height: 44px;
+    margin: 0 -8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    text-align: left;
+    transition: background-color var(--dlm-duration) var(--dlm-ease);
+  }
+  .trome-row:hover {
+    background: var(--trome-surface-hover);
+  }
+  .trome-row-asleep .trome-icon {
+    opacity: 0.6;
+  }
+  .trome-group-swatch {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* Quick links: one row of low 44 px tiles, icon beside the name. */
+  .trome-quick {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .trome-quick-tile {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 44px;
+    min-width: 0;
+    padding: 0 12px;
+    border: 1px solid var(--trome-border);
+    border-radius: 10px;
+    background: var(--trome-surface);
+    font-size: 12.5px;
+    transition: background-color var(--dlm-duration) var(--dlm-ease);
+  }
+  .trome-quick-tile:hover {
+    background: var(--trome-surface-hover);
+  }
+  .trome-quick-tile .trome-icon {
+    border-radius: 7px;
+  }
+  .trome-quick-add {
+    border-style: dashed;
+    background: transparent;
+  }
+  .trome-row:focus-visible,
+  .trome-card-link:focus-visible,
+  .trome-quick-tile:focus-visible {
+    outline: 2px solid var(--trome-focus);
+    outline-offset: 2px;
+  }
+
   /* Reserved slot under the clock and date (e.g. the lunar date widget). */
   .trome-hero-extra:empty {
     display: none;
@@ -151,7 +281,9 @@ body {
 
   @media (prefers-reduced-motion: reduce) {
     .trome-tile,
-    .trome-search {
+    .trome-search,
+    .trome-row,
+    .trome-quick-tile {
       transition: none;
     }
     .trome-tile:active {
