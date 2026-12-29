@@ -5,6 +5,7 @@
 
 import type { KeyboardShortcutConfig, ShortcutConfig } from "./type.ts";
 import {
+  COMMAND_PALETTE_ACTION,
   createDefaultConfig,
   KEYBOARD_SHORTCUT_SCHEMA_VERSION,
   WEB_PANEL_ACTION_PREFIX,
@@ -102,6 +103,39 @@ export function addMissingWebPanelShortcuts(
     shortcuts[id] = { ...shortcut, modifiers: { ...shortcut.modifiers } };
   }
   return { ...config, shortcuts };
+}
+
+/**
+ * Move the command palette from its old default, F2, to the platform default
+ * (Ctrl+Space on Windows). Runs once per profile. A shortcut the user rebound
+ * or deleted stays as it is, and so does F2 when another shortcut already
+ * uses the new key.
+ */
+export function upgradePaletteShortcut(
+  config: KeyboardShortcutConfig,
+  defaults: KeyboardShortcutConfig = createDefaultConfig(),
+): KeyboardShortcutConfig {
+  const current = config.shortcuts[COMMAND_PALETTE_ACTION];
+  const next = defaults.shortcuts[COMMAND_PALETTE_ACTION];
+  const oldDefault: ShortcutConfig = {
+    key: "F2",
+    modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+    action: COMMAND_PALETTE_ACTION,
+  };
+  if (
+    !current || !next || current.action !== COMMAND_PALETTE_ACTION ||
+    !sameCombo(current, oldDefault) || sameCombo(current, next) ||
+    Object.values(config.shortcuts).some((other) => sameCombo(other, next))
+  ) {
+    return config;
+  }
+  return {
+    ...config,
+    shortcuts: {
+      ...config.shortcuts,
+      [COMMAND_PALETTE_ACTION]: { ...next, modifiers: { ...next.modifiers } },
+    },
+  };
 }
 
 export function migrateLegacyConfig(): KeyboardShortcutConfig | null {

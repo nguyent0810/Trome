@@ -46,6 +46,27 @@ export function createWebPanelShortcuts(
   return shortcuts;
 }
 
+/**
+ * Ctrl+Space on Windows: free in Firefox (Ctrl+K is the web search box,
+ * Ctrl+Shift+P a private window, Ctrl+P print), one hand, and no Fn key, which
+ * F2 needs on most laptops. macOS and Linux (IBus) switch input sources with
+ * Ctrl+Space, so they keep F2.
+ */
+export function createCommandPaletteShortcut(platform: string): ShortcutConfig {
+  if (platform === "win") {
+    return {
+      key: "Space",
+      modifiers: { alt: false, ctrl: true, meta: false, shift: false },
+      action: COMMAND_PALETTE_ACTION,
+    };
+  }
+  return {
+    key: "F2",
+    modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+    action: COMMAND_PALETTE_ACTION,
+  };
+}
+
 export function createZenModeShortcut(platform: string): ShortcutConfig {
   const isMac = platform === "macosx";
 
@@ -65,11 +86,7 @@ export function createDefaultShortcuts(
   platform: string = AppConstants.platform,
 ): Record<string, ShortcutConfig> {
   return {
-    [COMMAND_PALETTE_ACTION]: {
-      key: "F2",
-      modifiers: { alt: false, ctrl: false, meta: false, shift: false },
-      action: COMMAND_PALETTE_ACTION,
-    },
+    [COMMAND_PALETTE_ACTION]: createCommandPaletteShortcut(platform),
     [ZEN_MODE_ACTION]: createZenModeShortcut(platform),
     ...createWebPanelShortcuts(platform),
   };
