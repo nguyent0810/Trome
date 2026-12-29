@@ -8,16 +8,32 @@ from statistics import median as _median
 
 # Metrics reported per run, in table order: (key, label, unit).
 METRICS = [
+    ("startup_visible_s", "Startup to first visible window", "s"),
     ("startup_s", "Startup to titled window", "s"),
+    ("ready_s", "Startup to browser ready", "s"),
+    ("startup_warm_s", "Warm startup to titled window", "s"),
+    ("startup_warm_visible_s", "Warm startup to first visible window", "s"),
+    ("ready_warm_s", "Warm startup to browser ready", "s"),
     ("settled.private_mb", "Private, settled", "MB"),
     ("settled.working_set_mb", "Working set, settled", "MB"),
     ("settled.processes", "Processes, settled", ""),
     ("late.private_mb", "Private, +5 min", "MB"),
     ("late.working_set_mb", "Working set, +5 min", "MB"),
     ("late.processes", "Processes, +5 min", ""),
+    ("m10.private_mb", "Private, 10 min", "MB"),
+    ("m10.working_set_mb", "Working set, 10 min", "MB"),
+    ("m10.processes", "Processes, 10 min", ""),
+    ("m10.explicit_mb", "about:memory explicit, 10 min", "MB"),
+    ("m10.resident_unique_mb", "about:memory resident-unique, 10 min", "MB"),
+    ("m30.private_mb", "Private, 30 min", "MB"),
+    ("m30.working_set_mb", "Working set, 30 min", "MB"),
+    ("m30.processes", "Processes, 30 min", ""),
+    ("m30.explicit_mb", "about:memory explicit, 30 min", "MB"),
+    ("m30.resident_unique_mb", "about:memory resident-unique, 30 min", "MB"),
     ("long.private_mb", "Private, long", "MB"),
     ("long.working_set_mb", "Working set, long", "MB"),
     ("long.processes", "Processes, long", ""),
+    ("cpu_idle_s", "CPU seconds in 5 quiet minutes", ""),
     ("tabs", "Tabs seen", ""),
 ]
 
@@ -102,6 +118,8 @@ def render_markdown(summary, reference):
         f"{label} (n={summary[label]['runs']})" for label in labels) + " |"
     lines = [header, "|---" * (len(labels) + 1) + "|"]
     for key, name, unit in METRICS:
+        if all(summary[label][key] is None for label in labels):
+            continue
         cells = []
         for label in labels:
             value = summary[label][key]
@@ -209,3 +227,119 @@ def totals_by_kind(processes):
         row["working_set_mb"] = round(
             row["working_set_mb"] + proc["working_set_mb"], 1)
     return dict(sorted(totals.items()))
+
+
+_MIB = 1024 * 1024
+_KIND_HEAP = 1
+_UNITS_BYTES = 0
+
+
+def memory_role(process):
+    """Role of a process named in an about:memory dump.
+
+    "Main Process (pid 1)" -> main, "GPU (pid 2)" -> gpu,
+    "webIsolated=https://a.com (pid 3)" -> webIsolated, "web (pid 4)" -> web.
+    """
+    name = process.rsplit(" (pid ", 1)[0]
+    if name.startswith("Main Process") or name == "":
+        return "main"
+    if name == "GPU":
+        return "gpu"
+    return name.split("=", 1)[0]
+
+
+def memory_report_summary(dump):
+    """Per-process totals of a Gecko memory report (about:memory "save").
+
+    explicit includes heap-unclassified, which about:memory itself computes as
+    heap-allocated minus every explicit heap report.
+    """
+    raw = {}
+    for rep in dump.get("reports", []):
+        if rep.get("units") != _UNITS_BYTES:
+            continue
+        proc = raw.setdefault(rep.get("process", ""), {
+            "explicit": 0, "explicit_heap": 0, "heap_allocated": None,
+            "resident_unique": None, "top": {}})
+        path, amount = rep.get("path", ""), rep.get("amount", 0)
+        if path.startswith("explicit/"):
+            proc["explicit"] += amount
+            if rep.get("kind") == _KIND_HEAP:
+                proc["explicit_heap"] += amount
+            top = path.split("/")[1]
+            proc["top"][top] = proc["top"].get(top, 0) + amount
+        elif path == "heap-allocated":
+            proc["heap_allocated"] = amount
+        elif path == "resident-unique":
+            proc["resident_unique"] = amount
+
+    def mb(value):
+        return round(value / _MIB, 1)
+
+    processes, by_role = {}, {}
+    total = {"explicit_mb": 0.0, "resident_unique_mb": 0.0}
+    for name, proc in raw.items():
+        unclassified = max(0, (proc["heap_allocated"] or 0) - proc["explicit_heap"])
+        top = dict(proc["top"])
+        if unclassified:
+            top["heap-unclassified"] = unclassified
+        entry = {
+            "role": memory_role(name),
+            "explicit_mb": mb(proc["explicit"] + unclassified),
+            "heap_unclassified_mb": mb(unclassified),
+            "resident_unique_mb": mb(proc["resident_unique"] or 0),
+            "top": {k: mb(v) for k, v in sorted(top.items(), key=lambda kv: -kv[1])},
+        }
+        processes[name] = entry
+        role = by_role.setdefault(entry["role"], {
+            "count": 0, "explicit_mb": 0.0, "resident_unique_mb": 0.0})
+        role["count"] += 1
+        for key in ("explicit_mb", "resident_unique_mb"):
+            role[key] = round(role[key] + entry[key], 1)
+            total[key] = round(total[key] + entry[key], 1)
+    return {"processes": processes, "by_role": dict(sorted(by_role.items())),
+            "total": total}
+
+
+def cpu_delta(start, end):
+    """CPU seconds a process tree used between two snapshots.
+
+    start/end: {pid: (creation_time, cpu_seconds)}. A process that appears
+    counts all its CPU time; one that exited before `end` is only counted as
+    exited (its last seconds are unknown).
+    """
+    used, new, exited = 0.0, 0, 0
+    for pid, (created, cpu) in end.items():
+        before = start.get(pid)
+        if before and before[0] == created:
+            used += max(0.0, cpu - before[1])
+        else:
+            used += cpu
+            new += 1
+    for pid, (created, _) in start.items():
+        after = end.get(pid)
+        if not after or after[0] != created:
+            exited += 1
+    return {"cpu_s": round(used, 3), "new": new, "exited": exited}
+
+
+def user_js(prefs, base=""):
+    """user.js text: `base` (another user.js) followed by `prefs`."""
+    lines = [base.rstrip("\n")] if base.strip() else []
+    for name, value in prefs.items():
+        lines.append(f"user_pref({json.dumps(name)}, {json.dumps(value)});")
+    return "\n".join(lines) + "\n"
+
+
+def parse_samples(text):
+    """"name:seconds,..." -> [(name, seconds)] ordered by time after launch."""
+    schedule = []
+    for item in text.split(","):
+        name, sep, seconds = item.strip().partition(":")
+        if not sep or not name or not seconds.strip().isdigit():
+            raise ValueError(f"bad sample {item!r}: expected name:seconds")
+        schedule.append((name, int(seconds)))
+    names = [name for name, _ in schedule]
+    if len(set(names)) != len(names):
+        raise ValueError("sample names must be unique")
+    return sorted(schedule, key=lambda entry: entry[1])

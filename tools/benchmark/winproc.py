@@ -208,3 +208,68 @@ def input_idle_seconds():
     if not user32.GetLastInputInfo(ctypes.byref(info)):
         return None
     return ((kernel32.GetTickCount() - info.dwTime) & 0xFFFFFFFF) / 1000.0
+
+
+class FILETIME(ctypes.Structure):
+    _fields_ = [("low", wintypes.DWORD), ("high", wintypes.DWORD)]
+
+
+kernel32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(FILETIME)] * 4
+
+
+def _ticks(ft):
+    return (ft.high << 32) | ft.low
+
+
+def cpu_times(pid):
+    """(creation_time_ticks, cpu_seconds) of a process, or None if gone.
+
+    cpu_seconds is user + kernel time; creation time identifies the process
+    if its pid is reused.
+    """
+    handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return None
+    try:
+        created, exited, kernel, user = FILETIME(), FILETIME(), FILETIME(), FILETIME()
+        if not kernel32.GetProcessTimes(handle, ctypes.byref(created),
+                                        ctypes.byref(exited), ctypes.byref(kernel),
+                                        ctypes.byref(user)):
+            return None
+        return _ticks(created), (_ticks(kernel) + _ticks(user)) / 1e7
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+class RECT(ctypes.Structure):
+    _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
+                ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+
+
+user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(RECT)]
+user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+SW_MINIMIZE = 6
+
+
+def visible_windows(pids, min_size=100):
+    """[(hwnd, pid)] of visible top-level windows at least min_size wide/high,
+    titled or not (Firefox's pre-XUL skeleton window has no title)."""
+    found = []
+
+    def callback(hwnd, _):
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value in pids and user32.IsWindowVisible(hwnd):
+            rect = RECT()
+            if (user32.GetWindowRect(hwnd, ctypes.byref(rect))
+                    and rect.right - rect.left >= min_size
+                    and rect.bottom - rect.top >= min_size):
+                found.append((hwnd, pid.value))
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(callback), 0)
+    return found
+
+
+def minimize(hwnd):
+    user32.ShowWindow(hwnd, SW_MINIMIZE)
