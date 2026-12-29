@@ -6,7 +6,10 @@ import {
   runTests,
   type TestCase,
 } from "../../../../chrome/test/utils/test_harness.ts";
-import { mayFetchExperimentsManifest } from "../network-policy.ts";
+import {
+  experimentsStartupAction,
+  mayFetchExperimentsManifest,
+} from "../network-policy.ts";
 
 const base = {
   enabled: false,
@@ -15,6 +18,43 @@ const base = {
 };
 
 const tests: TestCase[] = [
+  {
+    name: "opted out: cached Floorp assignments are cleared",
+    fn() {
+      assertEquals(
+        experimentsStartupAction(base),
+        "clear-cache",
+        "an upgraded profile must not keep running old experiments",
+      );
+    },
+  },
+  {
+    name: "opted in: fetch, or keep the cache when offline",
+    fn() {
+      assertEquals(
+        experimentsStartupAction({ ...base, enabled: true }),
+        "fetch",
+        "opted in",
+      );
+      assertEquals(
+        experimentsStartupAction({
+          ...base,
+          enabled: true,
+          nonLocalConnectionsDisabled: true,
+        }),
+        "keep-cache",
+        "no network: cached assignments stay",
+      );
+      assertEquals(
+        experimentsStartupAction({
+          ...base,
+          manifestOverride: "http://127.0.0.1:8000/experiments.json",
+        }),
+        "fetch",
+        "local manifest override",
+      );
+    },
+  },
   {
     name: "Trome default makes no request to Floorp's manifest",
     fn() {
