@@ -74,3 +74,15 @@ export function peekKeyDecision(
   if (ctx.remoteTarget && !ctx.isReply) return "wait";
   return "handle";
 }
+
+/** How long a real Alt+mousedown in the parent vouches for a Peek request. */
+export const ALT_CLICK_WINDOW_MS = 1500;
+
+/**
+ * Gecko 162 exposes no transient user activation on WindowContext to JS, so
+ * the parent trusts its own input instead: a trusted Alt+left mousedown on a
+ * content browser, seen by the chrome window, within the last 1.5 s.
+ */
+export function isRecentAltClick(lastAt: number | null, now: number): boolean {
+  return lastAt !== null && now >= lastAt && now - lastAt < ALT_CLICK_WINDOW_MS;
+}

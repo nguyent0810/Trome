@@ -28,6 +28,11 @@ export interface PeekApi {
   /** Close the sheet and destroy its page. No-op when closed. */
   closePeek(): void;
   isPeekOpen(): boolean;
+  /**
+   * For the NRPeekLink actor: this window saw a trusted Alt+left mousedown
+   * on a content browser in the last 1.5 s.
+   */
+  hasRecentAltClick(): boolean;
 }
 
 /** What a key press means while the sheet is open. */

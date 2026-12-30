@@ -20,11 +20,8 @@ type PeekWindow = Window & {
       url: string,
       opts?: { userContextId?: number; triggeringPrincipal?: nsIPrincipal },
     ): boolean;
+    hasRecentAltClick?(): boolean;
   };
-};
-
-type ActivationContext = {
-  hasValidTransientUserGestureActivation?: boolean;
 };
 
 export class NRPeekLinkParent extends JSWindowActorParent {
@@ -41,13 +38,17 @@ export class NRPeekLinkParent extends JSWindowActorParent {
       browser?.ownerDocument?.defaultView) as PeekWindow | null | undefined;
     if (!browser || !inner) return;
 
+    // Links in web panels live in a nested browser.xhtml; use the outer window.
+    const win = ((inner.browsingContext as { topChromeWindow?: Window } | null)
+      ?.topChromeWindow ?? inner) as PeekWindow;
+
     const href = acceptPeekRequest({
       href: (message.data as { href?: unknown } | undefined)?.href,
       fromActiveBrowser: inner.gBrowser?.selectedBrowser === browser ||
         browser.classList.contains("trome-peek-browser"),
-      hasUserActivation:
-        (this.manager as unknown as ActivationContext | null)
-          ?.hasValidTransientUserGestureActivation === true,
+      // Gecko 162 exposes no user activation on WindowContext to JS: the
+      // chrome window vouches with its own trusted Alt+mousedown instead.
+      hasUserActivation: win.gTromePeek?.hasRecentAltClick?.() === true,
     });
     if (!href) return;
     try {
@@ -59,9 +60,6 @@ export class NRPeekLinkParent extends JSWindowActorParent {
       return;
     }
 
-    // Links in web panels live in a nested browser.xhtml; use the outer window.
-    const win = ((inner.browsingContext as { topChromeWindow?: Window } | null)
-      ?.topChromeWindow ?? inner) as PeekWindow;
     win.gTromePeek?.openPeek(href, {
       userContextId: principal.originAttributes.userContextId ?? 0,
       triggeringPrincipal: principal,

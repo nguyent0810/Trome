@@ -9,7 +9,7 @@
  * Nothing is created until the first openPeek(); closing removes it all.
  */
 import { createPeekController, type PeekController } from "./controller.ts";
-import { PEEK_ENABLED_PREF, peekKeyDecision } from "./policy.ts";
+import { isRecentAltClick, PEEK_ENABLED_PREF, peekKeyDecision } from "./policy.ts";
 import { PEEK_ROOT_ID, PeekSheetView } from "./view.ts";
 import type { PeekApi, PeekOpenOptions, PeekView, PeekViewActions } from "./types.ts";
 import style from "./style.css?inline";
@@ -100,12 +100,34 @@ export function isPeekOpen(win = currentWindow()): boolean {
   return controllers.get(win)?.isPeekOpen() ?? false;
 }
 
+const lastAltClick = new WeakMap<Window, number>();
+
+/**
+ * Remember trusted Alt+left mousedowns on content browsers (the parent's own
+ * input, which a content process cannot fake). Returns the remover.
+ */
+export function watchAltClicks(win: Window): () => void {
+  const onDown = (event: MouseEvent) => {
+    const target = event.target as { isRemoteBrowser?: boolean } | null;
+    if (
+      event.isTrusted && event.altKey && event.button === 0 &&
+      target?.isRemoteBrowser === true
+    ) {
+      lastAltClick.set(win, performance.now());
+    }
+  };
+  win.addEventListener("mousedown", onDown, true);
+  return () => win.removeEventListener("mousedown", onDown, true);
+}
+
 /** The same API bound to one window, published as `window.gTromePeek`. */
 export function peekApiFor(win: Window): PeekApi {
   return {
     openPeek: (url, opts) => openPeek(url, opts, win),
     closePeek: () => closePeek(win),
     isPeekOpen: () => isPeekOpen(win),
+    hasRecentAltClick: () =>
+      isRecentAltClick(lastAltClick.get(win) ?? null, performance.now()),
   };
 }
 

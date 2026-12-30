@@ -2,7 +2,13 @@
 // @colocated-env browser
 
 import { createPeekController } from "../controller.ts";
-import { isPeekableUrl, peekKeyAction, peekKeyDecision, tabSourceFor } from "../policy.ts";
+import {
+  isPeekableUrl,
+  isRecentAltClick,
+  peekKeyAction,
+  peekKeyDecision,
+  tabSourceFor,
+} from "../policy.ts";
 import type {
   PeekHost,
   PeekOpenOptions,
@@ -223,6 +229,14 @@ function testKeyDecision(): void {
   assertEquals(peekKeyDecision(base, { ...esc, key: "a" }), "ignore", "other keys");
 }
 
+function testRecentAltClick(): void {
+  assertEquals(isRecentAltClick(null, 1000), false, "no Alt+click seen");
+  assertEquals(isRecentAltClick(900, 1000), true, "100 ms ago");
+  assertEquals(isRecentAltClick(1000, 1000), true, "same instant");
+  assertEquals(isRecentAltClick(0, 2000), false, "2 s ago is too old");
+  assertEquals(isRecentAltClick(1500, 1000), false, "clock went backwards");
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "open creates a single sheet", fn: testOpenCreatesOneSheet },
@@ -235,6 +249,7 @@ export async function runAllTests(): Promise<void> {
     { name: "url and key policy", fn: testPolicy },
     { name: "which URL a tab gets", fn: testTabSource },
     { name: "key routing: focus and page first", fn: testKeyDecision },
+    { name: "Alt+click gesture window", fn: testRecentAltClick },
   ];
   await runTests("peekController.test.ts", tests);
 }

@@ -9,7 +9,7 @@ import type {
   PeekView,
 } from "./types.ts";
 
-export interface PeekController extends PeekApi {
+export interface PeekController extends Omit<PeekApi, "hasRecentAltClick"> {
   /** Handle a key press; true when Peek used it (caller stops the event). */
   handleKey(event: PeekKeyEventLike): boolean;
 }

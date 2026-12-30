@@ -90,6 +90,7 @@ export class PeekSheetView implements PeekView {
   #progressListener: object | null = null;
   #lastUrl = "";
   #lastPrincipal: nsIPrincipal | null = null;
+  #pendingFocus = false;
 
   constructor(win: Window, readonly actions: PeekViewActions) {
     this.#win = win;
@@ -216,13 +217,24 @@ export class PeekSheetView implements PeekView {
 
   #watchLocation(b: PeekBrowser): void {
     const update = () => this.#showLocation(b.currentURI?.spec ?? "");
+    // The clicked link's page takes focus back asynchronously (content focus
+    // sync), so focusing at open time does not stick. Move focus into the
+    // sheet when its page finishes loading, so Esc/Ctrl+Enter work.
+    const onStateChange = (_p: unknown, _r: unknown, flags: number) => {
+      const STOP = Ci.nsIWebProgressListener.STATE_STOP ?? 0x10;
+      const WINDOW = Ci.nsIWebProgressListener.STATE_IS_WINDOW ?? 0x80000;
+      if ((flags & STOP) && (flags & WINDOW) && this.#pendingFocus && this.#browser === b) {
+        this.#pendingFocus = false;
+        b.focus();
+      }
+    };
     const listener = {
       QueryInterface: ChromeUtils.generateQI([
         "nsIWebProgressListener",
         "nsISupportsWeakReference",
       ]),
       onLocationChange: update,
-      onStateChange() {},
+      onStateChange,
       onProgressChange() {},
       onStatusChange() {},
       onSecurityChange() {},
@@ -231,7 +243,8 @@ export class PeekSheetView implements PeekView {
     try {
       b.webProgress?.addProgressListener(
         listener,
-        Ci.nsIWebProgress.NOTIFY_LOCATION ?? 0x80,
+        (Ci.nsIWebProgress.NOTIFY_LOCATION ?? 0x80) |
+          (Ci.nsIWebProgress.NOTIFY_STATE_WINDOW ?? 0x8),
       );
       this.#progressListener = listener;
     } catch (error) {
@@ -263,6 +276,7 @@ export class PeekSheetView implements PeekView {
       principalForTab(null, this.#originAttributes());
     this.#lastPrincipal = principal;
     browser.loadURI(Services.io.newURI(url), { triggeringPrincipal: principal });
+    this.#pendingFocus = true;
     browser.focus();
   }
 
