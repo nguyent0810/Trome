@@ -14,12 +14,11 @@
  */
 
 import {
-  createEffect,
   createMemo,
   createSignal,
   For,
-  on,
   onCleanup,
+  onMount,
   Show,
 } from "solid-js";
 import { render } from "@nora/solid-xul";
@@ -56,12 +55,6 @@ const HEADER_FOCUS_MINUTES = 45;
 
 const t = (key: string, options?: Record<string, unknown>): string =>
   i18next.t(`panelSidebar.inbox.${key}`, options ?? {});
-
-function inboxPopup(): XULPopupElement | null {
-  return document?.getElementById(INBOX_POPUP_ID) as unknown as
-    | XULPopupElement
-    | null;
-}
 
 /** Unread of apps that are neither muted nor hushed by focus mode. */
 const buttonBadge = () =>
@@ -177,33 +170,22 @@ function InboxDialog(props: { ctx: CPanelSidebar }) {
   const selected = () =>
     rows().find((row) => row.id === selectedId()) ?? rows()[0] ?? null;
 
+  let dialog: HTMLDivElement | undefined;
   const rowButtons = (): HTMLElement[] => [
-    ...(inboxPopup()?.querySelectorAll<HTMLElement>(".trome-inbox-row") ?? []),
+    ...(dialog?.querySelectorAll<HTMLElement>(".trome-inbox-row") ?? []),
   ];
   const focusables = (): HTMLElement[] => [
-    ...(inboxPopup()?.querySelectorAll<HTMLElement>(
-      "button:not([disabled])",
-    ) ?? []),
+    ...(dialog?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? []),
   ];
 
   const openApp = (panelId: string) => {
     opened = true;
-    inboxPopup()?.hidePopup();
+    closeInbox();
     props.ctx.openPanel(panelId);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
-      // Peek sits above the Inbox: Esc closes it first.
-      const peek = peekApiOf(window);
-      if (peek?.isPeekOpen?.()) {
-        event.preventDefault();
-        event.stopPropagation();
-        (window as unknown as { gTromePeek?: { closePeek?: () => void } })
-          .gTromePeek?.closePeek?.();
-      }
-      return;
-    }
+    if (event.key === "Escape") return; // see onWindowKeyDown
     if (event.key === "Tab") {
       // Keep keyboard focus inside the dialog.
       const items = focusables();
@@ -228,8 +210,37 @@ function InboxDialog(props: { ctx: CPanelSidebar }) {
     buttons[Math.min(next, buttons.length - 1)]?.focus();
   };
 
+  // Opened by Alt+0 or a click: give focus back where it was on closing,
+  // unless an app was opened from here.
   let opened = false;
-  let returnFocus: Element | null = null;
+  const returnFocus = document.activeElement as HTMLElement | null;
+
+  /** Esc: Peek first (it handles its own key), then the Inbox. */
+  const onWindowKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (peekApiOf(window)?.isPeekOpen?.()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeInbox();
+  };
+  /** A click outside the Inbox (and its button) closes it. */
+  const onWindowMouseDown = (event: MouseEvent) => {
+    const target = event.composedTarget as Node | null ?? event.target as Node;
+    if (dialog?.contains(target)) return;
+    if (document.getElementById(INBOX_BUTTON_ID)?.contains(target)) return;
+    closeInbox();
+  };
+  onMount(() => {
+    globalThis.addEventListener("keydown", onWindowKeyDown, true);
+    globalThis.addEventListener("mousedown", onWindowMouseDown, true);
+    // Keyboard users land on the newest row (or the footer when empty).
+    (rowButtons()[0] ?? focusables()[0])?.focus();
+  });
+  onCleanup(() => {
+    globalThis.removeEventListener("keydown", onWindowKeyDown, true);
+    globalThis.removeEventListener("mousedown", onWindowMouseDown, true);
+    if (!opened && returnFocus?.isConnected) returnFocus.focus();
+  });
 
   const muteSelected = (duration: MuteDuration) => {
     const row = selected();
@@ -237,238 +248,182 @@ function InboxDialog(props: { ctx: CPanelSidebar }) {
   };
 
   return (
-    <xul:panel
+    <div
       id={INBOX_POPUP_ID}
-      type="arrow"
-      class="trome-inbox-popup"
+      class="trome-inbox"
+      data-side={panelSidebarConfig().position_start ? "end" : "start"}
       role="dialog"
+      aria-modal="true"
       aria-labelledby="trome-inbox-title"
-      noautofocus={true}
-      onPopupShowing={() => {
-        opened = false;
-        returnFocus = document.activeElement;
-      }}
-      onPopupHiding={(event: Event) => {
-        if (event.target !== inboxPopup()) return;
-        closeInbox();
-        setSelectedId(null);
-        const back = returnFocus as HTMLElement | null;
-        returnFocus = null;
-        // After the popup has gone, so the focus is not taken back by it.
-        if (!opened && back?.isConnected) setTimeout(() => back.focus(), 0);
-      }}
+      ref={dialog}
       onKeyDown={onKeyDown}
     >
-      <Show when={inboxOpenRequest()}>
-        <div class="trome-inbox">
-          <header class="trome-inbox-header">
-            <span class="trome-inbox-icon" aria-hidden="true" />
-            <h2 id="trome-inbox-title" class="trome-inbox-title">
-              {(lang(), summary() ? t("summaryTitle") : t("title"))}
-            </h2>
-            <small class="trome-inbox-total">
-              {(lang(), total() > 0 ? t("total", { count: total() }) : "")}
-            </small>
-            <button
-              type="button"
-              class="trome-inbox-header-action"
-              onClick={() =>
-                isFocusMode()
-                  ? stopFocusMode()
-                  : startFocusFor(HEADER_FOCUS_MINUTES)}
-            >
-              {(lang(),
-                isFocusMode()
-                  ? t("endFocus")
-                  : t("startFocus", { minutes: HEADER_FOCUS_MINUTES }))}
-            </button>
-          </header>
-          <Show
-            when={rows().length > 0}
-            fallback={<p class="trome-inbox-empty">{(lang(), t("empty"))}</p>}
-          >
-            <div class="trome-inbox-list" role="list">
-              <For each={rows()}>
-                {(row) => {
-                  const meta = () =>
-                    rowMeta(row, summary()?.get(row.id), now());
-                  return (
-                    <button
-                      type="button"
-                      role="listitem"
-                      class="trome-inbox-row"
-                      data-panel-id={row.id}
-                      data-asleep={row.asleep}
-                      data-muted={row.mutedUntil !== undefined}
-                      aria-label={rowLabel(row, meta())}
-                      onFocus={() => setSelectedId(row.id)}
-                      onMouseEnter={() => setSelectedId(row.id)}
-                      onClick={() => openApp(row.id)}
-                    >
-                      <img
-                        class="trome-inbox-favicon"
-                        src={`page-icon:${row.url}`}
-                        width="16"
-                        height="16"
-                        alt=""
-                      />
-                      <span class="trome-inbox-text">
-                        <span class="trome-inbox-name">
-                          {row.name}
-                          <Show when={row.account}>
-                            <small class="trome-inbox-account">
-                              {row.account}
-                            </small>
-                          </Show>
-                        </span>
-                        <span class="trome-inbox-meta">{meta()}</span>
-                      </span>
-                      <Show
-                        when={!row.asleep}
-                        fallback={
-                          <span class="trome-inbox-moon" aria-hidden="true" />
-                        }
-                      >
-                        <span
-                          class="trome-inbox-count"
-                          data-dot={row.count === 0}
-                          aria-hidden="true"
-                        >
-                          {row.count > 0 ? formatBadge(row) : ""}
-                        </span>
-                      </Show>
-                      <Show when={row.n !== null}>
-                        <kbd class="trome-inbox-key" aria-hidden="true">
-                          Alt+{row.n}
-                        </kbd>
-                      </Show>
-                    </button>
-                  );
-                }}
-              </For>
-            </div>
-          </Show>
-          <footer class="trome-inbox-footer">
-            <button
-              type="button"
-              class="trome-inbox-jump"
-              disabled={latestUnreadPanelId() === null || undefined}
-              onClick={() => {
-                const id = latestUnreadPanelId();
-                if (id) openApp(id);
-              }}
-            >
-              {(lang(), t("jump"))}
-              <kbd>Alt+U</kbd>
-            </button>
-            <Show when={selected()}>
-              {(row) => (
-                <Show
-                  when={row().mutedUntil === undefined}
-                  fallback={
-                    <button
-                      type="button"
-                      class="trome-inbox-mute"
-                      onClick={() => unmuteApp(row().id)}
-                    >
-                      {(lang(), t("unmute", { name: row().name }))}
-                    </button>
-                  }
+      <header class="trome-inbox-header">
+        <span class="trome-inbox-icon" aria-hidden="true" />
+        <h2 id="trome-inbox-title" class="trome-inbox-title">
+          {(lang(), summary() ? t("summaryTitle") : t("title"))}
+        </h2>
+        <small class="trome-inbox-total">
+          {(lang(), total() > 0 ? t("total", { count: total() }) : "")}
+        </small>
+        <button
+          type="button"
+          class="trome-inbox-header-action"
+          onClick={() =>
+            isFocusMode()
+              ? stopFocusMode()
+              : startFocusFor(HEADER_FOCUS_MINUTES)}
+        >
+          {(lang(),
+            isFocusMode()
+              ? t("endFocus")
+              : t("startFocus", { minutes: HEADER_FOCUS_MINUTES }))}
+        </button>
+      </header>
+      <Show
+        when={rows().length > 0}
+        fallback={<p class="trome-inbox-empty">{(lang(), t("empty"))}</p>}
+      >
+        <div class="trome-inbox-list" role="list">
+          <For each={rows()}>
+            {(row) => {
+              const meta = () => rowMeta(row, summary()?.get(row.id), now());
+              return (
+                <button
+                  type="button"
+                  role="listitem"
+                  class="trome-inbox-row"
+                  data-panel-id={row.id}
+                  data-asleep={row.asleep}
+                  data-muted={row.mutedUntil !== undefined}
+                  aria-label={rowLabel(row, meta())}
+                  onFocus={() => setSelectedId(row.id)}
+                  onMouseEnter={() => setSelectedId(row.id)}
+                  onClick={() => openApp(row.id)}
                 >
-                  <div
-                    class="trome-inbox-mute-group"
-                    role="group"
-                    aria-label={(lang(), t("muteLabel", { name: row().name }))}
-                  >
-                    <span class="trome-inbox-mute-label">
-                      {(lang(), t("muteLabel", { name: row().name }))}
+                  <img
+                    class="trome-inbox-favicon"
+                    src={`page-icon:${row.url}`}
+                    width="16"
+                    height="16"
+                    alt=""
+                  />
+                  <span class="trome-inbox-text">
+                    <span class="trome-inbox-name">
+                      {row.name}
+                      <Show when={row.account}>
+                        <small class="trome-inbox-account">
+                          {row.account}
+                        </small>
+                      </Show>
                     </span>
-                    <button
-                      type="button"
-                      class="trome-inbox-mute"
-                      onClick={() => muteSelected("hour")}
+                    <span class="trome-inbox-meta">{meta()}</span>
+                  </span>
+                  <Show
+                    when={!row.asleep}
+                    fallback={
+                      <span class="trome-inbox-moon" aria-hidden="true" />
+                    }
+                  >
+                    <span
+                      class="trome-inbox-count"
+                      data-dot={row.count === 0}
+                      aria-hidden="true"
                     >
-                      {(lang(), t("muteHour"))}
-                    </button>
-                    <button
-                      type="button"
-                      class="trome-inbox-mute"
-                      onClick={() => muteSelected("morning")}
-                    >
-                      {(lang(), t("muteMorning"))}
-                    </button>
-                    <button
-                      type="button"
-                      class="trome-inbox-mute"
-                      onClick={() => muteSelected("forever")}
-                    >
-                      {(lang(), t("muteForever"))}
-                    </button>
-                  </div>
-                </Show>
-              )}
-            </Show>
-          </footer>
+                      {row.count > 0 ? formatBadge(row) : ""}
+                    </span>
+                  </Show>
+                  <Show when={row.n !== null}>
+                    <kbd class="trome-inbox-key" aria-hidden="true">
+                      Alt+{row.n}
+                    </kbd>
+                  </Show>
+                </button>
+              );
+            }}
+          </For>
         </div>
       </Show>
-    </xul:panel>
+      <footer class="trome-inbox-footer">
+        <button
+          type="button"
+          class="trome-inbox-jump"
+          disabled={latestUnreadPanelId() === null || undefined}
+          onClick={() => {
+            const id = latestUnreadPanelId();
+            if (id) openApp(id);
+          }}
+        >
+          {(lang(), t("jump"))}
+          <kbd>Alt+U</kbd>
+        </button>
+        <Show when={selected()}>
+          {(row) => (
+            <Show
+              when={row().mutedUntil === undefined}
+              fallback={
+                <button
+                  type="button"
+                  class="trome-inbox-mute"
+                  onClick={() => unmuteApp(row().id)}
+                >
+                  {(lang(), t("unmute", { name: row().name }))}
+                </button>
+              }
+            >
+              <div
+                class="trome-inbox-mute-group"
+                role="group"
+                aria-label={(lang(), t("muteLabel", { name: row().name }))}
+              >
+                <span class="trome-inbox-mute-label">
+                  {(lang(), t("muteLabel", { name: row().name }))}
+                </span>
+                <button
+                  type="button"
+                  class="trome-inbox-mute"
+                  onClick={() => muteSelected("hour")}
+                >
+                  {(lang(), t("muteHour"))}
+                </button>
+                <button
+                  type="button"
+                  class="trome-inbox-mute"
+                  onClick={() => muteSelected("morning")}
+                >
+                  {(lang(), t("muteMorning"))}
+                </button>
+                <button
+                  type="button"
+                  class="trome-inbox-mute"
+                  onClick={() => muteSelected("forever")}
+                >
+                  {(lang(), t("muteForever"))}
+                </button>
+              </div>
+            </Show>
+          )}
+        </Show>
+      </footer>
+    </div>
   );
 }
 
-function isShown(element: Element | null): element is Element {
-  if (!element?.checkVisibility?.()) return false;
-  const rect = element.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0;
-}
-
-function showInboxPopup(popup: XULPopupElement): void {
-  const button = document?.getElementById(INBOX_BUTTON_ID) ?? null;
-  if (isShown(button)) {
-    // The rail sits on the right when position_start is set: open leftwards.
-    const position = panelSidebarConfig().position_start
-      ? "start_before"
-      : "end_before";
-    popup.openPopup(button, position, 0, 0, false, false);
-    return;
-  }
-  // Rail hidden: the top corner of the page area.
-  const tabbox = document?.getElementById("tabbrowser-tabbox") ?? null;
-  const width = tabbox?.getBoundingClientRect().width ?? 0;
-  popup.openPopup(
-    tabbox,
-    "overlap",
-    Math.max(0, width - 420),
-    12,
-    false,
-    false,
-  );
-}
-
+/**
+ * The Inbox floats at the top of the page area, on the rail's side. It is
+ * part of the window (not a popup), so it is in the DOM only while open.
+ */
 export function renderInbox(ctx: CPanelSidebar): void {
-  const popupSet = document?.getElementById("mainPopupSet");
-  if (!popupSet) return;
-  render(() => <InboxDialog ctx={ctx} />, popupSet, {
-    hotCtx: import.meta.hot,
-  });
-  // Keyboard users land on the newest row (or the footer when empty).
-  const focusFirst = () => {
-    const popup = inboxPopup();
-    const target = popup?.querySelector<HTMLElement>(".trome-inbox-row") ??
-      popup?.querySelector<HTMLElement>("button:not([disabled])");
-    target?.focus();
-  };
-  inboxPopup()?.addEventListener("popupshown", focusFirst);
-  onCleanup(() => inboxPopup()?.removeEventListener("popupshown", focusFirst));
-  // Opening and closing follow the Inbox state (button, Alt+0, API).
-  createEffect(on(inboxOpenRequest, (request) => {
-    const popup = inboxPopup();
-    if (!popup) return;
-    const state = (popup as unknown as { state?: string }).state;
-    if (request && state !== "open" && state !== "showing") {
-      showInboxPopup(popup);
-    } else if (!request && (state === "open" || state === "showing")) {
-      popup.hidePopup();
-    }
-  }));
+  const tabbox = document?.getElementById("tabbrowser-tabbox");
+  if (!tabbox) return;
+  render(
+    () => (
+      <Show when={inboxOpenRequest()}>
+        <InboxDialog ctx={ctx} />
+      </Show>
+    ),
+    tabbox,
+    { hotCtx: import.meta.hot },
+  );
   onCleanup(() => closeInbox());
 }

@@ -708,18 +708,27 @@
   background: var(--trome-text-muted, GrayText);
 }
 
-/* The dialog. */
-.trome-inbox-popup {
-  --arrowpanel-padding: 0;
+/* The dialog: a raised sheet at the top of the page area, rail side. */
+#tabbrowser-tabbox:has(> #trome-inbox) {
+  position: relative;
 }
 
 .trome-inbox {
+  position: absolute;
+  z-index: 6;
+  top: 12px;
+  inset-inline-end: 12px;
   display: flex;
   flex-direction: column;
   width: 372px;
-  max-height: min(560px, 80vh);
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
   box-sizing: border-box;
   padding-bottom: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--trome-border, color-mix(in srgb, currentColor 12%, transparent));
+  background: var(--trome-raised-2, var(--arrowpanel-background, Canvas));
+  box-shadow: var(--trome-shadow-lg, 0 14px 34px -8px rgb(0 0 0 / 0.4));
   font: menu;
   font-size: 13px;
   line-height: 1.5;
@@ -1013,4 +1022,9 @@
   .trome-inbox-footer button {
     border-color: currentColor !important;
   }
+}
+
+.trome-inbox[data-side="start"] {
+  inset-inline-end: auto;
+  inset-inline-start: 12px;
 }

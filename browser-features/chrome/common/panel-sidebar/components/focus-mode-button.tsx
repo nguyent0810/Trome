@@ -129,7 +129,7 @@ export function FocusModeButton() {
               <xul:menuitem
                 id="panel-sidebar-focus-mode-menu-heading"
                 label={texts().heading}
-                disabled={true}
+                disabled
               />
               <For each={FOCUS_QUICK_MINUTES}>
                 {(minutes) => (
