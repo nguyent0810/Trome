@@ -17,14 +17,17 @@
     transition-duration: var(--trome-duration, 150ms);
   }
 
+  & .tab-icon-stack {
+    position: relative;
+  }
+
   & .tab-icon-stack::after {
     content: "";
-    grid-area: 1 / 1;
-    align-self: end;
-    justify-self: end;
+    position: absolute;
+    inset-inline-end: -2px;
+    inset-block-end: -2px;
     width: 9px;
     height: 9px;
-    margin: 0 -4px -3px 0;
     background-color: var(--trome-accent-end, currentColor);
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10.4 1.3A7 7 0 1 0 14.7 11.8 6 6 0 0 1 10.4 1.3z'/%3E%3C/svg%3E")
       center / contain no-repeat;
