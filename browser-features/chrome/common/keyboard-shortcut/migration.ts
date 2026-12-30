@@ -105,6 +105,34 @@ export function addMissingWebPanelShortcuts(
   return { ...config, shortcuts };
 }
 
+/**
+ * Give an existing configuration the defaults bound to `actions` (the rail's
+ * Alt+0, Alt+U, Alt+M) that it lacks, under the same rules as the sidebar-app
+ * shortcuts above: once per profile, never over an id, action or key the
+ * configuration already has.
+ */
+export function addMissingDefaultShortcuts(
+  config: KeyboardShortcutConfig,
+  defaults: KeyboardShortcutConfig,
+  actions: readonly string[],
+): KeyboardShortcutConfig {
+  const shortcuts = { ...config.shortcuts };
+  const existing = Object.values(shortcuts);
+  for (const [id, shortcut] of Object.entries(defaults.shortcuts)) {
+    if (!actions.includes(shortcut.action)) continue;
+    if (
+      Object.hasOwn(shortcuts, id) ||
+      existing.some((other) =>
+        other.action === shortcut.action || sameCombo(other, shortcut)
+      )
+    ) {
+      continue;
+    }
+    shortcuts[id] = { ...shortcut, modifiers: { ...shortcut.modifiers } };
+  }
+  return { ...config, shortcuts };
+}
+
 /** Earlier palette defaults: Floorp's F2, and Ctrl+Space from a Trome build. */
 const OLD_PALETTE_DEFAULTS: readonly ShortcutConfig[] = [
   {

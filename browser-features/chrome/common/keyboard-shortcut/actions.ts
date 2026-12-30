@@ -7,6 +7,8 @@ import { gestureActions } from "../mouse-gesture/utils/gestures.ts";
 import { openInlineTabUrlEditorForSelectedTab } from "../tab-inline-edit/controller.ts";
 import {
   FOCUS_MODE_ACTION,
+  INBOX_ACTION,
+  LATEST_UNREAD_ACTION,
   WEB_PANEL_SHORTCUT_COUNT,
   webPanelActionId,
 } from "./defaults.ts";
@@ -21,6 +23,9 @@ export const INLINE_TAB_URL_ACTION_ID = "floorp-edit-tab-url" as const;
 type PanelRailWindow = Window & {
   floorpPanelSidebarToggleNth?: (n: number) => boolean;
   floorpPanelSidebarToggleFocusMode?: () => void;
+  floorpPanelSidebarFocusKey?: () => void;
+  floorpPanelSidebarToggleInbox?: () => boolean;
+  floorpPanelSidebarJumpToLatestUnread?: () => boolean;
 };
 
 const webPanelActions: KeyboardOnlyActionRegistration[] = Array.from(
@@ -45,12 +50,25 @@ export const KEYBOARD_ONLY_ACTIONS: readonly KeyboardOnlyActionRegistration[] =
     ...webPanelActions,
     Object.freeze({
       name: FOCUS_MODE_ACTION,
+      // Alt+M: ends focus mode, or offers 25/45/90 minutes (older rails: toggle).
       fn: (win: Window): boolean => {
-        const toggle = (win as PanelRailWindow)
-          .floorpPanelSidebarToggleFocusMode;
-        toggle?.();
-        return toggle !== undefined;
+        const rail = win as PanelRailWindow;
+        const press = rail.floorpPanelSidebarFocusKey ??
+          rail.floorpPanelSidebarToggleFocusMode;
+        press?.();
+        return press !== undefined;
       },
+    }),
+    Object.freeze({
+      name: INBOX_ACTION,
+      fn: (win: Window): boolean =>
+        (win as PanelRailWindow).floorpPanelSidebarToggleInbox?.() ?? false,
+    }),
+    Object.freeze({
+      name: LATEST_UNREAD_ACTION,
+      fn: (win: Window): boolean =>
+        (win as PanelRailWindow).floorpPanelSidebarJumpToLatestUnread?.() ??
+          false,
     }),
   ]);
 

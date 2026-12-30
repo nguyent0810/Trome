@@ -16,6 +16,16 @@ export const ZEN_MODE_ACTION = "floorp-toggle-zen-mode";
 export const WEB_PANEL_ACTION_PREFIX = "floorp-open-web-panel-";
 export const WEB_PANEL_SHORTCUT_COUNT = 9;
 export const FOCUS_MODE_ACTION = "floorp-toggle-focus-mode";
+/** Opens or closes the Inbox ("Hộp Tin") of the sidebar rail. */
+export const INBOX_ACTION = "trome-toggle-inbox";
+/** Opens the app whose unread message arrived last. */
+export const LATEST_UNREAD_ACTION = "trome-jump-to-latest-unread";
+/** Actions of createRailShortcuts, offered once to existing profiles. */
+export const RAIL_SHORTCUT_ACTIONS: readonly string[] = Object.freeze([
+  INBOX_ACTION,
+  LATEST_UNREAD_ACTION,
+  FOCUS_MODE_ACTION,
+]);
 
 export function webPanelActionId(n: number): string {
   return `${WEB_PANEL_ACTION_PREFIX}${n}`;
@@ -43,6 +53,43 @@ export function createWebPanelShortcuts(
       action,
     };
   }
+  return shortcuts;
+}
+
+/**
+ * The rail's keys: Alt+0 the Inbox, Alt+U the latest unread app, Alt+M focus
+ * mode ("Tĩnh"). U and M are no menu access key in en-US or vi (F E V S B P
+ * T H, plus D and UniKey's Z). Ctrl+Option on macOS, as for the apps; Linux
+ * keeps Alt+digit for tabs, so Alt+0 is left out there.
+ */
+export function createRailShortcuts(
+  platform: string,
+): Record<string, ShortcutConfig> {
+  const isMac = platform === "macosx";
+  const modifiers = () => ({
+    alt: true,
+    ctrl: isMac,
+    meta: false,
+    shift: false,
+  });
+  const shortcuts: Record<string, ShortcutConfig> = {};
+  if (platform !== "linux") {
+    shortcuts[INBOX_ACTION] = {
+      key: "Digit0",
+      modifiers: modifiers(),
+      action: INBOX_ACTION,
+    };
+  }
+  shortcuts[LATEST_UNREAD_ACTION] = {
+    key: "KeyU",
+    modifiers: modifiers(),
+    action: LATEST_UNREAD_ACTION,
+  };
+  shortcuts[FOCUS_MODE_ACTION] = {
+    key: "KeyM",
+    modifiers: modifiers(),
+    action: FOCUS_MODE_ACTION,
+  };
   return shortcuts;
 }
 
@@ -92,6 +139,7 @@ export function createDefaultShortcuts(
     [COMMAND_PALETTE_ACTION]: createCommandPaletteShortcut(platform),
     [ZEN_MODE_ACTION]: createZenModeShortcut(platform),
     ...createWebPanelShortcuts(platform),
+    ...createRailShortcuts(platform),
   };
 }
 
