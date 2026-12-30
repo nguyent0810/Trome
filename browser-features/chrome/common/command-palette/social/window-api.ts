@@ -130,7 +130,7 @@ export function socialStrings(): SocialStrings {
         "endFocusDescription",
         "Show unread badges and sound again",
       ),
-      muteApp: t("muteApp", "Mute an App…"),
+      muteApp: t("muteApp", "Silence an App…"),
       muteAppDescription: t(
         "muteAppDescription",
         "Silence one sidebar app for an hour, until morning or until unmuted",
@@ -146,7 +146,10 @@ export function socialStrings(): SocialStrings {
         "Choose how long to mute it...",
       ),
       muteHour: t("muteHour", "For 1 hour"),
-      muteMorning: t("muteMorning", "Until tomorrow morning (7:00)"),
+      // Before 7:00 the mute ends this morning, not tomorrow.
+      muteMorning: new Date().getHours() < 7
+        ? t("muteThisMorning", "Until 7:00 this morning")
+        : t("muteMorning", "Until tomorrow morning (7:00)"),
       muteForever: t("muteForever", "Until I unmute it"),
       unmute: t("unmute", "Unmute"),
     },

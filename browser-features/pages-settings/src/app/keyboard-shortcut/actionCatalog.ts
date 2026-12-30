@@ -16,6 +16,9 @@ export const WEB_PANEL_ACTION_IDS: readonly string[] = Object.freeze(
   Array.from({ length: 9 }, (_, index) => `floorp-open-web-panel-${index + 1}`),
 );
 export const FOCUS_MODE_ACTION_ID = "floorp-toggle-focus-mode" as const;
+/** Mirrors INBOX_ACTION / LATEST_UNREAD_ACTION (Alt+0, Alt+U). */
+export const INBOX_ACTION_ID = "trome-toggle-inbox" as const;
+export const LATEST_UNREAD_ACTION_ID = "trome-jump-to-latest-unread" as const;
 
 function keyboardOnlyAction(id: string): KeyboardShortcutActionDefinition {
   return Object.freeze({
@@ -29,6 +32,8 @@ export const KEYBOARD_ONLY_ACTION_DEFINITIONS:
     keyboardOnlyAction(INLINE_TAB_URL_ACTION_ID),
     ...WEB_PANEL_ACTION_IDS.map(keyboardOnlyAction),
     keyboardOnlyAction(FOCUS_MODE_ACTION_ID),
+    keyboardOnlyAction(INBOX_ACTION_ID),
+    keyboardOnlyAction(LATEST_UNREAD_ACTION_ID),
   ]);
 
 export function getKeyboardShortcutActionOptions(

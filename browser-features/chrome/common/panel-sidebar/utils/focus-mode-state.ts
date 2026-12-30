@@ -21,7 +21,6 @@ import {
   DEFAULT_FOCUS_SCHEDULE,
   FOCUS_OVERRIDE_PREF,
   FOCUS_SCHEDULE_PREF,
-  nextFocusChange,
   nextScheduleBoundary,
   parseFocusOverride,
   parseFocusSchedule,
@@ -32,6 +31,7 @@ import {
   FOCUS_ALLOWED_PREF,
   focusOverrideFor,
   focusStatus,
+  nextQuietChange,
   parsePanelIdList,
 } from "./focus-session.ts";
 import {
@@ -40,7 +40,6 @@ import {
   isAppMuted,
   MUTE_MORNING_HOUR_PREF,
   muteUntil,
-  nextMuteExpiry,
   parseAppMutes,
   pruneAppMutes,
   serializeAppMutes,
@@ -108,13 +107,10 @@ function createQuietState() {
 
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
-    const times = [
-      nextFocusChange(currentSchedule, override, now)?.getTime(),
-      nextMuteExpiry(liveMutes, now.getTime()),
-    ].filter((t): t is number => typeof t === "number");
-    if (times.length > 0) {
+    const next = nextQuietChange(currentSchedule, override, liveMutes, now);
+    if (next !== null) {
       const wait = Math.min(
-        Math.max(Math.min(...times) - now.getTime(), 0) + BOUNDARY_SLACK_MS,
+        Math.max(next - now.getTime(), 0) + BOUNDARY_SLACK_MS,
         MAX_WAIT_MS,
       );
       timer = setTimeout(evaluate, wait);

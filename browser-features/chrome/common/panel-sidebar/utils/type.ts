@@ -246,6 +246,7 @@ export type BrowserDOMWindowLike = {
     uri: { spec: string } | null,
     params: {
       openerOriginAttributes?: { userContextId?: number } | null;
+      openWindowInfo?: { forceNoOpener?: boolean } | null;
       triggeringPrincipal?: unknown;
       openerBrowser?: unknown;
     } | null,
@@ -257,6 +258,7 @@ export type BrowserDOMWindowLike = {
     uri: { spec: string } | null,
     params: {
       openerOriginAttributes?: { userContextId?: number } | null;
+      openWindowInfo?: { forceNoOpener?: boolean } | null;
       triggeringPrincipal?: unknown;
       openerBrowser?: unknown;
     } | null,

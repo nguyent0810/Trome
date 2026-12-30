@@ -11,8 +11,14 @@
  * scanned. Pure; callers pass `now`.
  */
 
-import { nextScheduleBoundary, resolveFocusMode } from "./focus-mode.ts";
+import {
+  nextFocusChange,
+  nextScheduleBoundary,
+  resolveFocusMode,
+} from "./focus-mode.ts";
+import { nextMuteExpiry } from "./app-mute.ts";
 import type {
+  AppMutes,
   FocusOverride,
   FocusPendingApp,
   FocusSchedule,
@@ -85,4 +91,21 @@ export function parsePanelIdList(raw: string): string[] {
   return [
     ...new Set(value.filter((id): id is string => typeof id === "string")),
   ];
+}
+
+/**
+ * The one moment anything quiet may change by itself: focus mode switching
+ * (override end or schedule boundary) or a mute ending. Null: no timer.
+ */
+export function nextQuietChange(
+  schedule: FocusSchedule,
+  override: FocusOverride | null,
+  mutes: AppMutes,
+  now: Date,
+): number | null {
+  const times = [
+    nextFocusChange(schedule, override, now)?.getTime(),
+    nextMuteExpiry(mutes, now.getTime()),
+  ].filter((t): t is number => typeof t === "number");
+  return times.length > 0 ? Math.min(...times) : null;
 }

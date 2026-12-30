@@ -392,9 +392,9 @@
       "addAccount": "Add another account (new container)",
       "keepAlive": "Keep running in background (receive messages)",
       "delete": "Delete this panel",
-      "muteFor": "Mute this app",
-      "unmuteApp": "Unmute this app",
-      "unmuteAppUntil": "Unmute this app (muted until {{time}})",
+      "muteFor": "Silence this app (sound and count)",
+      "unmuteApp": "Unsilence this app",
+      "unmuteAppUntil": "Unsilence this app (silenced until {{time}})",
       "allowInFocus": "Let through during Focus"
     },
     "catalog": {
@@ -438,14 +438,15 @@
       "newInFocus": "New activity during Focus",
       "unread": "{{count}} unread",
       "activity": "New activity",
-      "mutedForever": "Muted",
-      "mutedUntil": "Muted until {{time}}",
+      "mutedForever": "Silenced",
+      "mutedUntil": "Silenced until {{time}}",
       "jump": "Jump to latest unread",
-      "unmute": "Unmute {{name}}",
-      "muteLabel": "Mute {{name}}:",
+      "unmute": "Unsilence {{name}}",
+      "muteLabel": "Silence {{name}} (sound and count):",
       "muteHour": "1 hour",
       "muteMorning": "Until tomorrow 7:00",
-      "muteForever": "Until I unmute"
+      "muteForever": "Until I unmute",
+      "muteThisMorning": "Until 7:00 this morning"
     },
     "focusBand": {
       "on": "Focus is on",
@@ -789,16 +790,17 @@
       "focusForDescription": "Hide unread badges and mute sidebar apps until then",
       "endFocus": "End Focus",
       "endFocusDescription": "Show unread badges and sound again",
-      "muteApp": "Mute an App…",
-      "muteAppDescription": "Silence one sidebar app for an hour, until morning or until unmuted",
+      "muteApp": "Silence an App…",
+      "muteAppDescription": "Turn off one sidebar app's sound and unread count for an hour, until morning or until undone; the site's own system notifications still show",
       "muteStepApp": "Choose an app",
-      "muteStepAppPlaceholder": "Choose the app to mute...",
+      "muteStepAppPlaceholder": "Choose the app to silence...",
       "muteStepDuration": "For how long",
-      "muteStepDurationPlaceholder": "Choose how long to mute it...",
+      "muteStepDurationPlaceholder": "Choose how long...",
       "muteHour": "For 1 hour",
       "muteMorning": "Until tomorrow morning (7:00)",
       "muteForever": "Until I unmute it",
-      "unmute": "Unmute"
+      "unmute": "Undo silence",
+      "muteThisMorning": "Until 7:00 this morning"
     },
     "keyboardOnly": {
       "webPanel": "Open or close sidebar app {{n}}",

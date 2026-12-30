@@ -71,8 +71,13 @@ export function interceptPanelNewTabs<T extends BrowserDOMWindowLike>(
     uri: { spec: string } | null,
     params: FrameParams,
     where: number,
+    name: string,
+    hasOpener: boolean,
   ): boolean => {
-    if (where !== OPEN_NEWTAB) return false;
+    // A page that keeps its opener (sign-in popups, print or download
+    // helpers) or names its target needs a real window.
+    if (where !== OPEN_NEWTAB || hasOpener) return false;
+    if (name && name !== "_blank") return false;
     const url = peekableUrl(uri?.spec);
     if (!url) return false;
     try {
@@ -86,12 +91,20 @@ export function interceptPanelNewTabs<T extends BrowserDOMWindowLike>(
     QueryInterface: original.QueryInterface,
     createContentWindow: (...args) => original.createContentWindow(...args),
     openURI: (...args) => original.openURI(...args),
+    // Gecko creates the window here when the page may keep a handle to it;
+    // only a link that forces "noopener" may go to Peek.
     createContentWindowInFrame: (uri, params, where, flags, name) =>
-      peeked(uri, params, where)
+      peeked(
+          uri,
+          params,
+          where,
+          name,
+          params?.openWindowInfo?.forceNoOpener !== true,
+        )
         ? null
         : original.createContentWindowInFrame(uri, params, where, flags, name),
     openURIInFrame: (uri, params, where, flags, name) =>
-      peeked(uri, params, where)
+      peeked(uri, params, where, name, false)
         ? null
         : original.openURIInFrame(uri, params, where, flags, name),
     canClose: () => original.canClose(),

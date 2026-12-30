@@ -392,9 +392,9 @@
       "addAccount": "Thêm tài khoản (ngăn chứa mới)",
       "keepAlive": "Giữ chạy nền (nhận tin nhắn)",
       "delete": "Xóa app này",
-      "muteFor": "Tắt tiếng app này",
-      "unmuteApp": "Bật tiếng app này",
-      "unmuteAppUntil": "Bật tiếng app này (đang tắt đến {{time}})",
+      "muteFor": "Tắt âm và số đếm của app này",
+      "unmuteApp": "Bật lại âm và số đếm",
+      "unmuteAppUntil": "Bật lại âm và số đếm (đang tắt đến {{time}})",
       "allowInFocus": "Cho xuyên qua khi Tĩnh"
     },
     "catalog": {
@@ -438,14 +438,15 @@
       "newInFocus": "Có hoạt động trong lúc Tĩnh",
       "unread": "{{count}} tin chưa đọc",
       "activity": "Có hoạt động mới",
-      "mutedForever": "Đã tắt tiếng",
-      "mutedUntil": "Tắt tiếng đến {{time}}",
+      "mutedForever": "Đã tắt âm và số đếm",
+      "mutedUntil": "Tắt âm và số đếm đến {{time}}",
       "jump": "Nhảy tới tin mới nhất",
-      "unmute": "Bật tiếng {{name}}",
-      "muteLabel": "Tắt tiếng {{name}}:",
+      "unmute": "Bật lại {{name}}",
+      "muteLabel": "Tắt âm và số đếm {{name}}:",
       "muteHour": "1 giờ",
       "muteMorning": "Tới sáng mai (7:00)",
-      "muteForever": "Tới khi bật lại"
+      "muteForever": "Tới khi bật lại",
+      "muteThisMorning": "Tới 7:00 sáng nay"
     },
     "focusBand": {
       "on": "Đang Tĩnh",
@@ -789,16 +790,17 @@
       "focusForDescription": "Ẩn số tin chưa đọc và tắt tiếng app tới khi hết giờ",
       "endFocus": "Kết thúc Tĩnh",
       "endFocusDescription": "Hiện lại số tin chưa đọc và âm thanh",
-      "muteApp": "Tắt tiếng app…",
-      "muteAppDescription": "Tắt tiếng một app 1 giờ, tới sáng mai hoặc tới khi bật lại",
+      "muteApp": "Tắt âm và số đếm của app…",
+      "muteAppDescription": "Tắt âm và số chưa đọc của một app trong 1 giờ, tới sáng mai hoặc tới khi bật lại; thông báo hệ thống của trang vẫn hiện",
       "muteStepApp": "Chọn app",
-      "muteStepAppPlaceholder": "Chọn app cần tắt tiếng...",
+      "muteStepAppPlaceholder": "Chọn app cần tắt âm và số đếm...",
       "muteStepDuration": "Trong bao lâu",
-      "muteStepDurationPlaceholder": "Chọn thời gian tắt tiếng...",
+      "muteStepDurationPlaceholder": "Chọn thời gian...",
       "muteHour": "1 giờ",
       "muteMorning": "Tới sáng mai (7:00)",
       "muteForever": "Tới khi bật lại",
-      "unmute": "Bật tiếng lại"
+      "unmute": "Bật lại",
+      "muteThisMorning": "Tới 7:00 sáng nay"
     },
     "keyboardOnly": {
       "webPanel": "Mở/đóng app thứ {{n}} trên thanh app",

@@ -125,3 +125,11 @@ export function pruneAppMutes(
   }
   return next;
 }
+
+/** At `now`, "until morning" ends today ("tới 7:00 sáng nay"), not tomorrow. */
+export function morningMuteIsToday(
+  now: Date,
+  morningHour = DEFAULT_MORNING_HOUR,
+): boolean {
+  return now.getHours() < morningHour;
+}

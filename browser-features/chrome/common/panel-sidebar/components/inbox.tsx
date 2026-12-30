@@ -43,6 +43,7 @@ import {
 } from "../utils/inbox-state.ts";
 import { buildInboxRows, inboxBadge } from "../utils/inbox-model.ts";
 import { formatClock } from "../utils/inbox-format.ts";
+import { morningMuteIsToday } from "../utils/app-mute.ts";
 import { formatBadge } from "../utils/unread-badge.ts";
 import { peekApiOf } from "../utils/panel-link-peek.ts";
 import type { CPanelSidebar } from "./panel-sidebar.tsx";
@@ -235,7 +236,13 @@ function InboxDialog(props: { ctx: CPanelSidebar }) {
     globalThis.addEventListener("keydown", onWindowKeyDown, true);
     globalThis.addEventListener("mousedown", onWindowMouseDown, true);
     // Keyboard users land on the newest row (or the footer when empty).
-    requestAnimationFrame(() => (rowButtons()[0] ?? focusables()[0])?.focus());
+    // Only when the user opened it: the end-of-focus summary opens by
+    // itself and must not take the keyboard from what they are typing.
+    if (inboxOpenRequest()?.takeFocus) {
+      requestAnimationFrame(() =>
+        (rowButtons()[0] ?? focusables()[0])?.focus()
+      );
+    }
   });
   onCleanup(() => {
     globalThis.removeEventListener("keydown", onWindowKeyDown, true);
@@ -391,7 +398,12 @@ function InboxDialog(props: { ctx: CPanelSidebar }) {
                   class="trome-inbox-mute"
                   onClick={() => muteSelected("morning")}
                 >
-                  {(lang(), t("muteMorning"))}
+                  {(lang(),
+                    t(
+                      morningMuteIsToday(new Date())
+                        ? "muteThisMorning"
+                        : "muteMorning",
+                    ))}
                 </button>
                 <button
                   type="button"

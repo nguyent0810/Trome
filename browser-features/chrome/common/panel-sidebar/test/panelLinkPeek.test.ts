@@ -93,15 +93,66 @@ function testPeekTakesNewTabLinks(): void {
   assertEquals(result, null, "no tab opens");
   assertEquals(peeked.join(), "https://shop.example/item@7", "Peek got it");
   assertEquals(calls.length, 0, "the original was not asked");
-  assert(
+}
+
+function testOpenerAndNamedWindowsAreKept(): void {
+  // window.open() keeping its opener (sign-in with Google/Facebook, print or
+  // download helpers) and named targets must get a real window.
+  const calls: string[] = [];
+  let asked = 0;
+  const wrapped = interceptPanelNewTabs(fakeDOMWindow(calls), () => {
+    asked++;
+    return true;
+  });
+  assertEquals(
     wrapped.createContentWindowInFrame(
-      uri("https://a.example/"),
+      uri("https://accounts.example/signin"),
       params,
       OPEN_NEWTAB,
       0,
       "",
-    ) === null,
-    "opener links too",
+    ),
+    OPENED,
+    "the opener path opens a tab with its opener",
+  );
+  assertEquals(
+    wrapped.openURIInFrame(
+      uri("https://a.example/"),
+      params,
+      OPEN_NEWTAB,
+      0,
+      "report",
+    ),
+    OPENED,
+    "a named target is left to Firefox",
+  );
+  assertEquals(
+    wrapped.openURIInFrame(
+      uri("https://a.example/"),
+      params,
+      OPEN_NEWTAB,
+      0,
+      "_blank",
+    ),
+    null,
+    "_blank is no name",
+  );
+  assertEquals(
+    wrapped.createContentWindowInFrame(
+      uri("https://c.example/"),
+      { ...params, openWindowInfo: { forceNoOpener: true } },
+      OPEN_NEWTAB,
+      0,
+      "",
+    ),
+    null,
+    "a noopener link created through this path still goes to Peek",
+  );
+  assertEquals(asked, 2, "Peek asked only for the two plain links");
+  assertEquals(
+    calls.join(),
+    "create:https://accounts.example/signin,open:https://a.example/",
+    "the original opened both",
   );
 }
 
@@ -218,6 +269,10 @@ export function runAllTests(): void {
     { name: "peekable url", fn: testPeekableUrl },
     { name: "feature detection", fn: testFeatureDetection },
     { name: "peek takes new-tab links", fn: testPeekTakesNewTabLinks },
+    {
+      name: "opener and named windows kept",
+      fn: testOpenerAndNamedWindowsAreKept,
+    },
     { name: "falls back to a tab", fn: testFallsBackToTab },
     { name: "leaves other opens alone", fn: testLeavesOtherOpensAlone },
     {

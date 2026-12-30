@@ -86,6 +86,25 @@ function testExistingProfilesGetThem(): void {
   assertEquals(Object.keys(merged.shortcuts).length, 3, "nothing else added");
 }
 
+function testUserAltMKeepsItsMeaning(): void {
+  const mine: ShortcutConfig = {
+    key: "KeyM",
+    modifiers: { alt: true, ctrl: false, meta: false, shift: false },
+    action: "gecko-mute-tab",
+  };
+  const merged = addMissingDefaultShortcuts(
+    config({ "my-mute": mine }),
+    createDefaultConfig("win"),
+    RAIL_SHORTCUT_ACTIONS,
+  );
+  assert(
+    !Object.hasOwn(merged.shortcuts, FOCUS_MODE_ACTION),
+    "Alt+M is the user's: Focus gets no default key",
+  );
+  assertEquals(merged.shortcuts["my-mute"].action, "gecko-mute-tab", "kept");
+  assert(Object.hasOwn(merged.shortcuts, INBOX_ACTION), "Alt+0 still added");
+}
+
 function testActionsCallTheRail(): void {
   const calls: string[] = [];
   const win = {
@@ -121,6 +140,7 @@ export function runAllTests(): void {
     { name: "windows defaults", fn: testWindowsDefaults },
     { name: "no duplicate defaults", fn: testNoDuplicateDefaults },
     { name: "existing profiles", fn: testExistingProfilesGetThem },
+    { name: "user's Alt+M kept", fn: testUserAltMKeepsItsMeaning },
     { name: "actions call the rail", fn: testActionsCallTheRail },
   ];
   const failures: string[] = [];

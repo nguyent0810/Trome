@@ -20,6 +20,7 @@ import {
   unmuteApp,
 } from "../utils/focus-mode-state.ts";
 import { formatClock } from "../utils/inbox-format.ts";
+import { morningMuteIsToday } from "../utils/app-mute.ts";
 import type { MuteDuration } from "../utils/type.ts";
 
 const translationKeys = {
@@ -298,7 +299,12 @@ export class SidebarContextMenuElem {
                   />
                   <xul:menuitem
                     id="muteAppMorningMenu"
-                    label={texts().muteMorning}
+                    label={(texts(),
+                      i18next.t(
+                        morningMuteIsToday(new Date())
+                          ? "panelSidebar.inbox.muteThisMorning"
+                          : "panelSidebar.inbox.muteMorning",
+                      ))}
                     onCommand={() => this.handleMuteAppCommand("morning")}
                   />
                   <xul:menuitem

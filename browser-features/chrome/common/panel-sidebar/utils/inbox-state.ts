@@ -16,7 +16,7 @@
 import { createEffect, createMemo, createSignal, on, untrack } from "solid-js";
 import { createRootHMR } from "@nora/solid-xul";
 import { panelLiveStates } from "./panel-live-state.ts";
-import { rawRailSnapshot } from "./rail-snapshot.ts";
+import { panelRailSnapshot, rawRailSnapshot } from "./rail-snapshot.ts";
 import { appMutes, isFocusMode } from "./focus-mode-state.ts";
 import {
   EMPTY_ACTIVITY,
@@ -29,6 +29,11 @@ import type { FocusPendingApp, InboxActivity, UnreadState } from "./type.ts";
 type InboxOpenRequest = {
   /** Apps that got messages during the focus session that just ended. */
   summary: FocusPendingApp[] | null;
+  /**
+   * Opened by the user (Alt+0, a click, the palette): take keyboard focus.
+   * The summary that opens by itself when focus mode ends must not.
+   */
+  takeFocus: boolean;
 };
 
 const store = createRootHMR(() => {
@@ -45,8 +50,11 @@ export const inboxActivity = (): InboxActivity => store.activity();
 /** Null while closed; with `summary` when opened at the end of a focus session. */
 export const inboxOpenRequest = (): InboxOpenRequest | null => store.open();
 
-export function openInbox(summary: FocusPendingApp[] | null = null): void {
-  store.setOpen({ summary });
+export function openInbox(
+  summary: FocusPendingApp[] | null = null,
+  takeFocus = summary === null,
+): void {
+  store.setOpen({ summary, takeFocus });
 }
 
 export function closeInbox(): void {
@@ -72,8 +80,9 @@ export const focusPendingNow = createRootHMR(
 
 /** The app whose unread arrived last, muted apps skipped; null if none. */
 export function latestUnreadPanelId(): string | null {
+  // Apps focus mode is holding back are skipped like muted ones.
   return pickLatestUnread(
-    rawRailSnapshot(),
+    panelRailSnapshot(),
     store.activity(),
     appMutes(),
     Date.now(),

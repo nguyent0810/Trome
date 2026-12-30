@@ -3,6 +3,7 @@
 
 import {
   isAppMuted,
+  morningMuteIsToday,
   muteUntil,
   nextMuteExpiry,
   parseAppMutes,
@@ -76,7 +77,11 @@ function testEdit(): void {
   const two = withAppMute(one, "b", null);
   assertEquals(JSON.stringify(one), '{"a":10}', "first mute");
   assertEquals(JSON.stringify(two), '{"a":10,"b":null}', "inputs untouched");
-  assertEquals(JSON.stringify(withoutAppMute(two, "a")), '{"b":null}', "unmute");
+  assertEquals(
+    JSON.stringify(withoutAppMute(two, "a")),
+    '{"b":null}',
+    "unmute",
+  );
 }
 
 function testExpiry(): void {
@@ -95,9 +100,25 @@ function testExpiry(): void {
   );
 }
 
+function testMorningLabel(): void {
+  assertEquals(
+    morningMuteIsToday(at(5, 2)),
+    true,
+    "after midnight: 7:00 this morning",
+  );
+  assertEquals(
+    morningMuteIsToday(at(5, 6, 59)),
+    true,
+    "6:59: still this morning",
+  );
+  assertEquals(morningMuteIsToday(at(5, 7)), false, "from 7:00: tomorrow");
+  assertEquals(morningMuteIsToday(at(4, 22)), false, "evening: tomorrow");
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "durations", fn: testDurations },
+    { name: "morning label", fn: testMorningLabel },
     { name: "parse", fn: testParse },
     { name: "muted at", fn: testMutedAt },
     { name: "edit", fn: testEdit },

@@ -5,6 +5,7 @@ import {
   focusOverrideFor,
   focusPending,
   focusStatus,
+  nextQuietChange,
   parsePanelIdList,
 } from "../utils/focus-session.ts";
 import type { FocusSchedule } from "../utils/type.ts";
@@ -84,11 +85,42 @@ function testIdList(): void {
   assertEquals(parsePanelIdList("").length, 0, "empty pref");
 }
 
+function testOneTimerForEverything(): void {
+  const now = at(4, 16, 30);
+  const timed = focusOverrideFor(25, now);
+  assertEquals(
+    nextQuietChange(
+      WORKDAYS,
+      null,
+      { a: at(4, 16, 40).getTime(), b: null },
+      now,
+    ),
+    at(4, 16, 40).getTime(),
+    "a mute ending before the work hours do",
+  );
+  assertEquals(
+    nextQuietChange(NO_SCHEDULE, timed, { a: at(4, 18).getTime() }, now),
+    at(4, 16, 55).getTime(),
+    "focus for 25 minutes ends first",
+  );
+  assertEquals(
+    nextQuietChange(
+      NO_SCHEDULE,
+      null,
+      { a: at(4, 16).getTime(), b: null },
+      now,
+    ),
+    null,
+    "nothing ends by itself: no timer",
+  );
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "quick duration", fn: testQuickDuration },
     { name: "status", fn: testStatus },
     { name: "pending", fn: testPending },
+    { name: "one timer", fn: testOneTimerForEverything },
     { name: "id list", fn: testIdList },
   ];
   const failures: string[] = [];
