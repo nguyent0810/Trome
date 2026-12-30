@@ -27,7 +27,7 @@ export function CommandItem(props: CommandItemProps) {
     getHighlightSegments(props.query, props.command.label);
 
   const shortcut = (): string | null =>
-    getShortcutForAction(props.command.id);
+    getShortcutForAction(props.command.shortcutActionId ?? props.command.id);
 
   /** "99+" past 99, as the sidebar rail shows it; "" for a dot. */
   const badgeText = (): string | null => {

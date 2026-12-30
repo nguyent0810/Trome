@@ -68,6 +68,9 @@ import {
 } from "./social/social-apps.ts";
 import { getSocialCommands } from "./social/window-api.ts";
 
+/** Apps with unread messages listed when the palette opens (Trome). */
+const EMPTY_QUERY_UNREAD_APPS = 3;
+
 function looksLikeUrl(query: string): boolean {
   if (query.startsWith("http://") || query.startsWith("https://")) return true;
   if (query.startsWith("about:") || query.startsWith("floorp://")) return true;
@@ -1916,17 +1919,19 @@ export class CommandPaletteController {
     // policy in `appendSuggestionResults`.
     const recentItems = sorted.filter((c) => c.category === "recent");
     const nonRecent = sorted.filter((c) => c.category !== "recent");
-    // Sidebar apps (Trome): pinned below recents, above the other categories.
-    // An empty query shows "Jump to unread messages" and the apps with unread
-    // messages; a query shows the apps and social actions that match well.
+    // Sidebar apps (Trome): pinned on top, above recents and the other
+    // categories. An empty query shows "Jump to unread messages" and up to
+    // three apps with unread messages; a query shows the apps and social
+    // actions that match well (recents are only listed for an empty query).
     const social = getSocialCommands(this.targetWindow);
     const socialGroup = buildSocialGroup(trimmed, social.apps, social.actions, {
       limit: maxPerCategory > 0 ? maxPerCategory : Number.MAX_SAFE_INTEGER,
-      excludeIds: new Set(recentItems.map((c) => c.id)),
+      maxApps: trimmed ? undefined : EMPTY_QUERY_UNREAD_APPS,
     });
+    const socialIds = new Set(socialGroup.map((c) => c.id));
     results.push(
-      ...recentItems,
       ...socialGroup,
+      ...recentItems.filter((c) => !socialIds.has(c.id)),
       ...truncateByCategory(
         nonRecent,
         maxPerCategory,
@@ -2124,15 +2129,20 @@ export class CommandPaletteController {
       .filter((c) => !recentSet.has(c.id) && c.category !== SOCIAL_CATEGORY)
       .sort((a, b) => (freqs[b.id] ?? 0) - (freqs[a.id] ?? 0));
 
-    // Sidebar apps (Trome): only "Jump to unread messages" and the apps with
-    // unread messages, so the opening list is not crowded by every app.
+    // Sidebar apps (Trome), first: "Jump to unread messages" and up to three
+    // apps with unread messages, so waiting messages come before recents.
     const social = getSocialCommands(this.targetWindow);
     const maxPerCategory = getMaxResultsPerCategory();
     const socialGroup = buildSocialGroup("", social.apps, social.actions, {
       limit: maxPerCategory > 0 ? maxPerCategory : Number.MAX_SAFE_INTEGER,
-      excludeIds: recentSet,
+      maxApps: EMPTY_QUERY_UNREAD_APPS,
     });
+    const socialIds = new Set(socialGroup.map((c) => c.id));
 
-    return [...recentCommands, ...socialGroup, ...otherCommands];
+    return [
+      ...socialGroup,
+      ...recentCommands.filter((c) => !socialIds.has(c.id)),
+      ...otherCommands,
+    ];
   }
 }

@@ -20,6 +20,8 @@ import {
 import {
   COMMAND_PALETTE_ACTION,
   FOCUS_MODE_ACTION,
+  INBOX_ACTION,
+  LATEST_UNREAD_ACTION,
   WEB_PANEL_ACTION_PREFIX,
 } from "../keyboard-shortcut/defaults.ts";
 import type { PaletteCommand } from "./types.ts";
@@ -75,6 +77,14 @@ function keyboardActionLabel(action: string): string {
     case FOCUS_MODE_ACTION:
       return i18next.t("commandPalette.keyboardOnly.focusMode", {
         defaultValue: "Turn Focus on or off",
+      });
+    case INBOX_ACTION:
+      return i18next.t("commandPalette.keyboardOnly.inbox", {
+        defaultValue: "Open or close the Inbox",
+      });
+    case LATEST_UNREAD_ACTION:
+      return i18next.t("commandPalette.keyboardOnly.latestUnread", {
+        defaultValue: "Jump to the latest unread message",
       });
     case INLINE_TAB_URL_ACTION_ID:
       return i18next.t("commandPalette.keyboardOnly.editTabUrl", {

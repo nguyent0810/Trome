@@ -159,6 +159,11 @@ export interface PaletteCommand {
   badge?: CommandBadge;
   /** Icon URL, e.g. `page-icon:` of a sidebar app. */
   iconUrl?: string;
+  /**
+   * Keyboard action whose key the row shows, when it differs from `id`
+   * (a sidebar app shows its Alt+n).
+   */
+  shortcutActionId?: string;
 }
 
 /** User-defined @prefix shortcut that aliases an existing palette command. */
@@ -190,6 +195,16 @@ export interface SocialRailApi {
   sleepAll?(): number;
   /** Same, chat apps (kept running) included; confirm with the user first. */
   sleepAllChats?(): number;
+  /** Opens the Inbox ("Hộp Tin"). */
+  openInbox?(): void;
+  /** Opens the app whose unread arrived last; false when nothing is unread. */
+  jumpToLatestUnread?(): boolean;
+  isFocusMode?(): boolean;
+  startFocus?(minutes: number): void;
+  stopFocus?(): void;
+  /** Mutes an app for "hour", "morning" (7:00) or "forever". */
+  muteApp?(panelId: string, duration: string): boolean;
+  unmuteApp?(panelId: string): boolean;
 }
 
 /** Localized text for sidebar app commands, injected so logic stays pure. */
@@ -214,4 +229,27 @@ export interface SocialStrings {
   sleepChatsConfirmPlaceholder: string;
   sleepChatsConfirmYes: string;
   sleepChatsConfirmNo: string;
+  /** Inbox, quick focus and mute actions; absent: those rows are hidden. */
+  inbox?: SocialInboxStrings;
+}
+
+export interface SocialInboxStrings {
+  openInbox: string;
+  openInboxDescription: string;
+  jumpLatest: string;
+  jumpLatestDescription: string;
+  focusFor(minutes: number): string;
+  focusForDescription: string;
+  endFocus: string;
+  endFocusDescription: string;
+  muteApp: string;
+  muteAppDescription: string;
+  muteStepApp: string;
+  muteStepAppPlaceholder: string;
+  muteStepDuration: string;
+  muteStepDurationPlaceholder: string;
+  muteHour: string;
+  muteMorning: string;
+  muteForever: string;
+  unmute: string;
 }
