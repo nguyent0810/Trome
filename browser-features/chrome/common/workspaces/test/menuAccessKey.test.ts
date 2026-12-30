@@ -347,9 +347,44 @@ async function testCssVisibilityChangesAreRechecked(): Promise<void> {
   });
 }
 
+function testClosedPopupDoesNotFlushStyles(): void {
+  // Startup and sibling mutations recompute the key while the context menu
+  // is closed. Reading computed styles there forced a style flush (~24 ms).
+  const popup = document.createXULElement("menupopup") as XULPopupElement;
+  const menu = document.createXULElement("menu");
+  popup.appendChild(menu);
+  addCommand(popup, "J");
+  const hidden = addCommand(popup, "K");
+  hidden.setAttribute("hidden", "true");
+  document.documentElement.appendChild(popup);
+  const view = window as Window & typeof globalThis;
+  const original = view.getComputedStyle;
+  let calls = 0;
+  view.getComputedStyle = ((...args: Parameters<typeof original>) => {
+    calls++;
+    return original.apply(view, args);
+  }) as typeof original;
+  try {
+    assertEquals(popup.state, "closed", "the popup under test is closed");
+    assertEquals(
+      getWorkspaceMenuAccessKey(menu, "J"),
+      "K",
+      "visible keys still count and hidden rows are still skipped",
+    );
+    assertEquals(calls, 0, "a closed popup must not read computed styles");
+  } finally {
+    view.getComputedStyle = original;
+    popup.remove();
+  }
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "localized key is preferred", fn: testLocalizedKeyIsPreferred },
+    {
+      name: "a closed popup does not flush styles",
+      fn: testClosedPopupDoesNotFlushStyles,
+    },
     {
       name: "zh-CN multiselect key collision",
       fn: testChineseMultiselectCollision,

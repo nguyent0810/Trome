@@ -20,7 +20,7 @@ import { migrateWorkspacesData } from "./data/migrate/migration.ts";
 import { createRoot, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { WORKSPACES_INIT_OBSERVER_TOPIC } from "./utils/workspaces-static-names.ts";
 import { WorkspacesLinkContextMenu } from "./link-context-menu.tsx";
-import { WorkspacesSyncController } from "./workspacesSync.ts";
+import { startWhenWorkspaceSyncConfigured } from "./utils/workspace-sync-gate.ts";
 import {
   WorkspacesBackupController,
   type WorkspacesBackupFuncs,
@@ -29,6 +29,36 @@ import {
   canInitializeWorkspace,
   waitForWorkspaceWindow,
 } from "./window-ready.ts";
+
+/**
+ * The sync controller and services-sync are imported only once Firefox Sync
+ * is configured, now or later in this window's life. Runs under the
+ * workspace owner, whose cleanup also stops the wait.
+ */
+function startWorkspaceSync(ctx: WorkspacesService): void {
+  const owner = getOwner();
+  let disposed = false;
+  const stop = startWhenWorkspaceSyncConfigured({
+    readString: (name) => Services.prefs.getStringPref(name, ""),
+    readBool: (name) => Services.prefs.getBoolPref(name, false),
+    addObserver: (name, callback) => Services.prefs.addObserver(name, callback),
+    removeObserver: (name, callback) =>
+      Services.prefs.removeObserver(name, callback),
+  }, () => {
+    import("./workspacesSync.ts").then(({ WorkspacesSyncController }) => {
+      if (disposed || window.closed) return;
+      runWithOwner(owner, () => {
+        ctx.syncController = new WorkspacesSyncController(ctx);
+      });
+    }).catch((error: unknown) =>
+      console.error("[Workspaces] Failed to start workspace sync:", error)
+    );
+  });
+  onCleanup(() => {
+    disposed = true;
+    stop();
+  });
+}
 
 @noraComponent(import.meta.hot)
 export default class Workspaces extends NoraComponentBase {
@@ -103,7 +133,7 @@ export default class Workspaces extends NoraComponentBase {
         // started a detached backup service; hand over to the real one now
         // so two schedulers and observers do not run in this window.
         backupController.ensureStarted();
-        ctx.syncController = new WorkspacesSyncController(ctx);
+        startWorkspaceSync(ctx);
 
         const observer = {
           observe: (_subject: unknown, topic: string) => {

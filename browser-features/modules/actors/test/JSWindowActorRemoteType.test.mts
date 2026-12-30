@@ -88,7 +88,25 @@ async function testActorsAllowTheirMatchedWebProcess(): Promise<void> {
       `the loopback page should use a web remote type (got ${remoteType})`,
     );
 
+    // Web apps are off by default; their page actor is then not registered.
+    const webAppsOn = Services.prefs.getBoolPref(
+      "floorp.browser.ssb.enabled",
+      false,
+    );
     for (const actorName of EXPECTED_LOOPBACK_ACTORS) {
+      if (actorName === "NRProgressiveWebApp" && !webAppsOn) {
+        let rejected = false;
+        try {
+          global.getActor(actorName);
+        } catch {
+          rejected = true;
+        }
+        assert(
+          rejected,
+          "NRProgressiveWebApp is not registered with web apps off",
+        );
+        continue;
+      }
       const actor = global.getActor(actorName);
       assert(
         actor !== null,

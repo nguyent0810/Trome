@@ -3,7 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-import { batch, onCleanup } from "solid-js";
+import { batch, createSignal, onCleanup } from "solid-js";
 import {
   selectedWorkspaceID,
   setWorkspacesDataStore,
@@ -64,7 +64,21 @@ export class WorkspacesService implements WorkspacesDataManagerBase {
   modalCtx: WorkspaceManageModal;
   archiveService: WorkspacesArchiveService;
   backupService: WorkspacesBackupService;
-  syncController?: WorkspacesSyncController;
+  readonly #syncController = createSignal<
+    WorkspacesSyncController | undefined
+  >(undefined);
+
+  /**
+   * Present once Firefox Sync is configured, which can happen after the
+   * window opened. A signal, so the menu and toolbar indicator update then.
+   */
+  get syncController(): WorkspacesSyncController | undefined {
+    return this.#syncController[0]();
+  }
+
+  set syncController(controller: WorkspacesSyncController | undefined) {
+    this.#syncController[1](() => controller);
+  }
 
   private explicitTabUserContextOperations =
     new ExplicitTabUserContextOperations();

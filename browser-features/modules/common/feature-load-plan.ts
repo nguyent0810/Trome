@@ -19,6 +19,10 @@ export type FeatureGate = {
 
 export type HeldBackFeature = { key: string; gate: FeatureGate };
 
+/** Web apps (PWA/SSB). Read by the loader, NoranekoStartup and BrowserGlue. */
+export const PWA_ENABLED_PREF = "floorp.browser.ssb.enabled";
+export const PWA_ENABLED_DEFAULT = false;
+
 export type FeatureLoadPlan = {
   /** Module keys to import now, in the given order. */
   now: string[];
@@ -50,6 +54,14 @@ export const FEATURE_GATES: Readonly<Record<string, FeatureGate>> = {
     defaultValue: false,
     live: false,
   },
+  // Trome leaves web apps off: the module queried each tab's manifest on
+  // every tab switch. The Hub's web app switch turns it on after a restart,
+  // which SsbRestart and the command-line handler need as well.
+  pwa: {
+    pref: PWA_ENABLED_PREF,
+    defaultValue: PWA_ENABLED_DEFAULT,
+    live: false,
+  },
 };
 
 /** "./mouse-gesture/index.ts" -> "mouse-gesture". */
@@ -63,6 +75,15 @@ export function featureNameOf(moduleKey: string): string {
  * that is not an array of strings disables nothing.
  */
 export const DISABLED_FEATURES_PREF = "noraneko.features.disabled";
+
+/**
+ * Default value of `noraneko.features.disabled`: features Trome leaves out
+ * until the user switches them on in Settings (Performance, heavy features).
+ * The QR code generator has no switch of its own, so it is off this way.
+ */
+export const DEFAULT_DISABLED_FEATURE_KEYS: readonly string[] = [
+  "./qr-code-generator/index.ts",
+];
 
 export function parseDisabledFeatures(raw: string): ReadonlySet<string> {
   let parsed: unknown;
@@ -132,4 +153,62 @@ export function featuresNotLoaded(
 ): string[] {
   const loaded = new Set(loadedKeys.map(featureNameOf));
   return allKeys.map(featureNameOf).filter((name) => !loaded.has(name));
+}
+
+/**
+ * Features that show nothing in the first frame. The loader imports and
+ * starts them after the window's startup features, when the window is idle.
+ * A feature with a toolbar button, or one that draws a bar, still starts
+ * with the window when that button is placed or the bar is on, so nothing
+ * the user sees moves in late.
+ */
+export type IdleFeature = {
+  /** Start with the window when this toolbar widget is placed. */
+  eagerIfWidgetPlaced?: string;
+  /** Start with the window when this preference is on. */
+  eagerIfPrefOn?: string;
+};
+
+export const IDLE_FEATURES: Readonly<Record<string, IdleFeature>> = {
+  "qr-code-generator": {},
+  "reboot-panel-menu": {},
+  "hub-panel-menu": {},
+  "browser-share-mode": {},
+  "external-browser": {},
+  // Content-area menu customization; the menu is not open in the first frame.
+  "context-menu": {},
+  "profile-manager": { eagerIfWidgetPlaced: "profile-manager-button" },
+  "undo-closed-tab": { eagerIfWidgetPlaced: "undo-closed-tab" },
+  statusbar: { eagerIfPrefOn: "noraneko.statusbar.enable" },
+};
+
+export type StartupProbe = {
+  /** Whether the toolbar widget is placed somewhere the user can see it. */
+  isWidgetPlaced(widgetId: string): boolean;
+  readBool(pref: string, fallback: boolean): boolean;
+};
+
+export type PhasedLoadPlan = {
+  /** Start with the window, in the given order. */
+  startup: string[];
+  /** Start once the window is idle, in the given order. */
+  idle: string[];
+};
+
+export function planStartupPhases(
+  moduleKeys: readonly string[],
+  idleFeatures: Readonly<Record<string, IdleFeature>>,
+  probe: StartupProbe,
+): PhasedLoadPlan {
+  const plan: PhasedLoadPlan = { startup: [], idle: [] };
+  for (const key of moduleKeys) {
+    const rule = idleFeatures[featureNameOf(key)];
+    const eager = !rule ||
+      (rule.eagerIfWidgetPlaced !== undefined &&
+        probe.isWidgetPlaced(rule.eagerIfWidgetPlaced)) ||
+      (rule.eagerIfPrefOn !== undefined &&
+        probe.readBool(rule.eagerIfPrefOn, false));
+    (eager ? plan.startup : plan.idle).push(key);
+  }
+  return plan;
 }

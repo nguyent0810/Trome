@@ -7,11 +7,16 @@ import {
   type TestCase,
 } from "../../chrome/test/utils/test_harness.ts";
 import {
+  DEFAULT_DISABLED_FEATURE_KEYS,
   FEATURE_GATES,
   featureNameOf,
   featuresNotLoaded,
+  IDLE_FEATURES,
   parseDisabledFeatures,
   planFeatureLoading,
+  planStartupPhases,
+  PWA_ENABLED_PREF,
+  type StartupProbe,
   withoutDisabledFeatures,
 } from "./feature-load-plan.ts";
 
@@ -137,7 +142,132 @@ function testFeaturesNotLoadedCoversBothWaysOff(): void {
   );
 }
 
+function testWebAppsAreOffByDefault(): void {
+  const keys = ["./workspaces/index.ts", "./pwa/index.ts"];
+  const off = planFeatureLoading(keys, FEATURE_GATES, prefs({}));
+  assertEquals(off.now.join(","), "./workspaces/index.ts", "pwa not imported");
+  assertEquals(off.later[0]?.key, "./pwa/index.ts", "pwa is held back");
+  assertEquals(off.later[0]?.gate.live, false, "turning it on needs a restart");
+  const on = planFeatureLoading(
+    keys,
+    FEATURE_GATES,
+    prefs({ [PWA_ENABLED_PREF]: true }),
+  );
+  assertEquals(on.now.length, 2, "the Hub switch brings web apps back");
+}
+
+function testQrCodeIsDisabledByDefault(): void {
+  const keys = ["./workspaces/index.ts", "./qr-code-generator/index.ts"];
+  const byDefault = parseDisabledFeatures(
+    JSON.stringify(DEFAULT_DISABLED_FEATURE_KEYS),
+  );
+  assertEquals(
+    withoutDisabledFeatures(keys, byDefault).join(","),
+    "./workspaces/index.ts",
+    "the default disabled list leaves the QR generator out",
+  );
+  assertEquals(
+    withoutDisabledFeatures(keys, parseDisabledFeatures("[]")).length,
+    2,
+    "switching it on in Settings (an empty list) loads it again",
+  );
+}
+
+function probe(
+  placed: readonly string[],
+  values: Record<string, boolean> = {},
+): StartupProbe {
+  return {
+    isWidgetPlaced: (id) => placed.includes(id),
+    readBool: (name, fallback) => values[name] ?? fallback,
+  };
+}
+
+const PHASED = [
+  "./workspaces/index.ts",
+  "./qr-code-generator/index.ts",
+  "./undo-closed-tab/index.ts",
+  "./panel-sidebar/index.ts",
+  "./statusbar/index.ts",
+  "./context-menu/index.ts",
+  "./profile-manager/index.ts",
+];
+
+function testSecondaryFeaturesWaitForIdle(): void {
+  const plan = planStartupPhases(PHASED, IDLE_FEATURES, probe([]));
+  assertEquals(
+    plan.startup.join(","),
+    "./workspaces/index.ts,./panel-sidebar/index.ts",
+    "features visible in the first frame start with the window, in order",
+  );
+  assertEquals(
+    plan.idle.join(","),
+    "./qr-code-generator/index.ts,./undo-closed-tab/index.ts," +
+      "./statusbar/index.ts,./context-menu/index.ts,./profile-manager/index.ts",
+    "the rest start when the window is idle, in order",
+  );
+}
+
+function testVisibleButtonsAndBarsStartWithTheWindow(): void {
+  const plan = planStartupPhases(
+    PHASED,
+    IDLE_FEATURES,
+    probe(["undo-closed-tab"], { "noraneko.statusbar.enable": true }),
+  );
+  assertEquals(
+    plan.startup.join(","),
+    "./workspaces/index.ts,./undo-closed-tab/index.ts," +
+      "./panel-sidebar/index.ts,./statusbar/index.ts",
+    "a placed toolbar button and a shown status bar do not pop in late",
+  );
+  assertEquals(
+    plan.idle.join(","),
+    "./qr-code-generator/index.ts,./context-menu/index.ts," +
+      "./profile-manager/index.ts",
+    "the profile button is not placed, so it still waits",
+  );
+}
+
+function testWindowCriticalFeaturesAreNeverIdle(): void {
+  for (
+    const name of [
+      "workspaces",
+      "panel-sidebar",
+      "keyboard-shortcut",
+      "designs",
+      "ui-custom",
+      "tab",
+      "tabbar",
+      "modal-parent",
+      "command-palette",
+    ]
+  ) {
+    assertEquals(
+      IDLE_FEATURES[name],
+      undefined,
+      `${name} must start with the window`,
+    );
+  }
+}
+
 const tests: TestCase[] = [
+  { name: "web apps are off by default", fn: testWebAppsAreOffByDefault },
+  {
+    name: "the QR generator is disabled by default",
+    fn: testQrCodeIsDisabledByDefault,
+  },
+  {
+    name: "secondary features wait for idle",
+    fn: testSecondaryFeaturesWaitForIdle,
+  },
+  {
+    name: "visible buttons and bars start with the window",
+    fn: testVisibleButtonsAndBarsStartWithTheWindow,
+  },
+  {
+    name: "window-critical features are never idle",
+    fn: testWindowCriticalFeaturesAreNeverIdle,
+  },
   {
     name: "features not loaded covers pref-off and user-disabled",
     fn: testFeaturesNotLoadedCoversBothWaysOff,

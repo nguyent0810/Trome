@@ -4,8 +4,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import type { TPwaConfig } from "./type";
+import { PWA_ENABLED_DEFAULT } from "#modules/common/feature-load-plan.ts";
 
-export const defaultEnabled = true;
+/** Trome leaves web apps off; the loader does not import this module then. */
+export const defaultEnabled = PWA_ENABLED_DEFAULT;
 
 const defaultConfig: TPwaConfig = {
   showToolbar: true,

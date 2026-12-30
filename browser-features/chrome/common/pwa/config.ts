@@ -9,11 +9,8 @@ import { type TPwaConfig, zPwaConfig } from "./type";
 import { defaultEnabled, strDefaultConfig } from "./default-pref";
 import { isRight } from "fp-ts/Either";
 
-// Initialize default preferences if they don't exist
-if (!Services.prefs.prefHasUserValue("floorp.browser.ssb.enabled")) {
-  Services.prefs.setBoolPref("floorp.browser.ssb.enabled", defaultEnabled);
-}
-
+// The enabled default lives on the default branch (NoranekoStartup); writing
+// it here as a user value kept web apps on in profiles that never used them.
 if (!Services.prefs.prefHasUserValue("floorp.browser.ssb.config")) {
   Services.prefs.setStringPref("floorp.browser.ssb.config", strDefaultConfig);
 }

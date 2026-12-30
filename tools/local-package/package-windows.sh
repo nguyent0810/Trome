@@ -189,6 +189,11 @@ MANIFEST="./browser/installer/package-manifest.in"
 if [ -f ./noraneko/static/gecko/distribution/policies.json ] && ! grep -q "distribution/policies.json" "$MANIFEST"; then
   sed -i 's|^@RESPATH@/browser/defaults/settings$|&\n@RESPATH@/distribution/policies.json|' "$MANIFEST"
 fi
+# Local packages only: never take an update from the CI release feed. That
+# feed can only be older than this build and would downgrade it (seen on
+# 2026-12-30). CI packaging does not run this and keeps updates on.
+"$PYTHON" -I "$TROME_SRC/tools/local-package/local_policies.py" \
+  "$DIST_ROOT/bin/distribution/policies.json"
 
 # --- 8. Package ---
 step "mach package"
