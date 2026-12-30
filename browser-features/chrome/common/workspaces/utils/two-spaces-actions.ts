@@ -32,8 +32,14 @@ function privateContainerId(): number | null {
  * apps keep a second account signed in separately.
  */
 export function ensureWorkContainer(): number {
-  const identities = ContextualIdentityService.getPublicIdentities() as
-    ContainerIdentityLike[];
+  const identities = (ContextualIdentityService.getPublicIdentities() as
+    ContainerIdentityLike[]).map((identity) => ({
+      ...identity,
+      name: identity.name ??
+        (ContextualIdentityService.getUserContextLabel(
+          identity.userContextId,
+        ) as string | undefined),
+    }));
   const existing = pickWorkContainer(identities, privateContainerId());
   if (existing !== null) return existing;
   const created = ContextualIdentityService.create(

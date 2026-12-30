@@ -214,6 +214,8 @@ export class PeekSheetView implements PeekView {
 
   #showLocation(spec: string): void {
     const { host, path } = describeUrl(spec);
+    // The shield means "secure connection"; plain http gets no icon.
+    this.#root.toggleAttribute("secure", spec.startsWith("https:"));
     this.#hostLabel.textContent = host;
     this.#pathLabel.textContent = path;
   }

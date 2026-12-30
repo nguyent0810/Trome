@@ -73,6 +73,10 @@
   mask: url("chrome://global/skin/icons/security.svg") center / 16px no-repeat;
 }
 
+.trome-peek:not([secure]) .trome-peek-shield {
+  display: none;
+}
+
 .trome-peek-where {
   flex: 1;
   min-width: 0;

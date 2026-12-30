@@ -52,6 +52,23 @@ function testPickWorkContainer(): void {
     "never the private container",
   );
   assertEquals(pickWorkContainer([{ userContextId: 1, name: "Shopping" }]), null, "none");
+  // Runtime 162 returns Firefox's defaults with only icon and color.
+  assertEquals(
+    pickWorkContainer([
+      { userContextId: 1, icon: "fingerprint" },
+      { userContextId: 2, icon: "briefcase" },
+    ]),
+    2,
+    "the briefcase container when names are missing",
+  );
+  assertEquals(
+    pickWorkContainer([
+      { userContextId: 2, icon: "briefcase", name: "Zalo 2" },
+      { userContextId: 9, name: "Work" },
+    ]),
+    9,
+    "a container named Work wins over an icon",
+  );
 }
 
 export async function runAllTests(): Promise<void> {

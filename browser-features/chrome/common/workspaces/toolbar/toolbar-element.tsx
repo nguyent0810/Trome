@@ -64,7 +64,6 @@ export class WorkspacesToolbarButton {
           // Watch for workspace data changes to update button when name changes
           createEffect(() => {
             const _ = workspacesDataStore.data;
-            const __ = workspacesDataStore.order.length;
             // Force update when workspace data changes
             this.updateButtonIfNeeded(true);
           });
@@ -124,6 +123,17 @@ export class WorkspacesToolbarButton {
         stopWatching();
       });
       update();
+      // Trome: show the switcher only once a second space exists.
+      createEffect(() => {
+        const visible = isSwitcherVisible(
+          enabled(),
+          workspacesDataStore.order.length,
+        );
+        const node = this.getButtonNode();
+        if (!node) return;
+        if (visible) node.removeAttribute("hidden");
+        else node.setAttribute("hidden", "true");
+      });
     };
     if (owner) runWithOwner(owner, setupNodeWatch);
     else createRoot(setupNodeWatch);

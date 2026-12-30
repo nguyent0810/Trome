@@ -10,6 +10,7 @@ export interface ContainerIdentityLike {
   userContextId: number;
   name?: string;
   l10nId?: string;
+  icon?: string;
 }
 
 /** The toolbar switcher only matters once there is somewhere to switch to. */
@@ -25,7 +26,11 @@ export function shouldOfferWorkSpace(workspaceCount: number): boolean {
 const WORK_L10N_ID = "user-context-work";
 const WORK_NAMES = new Set(["work", "công việc", "cong viec"]);
 
-/** The existing Work container (Firefox default or renamed), never private. */
+/**
+ * The existing Work container, never private: Firefox's Work default (by
+ * l10n id, or by its briefcase icon when the runtime gives no name), or a
+ * container the user named "Work"/"Công việc".
+ */
 export function pickWorkContainer(
   identities: readonly ContainerIdentityLike[],
   privateUserContextId: number | null = null,
@@ -39,5 +44,8 @@ export function pickWorkContainer(
   const byName = usable.find((identity) =>
     WORK_NAMES.has((identity.name ?? "").trim().toLocaleLowerCase("vi"))
   );
-  return byName?.userContextId ?? null;
+  if (byName) return byName.userContextId;
+  // Unnamed Firefox defaults: the Work one is the briefcase.
+  return usable.find((identity) => identity.icon === "briefcase")
+    ?.userContextId ?? null;
 }

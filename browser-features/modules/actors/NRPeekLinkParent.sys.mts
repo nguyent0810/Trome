@@ -47,11 +47,13 @@ export class NRPeekLinkParent extends JSWindowActorParent {
     }
 
     const browser = this.browsingContext?.top?.embedderElement as
-      | (Element & { ownerGlobal: Window })
+      | (Element & { documentGlobal?: Window; ownerGlobal?: Window })
       | null;
-    if (!browser) return;
+    // Runtime 162 renamed ownerGlobal to documentGlobal.
+    const inner = (browser?.documentGlobal ?? browser?.ownerGlobal ??
+      browser?.ownerDocument?.defaultView) as PeekWindow | null | undefined;
+    if (!inner) return;
     // Links in web panels live in a nested browser.xhtml; use the outer window.
-    const inner = browser.ownerGlobal as PeekWindow;
     const win = ((inner.browsingContext as { topChromeWindow?: Window } | null)
       ?.topChromeWindow ?? inner) as PeekWindow;
 
