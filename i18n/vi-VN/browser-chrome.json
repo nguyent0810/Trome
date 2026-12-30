@@ -740,7 +740,7 @@
     "apps": "{{count}} app",
     "asleep": "{{list}} đang ngủ",
     "summary": "{{memory}} · {{asleep}}",
-    "tooltip": "Bộ nhớ trình duyệt đang dùng và những gì đang ngủ. Bấm để mở Cài đặt › Hiệu năng.",
+    "tooltip": "RAM của cả trình duyệt (mọi cửa sổ), và những gì đang ngủ: thẻ của cửa sổ này và các app. Bấm để mở Cài đặt › Hiệu năng.",
     "measuring": "Đang đo bộ nhớ…"
   }
 }

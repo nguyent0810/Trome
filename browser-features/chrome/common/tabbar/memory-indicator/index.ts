@@ -78,8 +78,12 @@ export class TabMemoryIndicator {
   private readonly onTabEvent = () => this.render();
   private readonly onActivityChange = () => this.reschedule();
   private readonly onPrefChange = () => this.sync();
+  private readonly onUnload = () => this.dispose();
 
   constructor() {
+    // onCleanup only runs on hot reload; a closing window must drop the
+    // pref observers too, or the window leaks.
+    globalThis.addEventListener("unload", this.onUnload, { once: true });
     Services.prefs.addObserver(MEMORY_INDICATOR_PREF, this.onPrefChange);
     Services.prefs.addObserver(VERTICAL_TABS_PREF, this.onPrefChange);
     addI18nObserver(() => {
@@ -111,6 +115,11 @@ export class TabMemoryIndicator {
   private mount(): void {
     const sidebarMain = this.sidebarMain();
     if (!sidebarMain) {
+      // The sidebar may not be built yet at startup: try again once it is.
+      const controller = (window as unknown as {
+        SidebarController?: { promiseInitialized?: Promise<unknown> };
+      }).SidebarController;
+      void controller?.promiseInitialized?.then(() => this.sync());
       return;
     }
     if (!document.getElementById(STYLE_ID)) {
@@ -146,6 +155,7 @@ export class TabMemoryIndicator {
     }
     globalThis.addEventListener("activate", this.onActivityChange);
     globalThis.addEventListener("deactivate", this.onActivityChange);
+    document.addEventListener("visibilitychange", this.onActivityChange);
     this.sidebarObserver = new MutationObserver(this.onActivityChange);
     this.sidebarObserver.observe(sidebarMain, {
       attributes: true,
@@ -162,6 +172,7 @@ export class TabMemoryIndicator {
     }
     globalThis.removeEventListener("activate", this.onActivityChange);
     globalThis.removeEventListener("deactivate", this.onActivityChange);
+    document.removeEventListener("visibilitychange", this.onActivityChange);
     this.sidebarObserver?.disconnect();
     this.sidebarObserver = null;
     this.button?.remove();
@@ -179,7 +190,9 @@ export class TabMemoryIndicator {
     );
   }
 
+  /** In front and not minimized or covered (when Gecko tracks occlusion). */
   private windowActive(): boolean {
+    if (document.hidden) return false;
     try {
       return Services.focus.activeWindow === (window as unknown);
     } catch {
@@ -269,6 +282,7 @@ export class TabMemoryIndicator {
 
   dispose(): void {
     if (this.disposed) return;
+    globalThis.removeEventListener("unload", this.onUnload);
     this.unmount();
     this.disposed = true;
     Services.prefs.removeObserver(MEMORY_INDICATOR_PREF, this.onPrefChange);

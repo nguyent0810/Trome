@@ -742,7 +742,7 @@
     "apps_other": "{{count}} apps",
     "asleep": "{{list}} asleep",
     "summary": "{{memory}} · {{asleep}}",
-    "tooltip": "Memory used by the browser and what is asleep. Click to open Settings › Performance.",
+    "tooltip": "Memory of the whole browser (all windows), and what is asleep: tabs of this window and apps. Click to open Settings › Performance.",
     "measuring": "Measuring memory…"
   }
 }

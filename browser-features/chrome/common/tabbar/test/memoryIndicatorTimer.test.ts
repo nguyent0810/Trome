@@ -28,6 +28,17 @@ function flush(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+/** Waits up to 5 s for `check`, then fails with a clear message. */
+async function waitFor(check: () => boolean): Promise<void> {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > 5000) {
+      throw new Error("the test window never became the active window");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
 /** Re-mounts the window's own indicator after the test touched the DOM. */
 function remountWindowIndicator(hadValue: boolean, value: boolean): void {
   Services.prefs.setBoolPref(MEMORY_INDICATOR_PREF, false);
@@ -40,10 +51,13 @@ function remountWindowIndicator(hadValue: boolean, value: boolean): void {
 
 async function testNoTimerWhileCollapsed(): Promise<void> {
   const sidebarMain = document.querySelector("sidebar-main");
-  if (!sidebarMain || !Services.prefs.getBoolPref("sidebar.verticalTabs")) {
-    console.warn("[memoryIndicatorTimer] no vertical tab column; skipped");
-    return;
-  }
+  assert(sidebarMain, "the window has a sidebar-main");
+  const hadVertical = Services.prefs.prefHasUserValue("sidebar.verticalTabs");
+  const wasVertical = Services.prefs.getBoolPref("sidebar.verticalTabs", false);
+  Services.prefs.setBoolPref("sidebar.verticalTabs", true);
+  // The reading is only armed for the window in front.
+  window.focus();
+  await waitFor(() => Services.focus.activeWindow === (window as unknown));
   const hadValue = Services.prefs.prefHasUserValue(MEMORY_INDICATOR_PREF);
   const value = Services.prefs.getBoolPref(MEMORY_INDICATOR_PREF, true);
   const wasExpanded = sidebarMain.hasAttribute("expanded");
@@ -58,12 +72,10 @@ async function testNoTimerWhileCollapsed(): Promise<void> {
 
     sidebarMain.setAttribute("expanded", "");
     await flush();
-    if (Services.focus.activeWindow === (window as unknown)) {
-      assert(
-        internals(indicator).timer !== null,
-        "open and in front: the next reading is armed",
-      );
-    }
+    assert(
+      internals(indicator).timer !== null,
+      "open and in front: the next reading is armed",
+    );
 
     Services.prefs.setBoolPref(MEMORY_INDICATOR_PREF, false);
     assertEquals(internals(indicator).timer, null, "pref off: no timer");
@@ -72,6 +84,11 @@ async function testNoTimerWhileCollapsed(): Promise<void> {
     indicator.dispose();
     sidebarMain.toggleAttribute("expanded", wasExpanded);
     remountWindowIndicator(hadValue, value);
+    if (hadVertical) {
+      Services.prefs.setBoolPref("sidebar.verticalTabs", wasVertical);
+    } else {
+      Services.prefs.clearUserPref("sidebar.verticalTabs");
+    }
   }
 }
 
