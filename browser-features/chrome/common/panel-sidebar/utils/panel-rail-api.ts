@@ -11,42 +11,46 @@
  *   window.floorpPanelSidebarOpen(panelId): boolean
  *   window.floorpPanelSidebarToggleNth(n): boolean    (Alt+1...9)
  *   window.floorpPanelSidebarToggleFocusMode(): void
+ *   window.floorpPanelSidebarFocusKey(): void    (Alt+M: end focus mode, or
+ *     pick 25/45/90 minutes)
+ *   window.floorpPanelSidebarStartFocus(minutes): void
+ *   window.floorpPanelSidebarStopFocus(): void
+ *   window.floorpPanelSidebarIsFocusMode(): boolean
+ *   window.floorpPanelSidebarOpenInbox(): void            (Inbox, "Hộp Tin")
+ *   window.floorpPanelSidebarToggleInbox(): boolean       (Alt+0)
+ *   window.floorpPanelSidebarJumpToLatestUnread(): boolean (Alt+U)
+ *   window.floorpPanelSidebarMuteApp(panelId, "hour"|"morning"|"forever"): boolean
+ *   window.floorpPanelSidebarUnmuteApp(panelId): boolean
  *   window.floorpPanelSidebarAddAccount(panelId): boolean  (second account)
  *   window.floorpPanelSidebarShowCatalog(): void           (the "+" catalog)
  *   window.floorpPanelSidebarSleepAll(): number   (only when given `unload`)
  *   window.floorpPanelSidebarSleepAllChats(): number   (same, kept apps too;
  *     callers confirm first: chat apps send no notifications while asleep)
  *
- * In focus mode the snapshot reports no unread counts, as the rail does.
+ * In focus mode the snapshot reports no unread counts for apps not allowed
+ * through, as the rail does.
  */
 
 import { onCleanup } from "solid-js";
 import { panelSidebarData, selectedPanelId } from "../data/data.ts";
 import { panelLiveState } from "./panel-live-state.ts";
-import { addAccountPanel, containerLabel } from "./social-containers.ts";
-import { isFocusMode, toggleFocusMode } from "./focus-mode-state.ts";
+import { addAccountPanel } from "./social-containers.ts";
+import {
+  isFocusMode,
+  muteApp,
+  startFocusFor,
+  stopFocusMode,
+  toggleFocusMode,
+  unmuteApp,
+} from "./focus-mode-state.ts";
 import { mayUnloadInBackground } from "./panel-lifecycle.ts";
 import { showServiceCatalog } from "../components/service-catalog.tsx";
-import type { Panel, PanelRailEntry, WebPanelLiveState } from "./type.ts";
+import { openFocusPicker } from "../components/focus-mode-button.tsx";
+import { panelRailSnapshot } from "./rail-snapshot.ts";
+import { latestUnreadPanelId, openInbox, toggleInbox } from "./inbox-state.ts";
+import type { MuteDuration, Panel, PanelRailEntry } from "./type.ts";
 
-export function toRailEntry(
-  panel: Panel,
-  live: WebPanelLiveState | null,
-  container: string,
-  focusMode = false,
-): PanelRailEntry {
-  const showUnread = !focusMode;
-  return {
-    id: panel.id,
-    url: panel.url ?? "",
-    title: live?.title ?? "",
-    container,
-    loaded: live !== null,
-    keepAlive: panel.keepAlive === true,
-    unreadCount: showUnread ? live?.unread.count ?? 0 : 0,
-    unreadDot: showUnread ? live?.unread.dot ?? false : false,
-  };
-}
+export { panelRailSnapshot, toRailEntry } from "./rail-snapshot.ts";
 
 /** Id of the n-th web panel on the rail (1-based), as Alt+n counts them. */
 export function nthWebPanelId(
@@ -77,31 +81,47 @@ export function panelsToSleep(
     .map((panel) => panel.id);
 }
 
-export function panelRailSnapshot(): PanelRailEntry[] {
-  const focus = isFocusMode();
-  return panelSidebarData()
-    .filter((panel) => panel.type === "web")
-    .map((panel) => {
-      const id = panel.userContextId ?? 0;
-      return toRailEntry(
-        panel,
-        panelLiveState(panel.id),
-        id !== 0 ? containerLabel(id) : "",
-        focus,
-      );
-    });
-}
+const MUTE_DURATIONS: readonly MuteDuration[] = ["hour", "morning", "forever"];
 
 type RailApiWindow = Window & {
   floorpPanelSidebarSnapshot?: () => PanelRailEntry[];
   floorpPanelSidebarOpen?: (panelId: string) => boolean;
   floorpPanelSidebarToggleNth?: (n: number) => boolean;
   floorpPanelSidebarToggleFocusMode?: () => void;
+  floorpPanelSidebarFocusKey?: () => void;
+  floorpPanelSidebarStartFocus?: (minutes: number) => void;
+  floorpPanelSidebarStopFocus?: () => void;
+  floorpPanelSidebarIsFocusMode?: () => boolean;
+  floorpPanelSidebarOpenInbox?: () => void;
+  floorpPanelSidebarToggleInbox?: () => boolean;
+  floorpPanelSidebarJumpToLatestUnread?: () => boolean;
+  floorpPanelSidebarMuteApp?: (panelId: string, duration: string) => boolean;
+  floorpPanelSidebarUnmuteApp?: (panelId: string) => boolean;
   floorpPanelSidebarAddAccount?: (panelId: string) => boolean;
   floorpPanelSidebarShowCatalog?: () => void;
   floorpPanelSidebarSleepAll?: () => number;
   floorpPanelSidebarSleepAllChats?: () => number;
 };
+
+const API_KEYS = [
+  "floorpPanelSidebarSnapshot",
+  "floorpPanelSidebarOpen",
+  "floorpPanelSidebarToggleNth",
+  "floorpPanelSidebarToggleFocusMode",
+  "floorpPanelSidebarFocusKey",
+  "floorpPanelSidebarStartFocus",
+  "floorpPanelSidebarStopFocus",
+  "floorpPanelSidebarIsFocusMode",
+  "floorpPanelSidebarOpenInbox",
+  "floorpPanelSidebarToggleInbox",
+  "floorpPanelSidebarJumpToLatestUnread",
+  "floorpPanelSidebarMuteApp",
+  "floorpPanelSidebarUnmuteApp",
+  "floorpPanelSidebarAddAccount",
+  "floorpPanelSidebarShowCatalog",
+  "floorpPanelSidebarSleepAll",
+  "floorpPanelSidebarSleepAllChats",
+] as const satisfies readonly (keyof RailApiWindow)[];
 
 /**
  * Publish the API on this window until the owning root is disposed.
@@ -114,6 +134,10 @@ export function installPanelRailApi(
   unloadPanel?: (panelId: string) => void,
 ): void {
   const win = window as RailApiWindow;
+  const isWebPanel = (panelId: string) =>
+    panelSidebarData().some((panel) =>
+      panel.id === panelId && panel.type === "web"
+    );
   win.floorpPanelSidebarSnapshot = panelRailSnapshot;
   win.floorpPanelSidebarOpen = (panelId: string) => {
     if (!panelSidebarData().some((panel) => panel.id === panelId)) {
@@ -131,6 +155,35 @@ export function installPanelRailApi(
     return true;
   };
   win.floorpPanelSidebarToggleFocusMode = toggleFocusMode;
+  win.floorpPanelSidebarFocusKey = () => {
+    if (isFocusMode()) stopFocusMode();
+    else if (!openFocusPicker()) toggleFocusMode();
+  };
+  win.floorpPanelSidebarStartFocus = startFocusFor;
+  win.floorpPanelSidebarStopFocus = stopFocusMode;
+  win.floorpPanelSidebarIsFocusMode = isFocusMode;
+  win.floorpPanelSidebarOpenInbox = () => openInbox();
+  win.floorpPanelSidebarToggleInbox = () => {
+    toggleInbox();
+    return true;
+  };
+  win.floorpPanelSidebarJumpToLatestUnread = () => {
+    const panelId = latestUnreadPanelId();
+    if (!panelId) return false;
+    openPanel(panelId);
+    return true;
+  };
+  win.floorpPanelSidebarMuteApp = (panelId: string, duration: string) => {
+    const known = MUTE_DURATIONS.find((d) => d === duration);
+    if (!known || !isWebPanel(panelId)) return false;
+    muteApp(panelId, known);
+    return true;
+  };
+  win.floorpPanelSidebarUnmuteApp = (panelId: string) => {
+    if (!isWebPanel(panelId)) return false;
+    unmuteApp(panelId);
+    return true;
+  };
   win.floorpPanelSidebarAddAccount = (panelId: string) => {
     const panel = panelSidebarData().find((p: Panel) => p.id === panelId);
     const added = panel ? addAccountPanel(panel) : null;
@@ -157,13 +210,6 @@ export function installPanelRailApi(
     win.floorpPanelSidebarSleepAllChats = () => sleep(true);
   }
   onCleanup(() => {
-    delete win.floorpPanelSidebarSnapshot;
-    delete win.floorpPanelSidebarOpen;
-    delete win.floorpPanelSidebarToggleNth;
-    delete win.floorpPanelSidebarToggleFocusMode;
-    delete win.floorpPanelSidebarAddAccount;
-    delete win.floorpPanelSidebarShowCatalog;
-    delete win.floorpPanelSidebarSleepAll;
-    delete win.floorpPanelSidebarSleepAllChats;
+    for (const key of API_KEYS) delete win[key];
   });
 }

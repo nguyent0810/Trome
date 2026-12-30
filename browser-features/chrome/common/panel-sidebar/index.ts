@@ -12,7 +12,11 @@ import { PanelSidebarAddModal } from "./components/panel-sidebar-modal";
 import { PanelSidebarFloating } from "./components/floating";
 import { PanelSidebarHover } from "./components/overlay-hover";
 import { WebPanelPopupNotifications } from "./utils/web-panel-popup-notifications";
-import { isPanelSidebarEnabled, selectedPanelId } from "./data/data";
+import {
+  isPanelSidebarEnabled,
+  panelSidebarData,
+  selectedPanelId,
+} from "./data/data";
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { createEffect, onCleanup } from "solid-js";
 import {
@@ -23,6 +27,12 @@ import { watchPanelLiveStates } from "./utils/panel-live-state.ts";
 import { installPanelRailApi } from "./utils/panel-rail-api.ts";
 import { watchFocusModeAudio } from "./utils/focus-mode-audio.ts";
 import { renderServiceCatalog } from "./components/service-catalog.tsx";
+import { renderInbox } from "./components/inbox.tsx";
+import { renderFocusBand } from "./components/focus-band.tsx";
+import { watchInbox } from "./utils/inbox-state.ts";
+import { routeWebPanelLinksToPeek } from "./utils/panel-link-peek.ts";
+import { appName } from "./utils/inbox-model.ts";
+import { getWebPanelContentBrowser } from "./utils/web-panel-browser.ts";
 
 //TODO: refactor needed
 
@@ -39,6 +49,7 @@ export default class PanelSidebar extends NoraComponentBase {
     watchAccountContainers();
     const readPanelLiveStates = watchPanelLiveStates();
     watchFocusModeAudio();
+    watchInbox();
     // Opening or closing a panel shows on the rail at once.
     createEffect(() => {
       selectedPanelId();
@@ -58,6 +69,11 @@ export default class PanelSidebar extends NoraComponentBase {
     PanelSidebarFloating.getInstance();
     new PanelSidebarHover(ctx);
     renderServiceCatalog(ctx);
+    renderInbox(ctx);
+    renderFocusBand();
+    // Links a chat app opens in a new tab show in Peek ("Ghé xem") when that
+    // feature is present and on; otherwise they open as tabs, as before.
+    onCleanup(routeWebPanelLinksToPeek(window, webPanelLinkLabel));
     installPanelRailApi(
       (panelId) => ctx.openPanel(panelId),
       (panelId) => ctx.changePanel(panelId),
@@ -126,4 +142,17 @@ function afterDelayedStartup(callback: () => void): () => void {
       // Already removed after startup.
     }
   };
+}
+
+/**
+ * The app's name when `openerBrowser` is the page browser of one of this
+ * window's web panels, else null. Compared by identity: the panel window's
+ * own globals are not visible from here.
+ */
+function webPanelLinkLabel(openerBrowser: unknown): string | null {
+  if (!openerBrowser) return null;
+  const panel = panelSidebarData().find((p) =>
+    p.type === "web" && getWebPanelContentBrowser(p.id) === openerBrowser
+  );
+  return panel ? appName(panel.url ?? "") : null;
 }

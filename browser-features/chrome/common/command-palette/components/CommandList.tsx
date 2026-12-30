@@ -64,7 +64,8 @@ export function CommandList(props: CommandListProps) {
       (g) => g.category === "navigation-suggestion",
     );
     const recentGroups = groups.filter((g) => g.category === "recent");
-    // Sidebar apps (Trome) follow recents, as the controller pushes them.
+    // Sidebar apps (Trome) come first after shortcuts and suggestions, as the
+    // controller pushes them (waiting messages before recents).
     const socialGroups = groups.filter((g) => g.category === SOCIAL_CATEGORY);
     const visibleGroups = groups.filter(
       (g) =>
@@ -78,7 +79,7 @@ export function CommandList(props: CommandListProps) {
     const sortedVisible = sortCategoriesByPriority(visibleGroups, priorityList);
 
     // NOTE: the order here mirrors `controller.ts:doUpdateSearch`'s flat-array
-    // push order exactly (shortcut → navigation-suggestion → recent → others).
+    // push order exactly (shortcut → navigation-suggestion → social → recent → others).
     // `recent` (only emitted for empty queries) and `navigation-suggestion`
     // (only emitted for URL-like queries) are mutually exclusive in practice,
     // but `shortcut` can coexist with both — e.g. `@g` yields shortcut +
@@ -89,8 +90,8 @@ export function CommandList(props: CommandListProps) {
     return [
       ...shortcutGroups,
       ...navSuggestionGroups,
-      ...recentGroups,
       ...socialGroups,
+      ...recentGroups,
       ...sortedVisible,
     ];
   });

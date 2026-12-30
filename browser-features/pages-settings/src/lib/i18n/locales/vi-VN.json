@@ -927,7 +927,9 @@
             "floorp-open-web-panel-7": "Mở/đóng app thứ 7 trên thanh app",
             "floorp-open-web-panel-8": "Mở/đóng app thứ 8 trên thanh app",
             "floorp-open-web-panel-9": "Mở/đóng app thứ 9 trên thanh app",
-            "floorp-toggle-focus-mode": "Bật/tắt Chế độ Tập trung (thanh app)"
+            "floorp-toggle-focus-mode": "Bật/tắt Tĩnh (thanh app)",
+            "trome-toggle-inbox": "Mở/đóng Hộp Tin (thanh app)",
+            "trome-jump-to-latest-unread": "Nhảy tới tin chưa đọc mới nhất"
         },
         "notSet": "Chưa đặt",
         "add": "Thêm",

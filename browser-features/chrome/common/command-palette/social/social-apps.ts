@@ -15,6 +15,7 @@ import type { PanelRailEntry } from "../../panel-sidebar/utils/type.ts";
 import type {
   CommandStepChoice,
   PaletteCommand,
+  SocialInboxStrings,
   SocialRailApi,
   SocialStrings,
 } from "../types.ts";
@@ -35,6 +36,26 @@ export const ADD_ACCOUNT_ID = "trome-add-account";
 export const OPEN_CATALOG_ID = "trome-open-app-catalog";
 export const SLEEP_ALL_ID = "trome-sleep-all-apps";
 export const SLEEP_CHATS_ID = "trome-sleep-chat-apps";
+export const OPEN_INBOX_ID = "trome-open-inbox";
+export const END_FOCUS_ID = "trome-end-focus";
+export const MUTE_APP_ID = "trome-mute-app";
+/** "trome-focus-for-45": focus mode for 45 minutes. */
+export const FOCUS_FOR_ID_PREFIX = "trome-focus-for-";
+const FOCUS_MINUTES = [25, 45, 90] as const;
+const UNMUTE = "unmute";
+
+/**
+ * Keyboard actions whose keys the rows show. Keep in sync with
+ * keyboard-shortcut/defaults.ts (not imported: that module needs Firefox at
+ * load, and this one stays pure).
+ */
+const KEY_ACTIONS = {
+  webPanelPrefix: "floorp-open-web-panel-",
+  webPanelCount: 9,
+  inbox: "trome-toggle-inbox",
+  latestUnread: "trome-jump-to-latest-unread",
+  focus: "floorp-toggle-focus-mode",
+} as const;
 /** Answer of the confirmation step that sleeps chat apps. */
 const CONFIRM_YES = "yes";
 
@@ -125,7 +146,7 @@ export function buildAppCommands(
   strings: SocialStrings,
 ): PaletteCommand[] {
   const shared = sharedNames(entries);
-  return entries.map((entry) => {
+  return entries.map((entry, index) => {
     const name = appName(entry);
     const host = hostOf(entry.url) ?? "";
     const account = entry.container || host;
@@ -139,6 +160,10 @@ export function buildAppCommands(
       ),
       badge: { count: entry.unreadCount, dot: entry.unreadDot },
       iconUrl: entry.url ? `page-icon:${entry.url}` : undefined,
+      // Alt+n beside the first nine apps, as the rail counts them.
+      shortcutActionId: index < KEY_ACTIONS.webPanelCount
+        ? `${KEY_ACTIONS.webPanelPrefix}${index + 1}`
+        : undefined,
       fn: () => open(entry.id),
     };
   });
@@ -232,6 +257,93 @@ function action(
   };
 }
 
+/**
+ * Inbox, quick focus ("Bật Tĩnh 25/45/90 phút") and "Mute an app…", for the
+ * parts the rail publishes.
+ */
+function buildInboxActions(
+  api: SocialRailApi,
+  inbox: SocialInboxStrings,
+): PaletteCommand[] {
+  const actions: PaletteCommand[] = [];
+  const { openInbox, startFocus, stopFocus, isFocusMode, muteApp, unmuteApp } =
+    api;
+  if (openInbox) {
+    actions.push({
+      ...action(
+        OPEN_INBOX_ID,
+        ACTION_ICONS.jump,
+        inbox.openInbox,
+        inbox.openInboxDescription,
+        ["inbox", "unread", "messages", "apps", "hop tin"],
+        () => openInbox(),
+      ),
+      shortcutActionId: KEY_ACTIONS.inbox,
+    });
+  }
+  if (startFocus && stopFocus) {
+    if (isFocusMode?.()) {
+      actions.push(action(
+        END_FOCUS_ID,
+        ACTION_ICONS.focus,
+        inbox.endFocus,
+        inbox.endFocusDescription,
+        ["focus", "end", "stop", "quiet", "tinh"],
+        () => stopFocus(),
+      ));
+    } else {
+      for (const minutes of FOCUS_MINUTES) {
+        actions.push(action(
+          `${FOCUS_FOR_ID_PREFIX}${minutes}`,
+          ACTION_ICONS.focus,
+          inbox.focusFor(minutes),
+          inbox.focusForDescription,
+          ["focus", "timer", "quiet", "do not disturb", `${minutes}`],
+          () => startFocus(minutes),
+        ));
+      }
+    }
+  }
+  if (muteApp) {
+    actions.push({
+      ...action(
+        MUTE_APP_ID,
+        ACTION_ICONS.focus,
+        inbox.muteApp,
+        inbox.muteAppDescription,
+        ["mute", "silence", "snooze", "app", "notifications"],
+        (_win, args) => {
+          const app = args?.app;
+          const duration = args?.duration;
+          if (!app || !duration) return;
+          if (duration === UNMUTE) unmuteApp?.(app);
+          else muteApp(app, duration);
+        },
+      ),
+      steps: [
+        {
+          id: "app",
+          label: inbox.muteStepApp,
+          placeholder: inbox.muteStepAppPlaceholder,
+          choicesLoader: () => Promise.resolve(appChoices(api.snapshot())),
+        },
+        {
+          id: "duration",
+          label: inbox.muteStepDuration,
+          placeholder: inbox.muteStepDurationPlaceholder,
+          choices: [
+            { label: inbox.muteHour, value: "hour" },
+            { label: inbox.muteMorning, value: "morning" },
+            { label: inbox.muteForever, value: "forever" },
+            ...(unmuteApp ? [{ label: inbox.unmute, value: UNMUTE }] : []),
+          ],
+        },
+      ],
+    });
+  }
+  return actions;
+}
+
 /** Social actions the rail supports right now, in display order. */
 export function buildSocialActions(
   api: SocialRailApi,
@@ -240,8 +352,25 @@ export function buildSocialActions(
   const entries = api.snapshot();
   const target = pickUnreadApp(entries);
   const targetEntry = entries.find((entry) => entry.id === target);
-  const actions: PaletteCommand[] = [
-    action(
+  const inbox = strings.inbox;
+  const { jumpToLatestUnread } = api;
+  // With the Inbox, "jump" goes to the app whose message arrived last
+  // (Alt+U); without it, to the app with the most unread.
+  const jump = jumpToLatestUnread && inbox
+    ? {
+      ...action(
+        JUMP_TO_UNREAD_ID,
+        ACTION_ICONS.jump,
+        inbox.jumpLatest,
+        targetEntry ? inbox.jumpLatestDescription : strings.noUnread,
+        ["unread", "messages", "latest", "inbox", "notifications", "apps"],
+        () => {
+          jumpToLatestUnread();
+        },
+      ),
+      shortcutActionId: KEY_ACTIONS.latestUnread,
+    }
+    : action(
       JUMP_TO_UNREAD_ID,
       ACTION_ICONS.jump,
       strings.jumpToUnread,
@@ -256,20 +385,24 @@ export function buildSocialActions(
         const id = pickUnreadApp(api.snapshot());
         if (id) api.open(id);
       },
-    ),
-  ];
+    );
+  const actions: PaletteCommand[] = [jump];
+  if (inbox) actions.push(...buildInboxActions(api, inbox));
 
   const { toggleFocusMode, addAccount, showCatalog, sleepAll, sleepAllChats } =
     api;
   if (toggleFocusMode) {
-    actions.push(action(
-      TOGGLE_FOCUS_ID,
-      ACTION_ICONS.focus,
-      strings.toggleFocus,
-      strings.toggleFocusDescription,
-      ["focus", "do not disturb", "mute", "quiet", "badges"],
-      () => toggleFocusMode(),
-    ));
+    actions.push({
+      ...action(
+        TOGGLE_FOCUS_ID,
+        ACTION_ICONS.focus,
+        strings.toggleFocus,
+        strings.toggleFocusDescription,
+        ["focus", "do not disturb", "mute", "quiet", "badges", "tinh"],
+        () => toggleFocusMode(),
+      ),
+      shortcutActionId: KEY_ACTIONS.focus,
+    });
   }
   if (addAccount) {
     actions.push({
@@ -355,6 +488,8 @@ export interface SocialGroupOptions {
   limit: number;
   /** Ids already listed elsewhere (e.g. under "Recently used"). */
   excludeIds?: ReadonlySet<string>;
+  /** Empty query: most apps with unread to list (default: as many as fit). */
+  maxApps?: number;
 }
 
 /**
@@ -386,7 +521,10 @@ export function buildSocialGroup(
     );
     if (unread.length === 0) return [];
     const jump = actions.filter((a) => a.id === JUMP_TO_UNREAD_ID);
-    return [...jump, ...unread].filter(keep).slice(0, limit);
+    const shown = options.maxApps === undefined
+      ? unread
+      : unread.slice(0, Math.max(0, options.maxApps));
+    return [...jump, ...shown].filter(keep).slice(0, limit);
   }
   if (trimmed.replace(/\s+/g, "").length < MIN_GLOBAL_QUERY_LENGTH) return [];
   return scoreAndSort(trimmed, [...apps, ...actions], true)

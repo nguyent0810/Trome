@@ -154,3 +154,17 @@ items:
     expect: {ready: true, sidebar_toggled: true}
     observation: Open a chat panel, hide it and check document.visibilityState is hidden in the page while new messages still change the rail badge; show it again and check it is visible. Minimize the window and check the shown panel turns hidden. Turn on the mobile user agent for a panel and check navigator.userAgent and request headers are mobile there and desktop in ordinary tabs. In the command palette, "Put all apps to sleep, chat apps too" asks first and Cancel sleeps nothing. webPanelBackground.test.ts and webPanelUserAgentNetwork.test.ts cover the automated part.
     cleanup: Quit Floorp and discard the profile.
+
+  - id: inbox-mute-focus
+    spec: browser-features/chrome/common/panel-sidebar/test/inboxModel.test.ts
+    purpose: The Inbox lists waiting apps newest first without waking sleeping ones; apps mute for a while; Focus offers 25/45/90 minutes, shows its band and summarises when it ends; panel links open in Peek when it is on.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: With two loaded chat panels showing unread counts and one unloaded panel, press Alt+0; check the dialog lists the newest unread app first, the unloaded one as asleep with its time, and that the unloaded panel is still not loaded. Arrow keys move, Tab stays inside, Esc closes and gives focus back. Press Alt+U and check the app with the latest message opens. Right-click an app, Mute this app > 1 hour; check its sound stops, its badge turns grey and the Inbox total drops; unmute it. Press Alt+M, pick 25 minutes; check the band at the bottom of the page reads the end time and counts new messages; end it and check the Inbox opens once with what came in. Click a link that opens a new tab inside a chat panel with trome.peek.enabled on (Peek opens) and off (a tab opens). appMute.test.ts, focusSession.test.ts, panelLinkPeek.test.ts and keyboardShortcutInbox.test.ts cover the decisions.
+    cleanup: Quit Floorp, reset trome.panelSidebar.appMutes, trome.panelSidebar.focusAllowed and the focus-mode prefs, and discard the profile.

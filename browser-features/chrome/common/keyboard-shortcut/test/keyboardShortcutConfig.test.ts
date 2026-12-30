@@ -20,6 +20,7 @@ import {
 } from "../config.ts";
 import {
   createCommandPaletteShortcut,
+  createRailShortcuts,
   createWebPanelShortcuts,
 } from "../defaults.ts";
 
@@ -27,9 +28,10 @@ const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs",
 );
 
-/** Palette, Zen and, except on Linux, the nine sidebar-app shortcuts. */
+/** Palette, Zen, the nine sidebar-app keys (not on Linux) and the rail keys. */
 const DEFAULT_SHORTCUT_COUNT = 2 +
-  Object.keys(createWebPanelShortcuts(AppConstants.platform)).length;
+  Object.keys(createWebPanelShortcuts(AppConstants.platform)).length +
+  Object.keys(createRailShortcuts(AppConstants.platform)).length;
 /** Ctrl+Space on Windows, F2 elsewhere. */
 const PALETTE_KEY = createCommandPaletteShortcut(AppConstants.platform).key;
 

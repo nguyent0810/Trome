@@ -17,13 +17,14 @@ import {
   zKeyboardShortcutConfig,
 } from "./type.ts";
 import {
+  addMissingDefaultShortcuts,
   addMissingWebPanelShortcuts,
   clearLegacyConfig,
   migrateConfigToV2,
   migrateLegacyConfig,
   upgradePaletteShortcut,
 } from "./migration.ts";
-import { createDefaultConfig } from "./defaults.ts";
+import { createDefaultConfig, RAIL_SHORTCUT_ACTIONS } from "./defaults.ts";
 import { isRight } from "fp-ts/Either";
 
 export {
@@ -49,6 +50,9 @@ export const KEYBOARD_SHORTCUT_PALETTE_DEFAULT_PREF =
   "floorp.keyboardshortcut.paletteAltK";
 export const KEYBOARD_SHORTCUT_WEB_PANEL_DEFAULTS_PREF =
   "floorp.keyboardshortcut.webPanelDefaultsAdded";
+/** Set once the rail's Alt+0, Alt+U and Alt+M were offered to this profile. */
+export const KEYBOARD_SHORTCUT_RAIL_DEFAULTS_PREF =
+  "trome.keyboardshortcut.railDefaultsAdded";
 export const KEYBOARD_SHORTCUT_SAFE_ERROR_HANDLING_PREF =
   "floorp.keyboardshortcut.safeErrorHandling";
 
@@ -144,6 +148,16 @@ function createConfig(): [
   ) {
     initialConfig = addMissingWebPanelShortcuts(initialConfig, defaultConfig);
     Services.prefs.setBoolPref(KEYBOARD_SHORTCUT_WEB_PANEL_DEFAULTS_PREF, true);
+  }
+  if (
+    !Services.prefs.getBoolPref(KEYBOARD_SHORTCUT_RAIL_DEFAULTS_PREF, false)
+  ) {
+    initialConfig = addMissingDefaultShortcuts(
+      initialConfig,
+      defaultConfig,
+      RAIL_SHORTCUT_ACTIONS,
+    );
+    Services.prefs.setBoolPref(KEYBOARD_SHORTCUT_RAIL_DEFAULTS_PREF, true);
   }
   if (
     !Services.prefs.getBoolPref(KEYBOARD_SHORTCUT_PALETTE_DEFAULT_PREF, false)

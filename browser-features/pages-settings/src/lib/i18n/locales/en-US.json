@@ -931,7 +931,9 @@
             "floorp-open-web-panel-7": "Open or close sidebar app 7",
             "floorp-open-web-panel-8": "Open or close sidebar app 8",
             "floorp-open-web-panel-9": "Open or close sidebar app 9",
-            "floorp-toggle-focus-mode": "Toggle focus mode (sidebar apps)"
+            "floorp-toggle-focus-mode": "Turn Focus on or off (sidebar apps)",
+            "trome-toggle-inbox": "Open or close the Inbox (sidebar apps)",
+            "trome-jump-to-latest-unread": "Jump to the latest unread message"
         },
         "notSet": "Not set",
         "add": "Add",

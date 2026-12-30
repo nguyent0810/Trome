@@ -8,6 +8,7 @@ import { panelSidebarData } from "../data/data";
 import { PanelSidebarButton } from "./sidebar-panel-button";
 import { showServiceCatalog } from "./service-catalog.tsx";
 import { FocusModeButton } from "./focus-mode-button.tsx";
+import { InboxButton } from "./inbox.tsx";
 import type { CPanelSidebar } from "./panel-sidebar";
 import { WorkspacesPanels } from "../../workspaces/toolbar/workspaces-panels.tsx";
 
@@ -17,6 +18,7 @@ export function SidebarSelectbox(props: { ctx: CPanelSidebar }) {
       id="panel-sidebar-select-box"
       class="webpanel-box chromeclass-extrachrome chromeclass-directories instant customization-target"
     >
+      <InboxButton />
       <WorkspacesPanels />
       <For each={panelSidebarData()}>
         {(panel) => <PanelSidebarButton panel={panel} ctx={props.ctx} />}

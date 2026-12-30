@@ -95,11 +95,6 @@ export const ALLOWED_UNDEFINED_READS: Record<string, string> = {
 
 /** Defined by Floorp/Lepton CSS, read by nothing (Gecko or Floorp). */
 export const ALLOWED_UNREAD_DEFS: Record<string, string> = {
-  // --- Trome tokens for layers drawn by other features --------------------
-  "--trome-unread-bg":
-    "Tán Rừng unread-count fill (AA-checked in trome-palette.test.ts); the panel-sidebar badges switch to it together with --trome-on-unread",
-  "--trome-on-unread":
-    "Tán Rừng unread-count number, paired with --trome-unread-bg (white on the dark red is below AA)",
   // --- Lepton overrides of renamed Gecko tokens (the #3093 class) ----------
   "--urlbar-box-focus-bgcolor":
     `${PRE_151_RENAME} (--urlbar-box-background-color-focus); only the focus state of urlbar boxes`,

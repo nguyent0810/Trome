@@ -170,3 +170,102 @@ export type CatalogService = {
   width: number;
   keepAlive: boolean;
 };
+
+/** Apps muted for a while: panel id -> end (epoch ms), null until unmuted. */
+export type AppMutes = Readonly<Record<string, number | null>>;
+
+/** "1 giờ", "tới sáng mai", "tới khi bật lại". */
+export type MuteDuration = "hour" | "morning" | "forever";
+
+/** An app that got messages during a focus session. */
+export type FocusPendingApp = {
+  id: string;
+  /** Rise of its unread count. */
+  added: number;
+  /** New activity without a number. */
+  dot: boolean;
+};
+
+/** When each app last got unread messages and when it went to sleep. */
+export type InboxActivity = {
+  /** Panel id -> epoch ms its unread count last rose. */
+  unreadAt: ReadonlyMap<string, number>;
+  /** Panel id -> epoch ms it was unloaded. */
+  sleptAt: ReadonlyMap<string, number>;
+};
+
+/** One line of the Inbox. */
+export type InboxRow = {
+  id: string;
+  /** The app's address, for its icon. */
+  url: string;
+  /** "Zalo". */
+  name: string;
+  /** Container name, "" without one. */
+  account: string;
+  count: number;
+  dot: boolean;
+  /** Unloaded: its unread is unknown until it is opened. */
+  asleep: boolean;
+  /** When its unread arrived, or when it fell asleep; null if unknown. */
+  since: number | null;
+  /** Muted until (epoch ms, null: until unmuted); undefined: not muted. */
+  mutedUntil: number | null | undefined;
+  /** n of its Alt+n key, null past the ninth app. */
+  n: number | null;
+};
+
+/** What Peek needs to show a link a web panel opened. */
+export type PanelPeekRequest = {
+  /** The panel's container, so the right account is used. */
+  userContextId: number;
+  triggeringPrincipal: unknown;
+  /** The browser whose page opened the link. */
+  openerBrowser: unknown;
+};
+
+/** The part of Peek's `window.gTromePeek` a web panel uses. */
+export type PanelPeekApi = {
+  openPeek(
+    url: string,
+    opts?: {
+      userContextId?: number;
+      triggeringPrincipal?: unknown;
+      sourceLabel?: string;
+    },
+  ): boolean;
+  isPeekOpen?(): boolean;
+};
+
+/** The members of nsIBrowserDOMWindow a web panel window wraps. */
+export type BrowserDOMWindowLike = {
+  QueryInterface?: unknown;
+  createContentWindow(...args: unknown[]): unknown;
+  openURI(...args: unknown[]): unknown;
+  createContentWindowInFrame(
+    uri: { spec: string } | null,
+    params: {
+      openerOriginAttributes?: { userContextId?: number } | null;
+      openWindowInfo?: { forceNoOpener?: boolean } | null;
+      triggeringPrincipal?: unknown;
+      openerBrowser?: unknown;
+    } | null,
+    where: number,
+    flags: number,
+    name: string,
+  ): unknown;
+  openURIInFrame(
+    uri: { spec: string } | null,
+    params: {
+      openerOriginAttributes?: { userContextId?: number } | null;
+      openWindowInfo?: { forceNoOpener?: boolean } | null;
+      triggeringPrincipal?: unknown;
+      openerBrowser?: unknown;
+    } | null,
+    where: number,
+    flags: number,
+    name: string,
+  ): unknown;
+  canClose(): boolean;
+  readonly tabCount: number;
+};

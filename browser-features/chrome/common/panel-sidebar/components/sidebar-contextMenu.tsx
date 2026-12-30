@@ -10,7 +10,18 @@ import { ContextMenuUtils } from "#features-chrome/utils/context-menu.tsx";
 import { createRoot, getOwner, type Owner, runWithOwner } from "solid-js";
 import i18next from "i18next";
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
-import { isFocusMode, toggleFocusMode } from "../utils/focus-mode-state.ts";
+import {
+  appMutedUntil,
+  focusAllowedPanels,
+  isFocusMode,
+  muteApp,
+  setPanelAllowedInFocus,
+  toggleFocusMode,
+  unmuteApp,
+} from "../utils/focus-mode-state.ts";
+import { formatClock } from "../utils/inbox-format.ts";
+import { morningMuteIsToday } from "../utils/app-mute.ts";
+import type { MuteDuration } from "../utils/type.ts";
 
 const translationKeys = {
   unload: "panelSidebar.contextMenu.unload",
@@ -23,6 +34,11 @@ const translationKeys = {
   addAccount: "panelSidebar.contextMenu.addAccount",
   keepAlive: "panelSidebar.contextMenu.keepAlive",
   focusMode: "panelSidebar.focusMode.toggle",
+  muteFor: "panelSidebar.contextMenu.muteFor",
+  muteHour: "panelSidebar.inbox.muteHour",
+  muteMorning: "panelSidebar.inbox.muteMorning",
+  muteForever: "panelSidebar.inbox.muteForever",
+  allowInFocus: "panelSidebar.contextMenu.allowInFocus",
   delete: "panelSidebar.contextMenu.delete",
 };
 
@@ -37,10 +53,35 @@ const getTranslations = () => ({
   addAccount: i18next.t(translationKeys.addAccount),
   keepAlive: i18next.t(translationKeys.keepAlive),
   focusMode: i18next.t(translationKeys.focusMode),
+  muteFor: i18next.t(translationKeys.muteFor),
+  muteHour: i18next.t(translationKeys.muteHour),
+  muteMorning: i18next.t(translationKeys.muteMorning),
+  muteForever: i18next.t(translationKeys.muteForever),
+  allowInFocus: i18next.t(translationKeys.allowInFocus),
   delete: i18next.t(translationKeys.delete),
 });
 
 export const [contextPanel, setContextPanel] = createSignal<Panel | null>(null);
+
+const contextPanelMutedUntil = () => {
+  const id = contextPanel()?.id;
+  return id ? appMutedUntil(id) : undefined;
+};
+
+const contextPanelAllowed = () => {
+  const id = contextPanel()?.id;
+  return !!id && focusAllowedPanels().includes(id);
+};
+
+/** "Unmute (muted until 17:30)". */
+const unmuteLabel = () => {
+  const until = contextPanelMutedUntil();
+  return until === null || until === undefined
+    ? i18next.t("panelSidebar.contextMenu.unmuteApp")
+    : i18next.t("panelSidebar.contextMenu.unmuteAppUntil", {
+      time: formatClock(until),
+    });
+};
 
 export class SidebarContextMenuElem {
   ctx: CPanelSidebar;
@@ -189,6 +230,15 @@ export class SidebarContextMenuElem {
     }
   }
 
+  private withContextPanel(callback: (panelId: string) => void) {
+    const panelId = contextPanel()?.id;
+    if (panelId) this.safeExecuteCommand(() => callback(panelId));
+  }
+
+  private handleMuteAppCommand(duration: MuteDuration) {
+    this.withContextPanel((panelId) => muteApp(panelId, duration));
+  }
+
   private sidebarContextMenu() {
     const [texts, setTexts] = createSignal(getTranslations());
 
@@ -223,6 +273,58 @@ export class SidebarContextMenuElem {
               label={texts().mute}
               accesskey="M"
               onCommand={() => this.handleMuteCommand()}
+            />
+            <Show
+              when={contextPanelMutedUntil() === undefined}
+              fallback={
+                <xul:menuitem
+                  id="unmuteAppWebpanelMenu"
+                  data-floorp-context-menu-key="floorp.webpanel.unmute-app"
+                  label={(texts(), unmuteLabel())}
+                  onCommand={() => this.withContextPanel((id) => unmuteApp(id))}
+                />
+              }
+            >
+              <xul:menu
+                id="muteAppWebpanelMenu"
+                data-floorp-context-menu-key="floorp.webpanel.mute-app"
+                label={texts().muteFor}
+                accesskey="L"
+              >
+                <xul:menupopup id="muteAppWebpanelPopup">
+                  <xul:menuitem
+                    id="muteAppHourMenu"
+                    label={texts().muteHour}
+                    onCommand={() => this.handleMuteAppCommand("hour")}
+                  />
+                  <xul:menuitem
+                    id="muteAppMorningMenu"
+                    label={(texts(),
+                      i18next.t(
+                        morningMuteIsToday(new Date())
+                          ? "panelSidebar.inbox.muteThisMorning"
+                          : "panelSidebar.inbox.muteMorning",
+                      ))}
+                    onCommand={() => this.handleMuteAppCommand("morning")}
+                  />
+                  <xul:menuitem
+                    id="muteAppForeverMenu"
+                    label={texts().muteForever}
+                    onCommand={() => this.handleMuteAppCommand("forever")}
+                  />
+                </xul:menupopup>
+              </xul:menu>
+            </Show>
+            <xul:menuitem
+              id="allowInFocusWebpanelMenu"
+              data-floorp-context-menu-key="floorp.webpanel.allow-in-focus"
+              type="checkbox"
+              checked={contextPanelAllowed() || undefined}
+              label={texts().allowInFocus}
+              onCommand={() =>
+                this.withContextPanel((id) =>
+                  setPanelAllowedInFocus(id, !contextPanelAllowed())
+                )}
             />
             <xul:menu
               id="changeZoomLevelMenu"

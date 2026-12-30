@@ -383,7 +383,7 @@
     },
     "contextMenu": {
       "unload": "Unload this webpanel",
-      "mute": "Mute/Unmute this webpanel",
+      "mute": "Turn this app's sound on or off",
       "changeZoom": "Change zoom level",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
@@ -391,7 +391,11 @@
       "changeUA": "Switch User agent to Mobile/Desktop Version at this Webpanel",
       "addAccount": "Add another account (new container)",
       "keepAlive": "Keep running in background (receive messages)",
-      "delete": "Delete this panel"
+      "delete": "Delete this panel",
+      "muteFor": "Silence this app (sound and count)",
+      "unmuteApp": "Unsilence this app",
+      "unmuteAppUntil": "Unsilence this app (silenced until {{time}})",
+      "allowInFocus": "Let through during Focus"
     },
     "catalog": {
       "title": "Add an app",
@@ -402,15 +406,56 @@
       "other": "Other website or tool…"
     },
     "focusMode": {
-      "toggle": "Focus mode",
-      "tooltipOff": "Turn on focus mode: hide unread badges and mute apps",
-      "tooltipOn": "Focus mode is on: badges hidden, apps muted. Click to turn it off.",
+      "toggle": "Focus",
+      "tooltipOff": "Focus (Alt+M): hide unread badges and mute apps for a while",
+      "tooltipOn": "Focus is on: unread badges hidden, apps muted. Click to end.",
       "schedule": "Turn on automatically by schedule ({{days}}, {{start}}–{{end}})",
       "days": {
         "everyDay": "every day",
         "weekdays": "weekdays",
         "weekend": "weekends"
-      }
+      },
+      "tooltipOnUntil": "Focus until {{time}}: unread badges hidden, apps muted. Click to end.",
+      "pickHeading": "Focus for…",
+      "forMinutes": "{{minutes}} minutes",
+      "untilOff": "Until I turn it off",
+      "stop": "End Focus",
+      "stopUntil": "End Focus (on until {{time}})"
+    },
+    "inbox": {
+      "button": "Inbox (Alt+0)",
+      "buttonCount": "Inbox: {{count}} unread (Alt+0)",
+      "buttonDot": "Inbox: new activity (Alt+0)",
+      "title": "Inbox",
+      "summaryTitle": "Focus ended: what came in",
+      "total": "{{count}} unread",
+      "startFocus": "Focus {{minutes}} min",
+      "endFocus": "End Focus",
+      "empty": "No new messages",
+      "asleep": "Asleep: gets no messages until opened",
+      "asleepSince": "Asleep since {{time}}",
+      "addedInFocus": "+{{count}} during Focus",
+      "newInFocus": "New activity during Focus",
+      "unread": "{{count}} unread",
+      "activity": "New activity",
+      "mutedForever": "Silenced",
+      "mutedUntil": "Silenced until {{time}}",
+      "jump": "Jump to latest unread",
+      "unmute": "Unsilence {{name}}",
+      "muteLabel": "Silence {{name}} (sound and count):",
+      "muteHour": "1 hour",
+      "muteMorning": "Until tomorrow 7:00",
+      "muteForever": "Until I unmute",
+      "muteThisMorning": "Until 7:00 this morning"
+    },
+    "focusBand": {
+      "on": "Focus is on",
+      "onUntil": "Focus until {{time}}",
+      "nothingYet": "no new messages yet",
+      "waiting": "{{count}} waiting",
+      "activity": "new activity waiting",
+      "show": "Show now",
+      "end": "End"
     }
   },
   "chrome_css": {
@@ -736,15 +781,36 @@
       "sleepChatsConfirmYes": "Put them to sleep",
       "sleepChatsConfirmNo": "Cancel",
       "unreadBadge": "{{count}} unread",
-      "unreadDot": "New activity"
+      "unreadDot": "New activity",
+      "openInbox": "Open the Inbox",
+      "openInboxDescription": "Every sidebar app waiting for you, newest first",
+      "jumpLatest": "Jump to the Latest Unread Message",
+      "jumpLatestDescription": "Open the app that got a message last",
+      "focusFor": "Focus for {{minutes}} Minutes",
+      "focusForDescription": "Hide unread badges and mute sidebar apps until then",
+      "endFocus": "End Focus",
+      "endFocusDescription": "Show unread badges and sound again",
+      "muteApp": "Silence an App…",
+      "muteAppDescription": "Turn off one sidebar app's sound and unread count for an hour, until morning or until undone; the site's own system notifications still show",
+      "muteStepApp": "Choose an app",
+      "muteStepAppPlaceholder": "Choose the app to silence...",
+      "muteStepDuration": "For how long",
+      "muteStepDurationPlaceholder": "Choose how long...",
+      "muteHour": "For 1 hour",
+      "muteMorning": "Until tomorrow morning (7:00)",
+      "muteForever": "Until I unmute it",
+      "unmute": "Undo silence",
+      "muteThisMorning": "Until 7:00 this morning"
     },
     "keyboardOnly": {
       "webPanel": "Open or close sidebar app {{n}}",
       "togglePalette": "Open or close the command palette",
-      "focusMode": "Turn focus mode on or off",
+      "focusMode": "Turn Focus on or off",
       "editTabUrl": "Edit the tab's address",
       "shortcutsOff": "Keyboard shortcuts are turned off",
-      "shortcutsOffHint": "Press Enter to open Settings and turn them on"
+      "shortcutsOffHint": "Press Enter to open Settings and turn them on",
+      "inbox": "Open or close the Inbox",
+      "latestUnread": "Jump to the latest unread message"
     },
     "splitWithTab": "Split with Tab…",
     "splitWithTabDescription": "Show an open tab beside the current one",

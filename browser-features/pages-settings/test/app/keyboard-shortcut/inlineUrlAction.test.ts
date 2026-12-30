@@ -4,6 +4,9 @@
 import enUS from "../../../src/lib/i18n/locales/en-US.json" with {
   type: "json",
 };
+import viVN from "../../../src/lib/i18n/locales/vi-VN.json" with {
+  type: "json",
+};
 import jaJP from "../../../src/lib/i18n/locales/ja-JP.json" with {
   type: "json",
 };
@@ -17,8 +20,10 @@ import {
   createDefaultKeyboardShortcutConfig,
   FOCUS_MODE_ACTION_ID,
   getKeyboardShortcutActionOptions,
+  INBOX_ACTION_ID,
   INLINE_TAB_URL_ACTION_ID,
   KEYBOARD_ONLY_ACTION_DEFINITIONS,
+  LATEST_UNREAD_ACTION_ID,
   WEB_PANEL_ACTION_IDS,
 } from "../../../src/app/keyboard-shortcut/actionCatalog.ts";
 
@@ -42,6 +47,8 @@ function testKeyboardCatalogPreservesExistingOrderAndAddsInlineAction(): void {
       { id: INLINE_TAB_URL_ACTION_ID, name: "localized inline action" },
       ...WEB_PANEL_ACTION_IDS.map((id) => ({ id, name: id })),
       { id: FOCUS_MODE_ACTION_ID, name: FOCUS_MODE_ACTION_ID },
+      { id: INBOX_ACTION_ID, name: INBOX_ACTION_ID },
+      { id: LATEST_UNREAD_ACTION_ID, name: LATEST_UNREAD_ACTION_ID },
     ]),
     "existing actions should keep their order before keyboard-only actions",
   );
@@ -86,7 +93,8 @@ function testPagesDefaultConfigIsUnchanged(): void {
     2,
     "enabled default config should have command-palette and Zen shortcuts",
   );
-  const paletteShortcut = firstEnabledDefault.shortcuts["floorp-toggle-command-palette"];
+  const paletteShortcut =
+    firstEnabledDefault.shortcuts["floorp-toggle-command-palette"];
   assertEquals(
     paletteShortcut.action,
     "floorp-toggle-command-palette",
@@ -113,8 +121,14 @@ function testPagesDefaultConfigIsUnchanged(): void {
           key: "KeyZ",
           modifiers: {
             alt: true,
-            ctrl: typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC") ? false : true,
-            meta: typeof navigator !== "undefined" && navigator.platform.toUpperCase().includes("MAC") ? true : false,
+            ctrl: typeof navigator !== "undefined" &&
+                navigator.platform.toUpperCase().includes("MAC")
+              ? false
+              : true,
+            meta: typeof navigator !== "undefined" &&
+                navigator.platform.toUpperCase().includes("MAC")
+              ? true
+              : false,
             shift: false,
           },
           action: "floorp-toggle-zen-mode",
@@ -145,6 +159,18 @@ function testPagesLocales(): void {
   );
 }
 
+function testInboxActionLabels(): void {
+  for (const [locale, labels] of [["en-US", enUS], ["vi-VN", viVN]] as const) {
+    const actionLabels = labels.keyboardShortcut.actionLabels as Record<
+      string,
+      string
+    >;
+    for (const id of [INBOX_ACTION_ID, LATEST_UNREAD_ACTION_ID]) {
+      assert(actionLabels[id]?.length > 0, `${locale} labels ${id}`);
+    }
+  }
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     {
@@ -160,6 +186,7 @@ export async function runAllTests(): Promise<void> {
       fn: testPagesDefaultConfigIsUnchanged,
     },
     { name: "EN/JA pages locales", fn: testPagesLocales },
+    { name: "Inbox action labels", fn: testInboxActionLabels },
   ];
   await runTests("inlineUrlAction.test.ts", tests);
 }

@@ -7,7 +7,9 @@ import { createResource, Show, Suspense } from "solid-js";
 import { panelLiveState, panelUnread } from "../utils/panel-live-state";
 import { formatBadge } from "../utils/unread-badge";
 import { containerLabel } from "../utils/social-containers";
-import { isFocusMode } from "../utils/focus-mode-state";
+import { appMutedUntil, isPanelHushedByFocus } from "../utils/focus-mode-state";
+import { formatClock } from "../utils/inbox-format";
+import i18next from "i18next";
 import { getFaviconURLForPanel } from "../utils/favicon-getter";
 import type { CPanelSidebar } from "./panel-sidebar";
 import {
@@ -35,9 +37,13 @@ export function PanelSidebarButton(props: {
   const hasContainer = () =>
     props.panel.type === "web" && (props.panel.userContextId ?? 0) !== 0;
   const isLoaded = () => panelLiveState(props.panel.id) !== null;
-  // Focus mode hides every badge; the counts keep updating underneath.
+  // Focus mode hides the badges of apps not allowed through; the counts keep
+  // updating underneath. A muted app keeps a greyed badge.
   const badgeText = () =>
-    isFocusMode() ? "" : formatBadge(panelUnread(props.panel.id));
+    isPanelHushedByFocus(props.panel.id)
+      ? ""
+      : formatBadge(panelUnread(props.panel.id));
+  const mutedUntil = () => appMutedUntil(props.panel.id);
 
   /** "(3) Messenger · Facebook", or the address until the page loads. */
   const tooltip = () => {
@@ -46,7 +52,15 @@ export function PanelSidebarButton(props: {
       panel.extensionId || panel.id;
     const containerId = panel.type === "web" ? panel.userContextId ?? 0 : 0;
     const container = containerId !== 0 ? containerLabel(containerId) : "";
-    return container ? `${base} · ${container}` : base;
+    const label = container ? `${base} · ${container}` : base;
+    const until = mutedUntil();
+    if (until === undefined) return label;
+    const muted = until === null
+      ? i18next.t("panelSidebar.inbox.mutedForever")
+      : i18next.t("panelSidebar.inbox.mutedUntil", {
+        time: formatClock(until),
+      });
+    return `${label} · ${muted}`;
   };
 
   const handleDragStart = (e: DragEvent) => {
@@ -128,6 +142,7 @@ export function PanelSidebarButton(props: {
         data-checked={selectedPanelId() === props.panel.id}
         data-panel-id={props.panel.id}
         data-loaded={props.panel.type !== "web" || isLoaded()}
+        data-muted={mutedUntil() !== undefined}
         role="button"
         tabindex={0}
         title={tooltip()}

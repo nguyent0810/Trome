@@ -30,7 +30,12 @@ import {
   totalUnread,
 } from "./unread-badge.ts";
 import { getWebPanelContentBrowser } from "./web-panel-browser.ts";
-import { isFocusMode } from "./focus-mode-state.ts";
+import {
+  appMutes,
+  focusAllowedPanels,
+  isFocusMode,
+  isPanelQuiet,
+} from "./focus-mode-state.ts";
 import { PANEL_LIVE_STATE_EVENT } from "./web-panel-live-events.ts";
 
 const { AppConstants } = ChromeUtils.importESModule(
@@ -149,11 +154,16 @@ export function watchPanelLiveStates(): () => void {
     if (readTimer === null) readTimer = setTimeout(read, COALESCE_MS);
   };
   document?.addEventListener(PANEL_LIVE_STATE_EVENT, schedule);
-  // Focus mode hides the taskbar count; leaving it shows the count again.
+  // Focus mode and muted apps leave the taskbar count; ending them shows it
+  // again.
   createEffect(
-    on(isFocusMode, () => updateTaskbarOverlay(panelLiveStates()), {
-      defer: true,
-    }),
+    on(
+      [isFocusMode, appMutes, focusAllowedPanels],
+      () => updateTaskbarOverlay(panelLiveStates()),
+      {
+        defer: true,
+      },
+    ),
   );
   onCleanup(() => {
     document?.removeEventListener(PANEL_LIVE_STATE_EVENT, schedule);
@@ -263,11 +273,9 @@ function setOverlay(text: string): void {
 }
 
 function updateTaskbarOverlay(states: LiveStates): void {
-  if (isFocusMode()) {
-    setOverlay("");
-    return;
-  }
-  const total = totalUnread([...states.values()].map((s) => s.unread));
+  const total = totalUnread(
+    [...states].filter(([id]) => !isPanelQuiet(id)).map(([, s]) => s.unread),
+  );
   setOverlay(formatBadge(total));
 }
 

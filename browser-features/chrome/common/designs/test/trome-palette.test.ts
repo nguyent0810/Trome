@@ -141,8 +141,9 @@ function testPageTokensMatchPalette(): void {
 function testPanelSidebarReadsTokens(): void {
   const css = normalize(panelSidebarStylesRaw);
   assert(
-    css.includes("var(--trome-unread,"),
-    "rail badges read --trome-unread",
+    css.includes("var(--trome-unread-bg,") &&
+      css.includes("var(--trome-on-unread,"),
+    "rail badges read --trome-unread-bg and --trome-on-unread",
   );
   assert(
     css.includes("var(--trome-accent,"),

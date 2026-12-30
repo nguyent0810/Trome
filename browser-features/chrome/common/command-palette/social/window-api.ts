@@ -19,6 +19,13 @@ type RailWindow = Window & {
   floorpPanelSidebarShowCatalog?: () => void;
   floorpPanelSidebarSleepAll?: () => number;
   floorpPanelSidebarSleepAllChats?: () => number;
+  floorpPanelSidebarOpenInbox?: () => void;
+  floorpPanelSidebarJumpToLatestUnread?: () => boolean;
+  floorpPanelSidebarIsFocusMode?: () => boolean;
+  floorpPanelSidebarStartFocus?: (minutes: number) => void;
+  floorpPanelSidebarStopFocus?: () => void;
+  floorpPanelSidebarMuteApp?: (panelId: string, duration: string) => boolean;
+  floorpPanelSidebarUnmuteApp?: (panelId: string) => boolean;
 };
 
 /** The rail of this window, or null where it is off (or not yet loaded). */
@@ -35,6 +42,13 @@ export function socialRailApiOf(win: Window | undefined): SocialRailApi | null {
     showCatalog: rail.floorpPanelSidebarShowCatalog,
     sleepAll: rail.floorpPanelSidebarSleepAll,
     sleepAllChats: rail.floorpPanelSidebarSleepAllChats,
+    openInbox: rail.floorpPanelSidebarOpenInbox,
+    jumpToLatestUnread: rail.floorpPanelSidebarJumpToLatestUnread,
+    isFocusMode: rail.floorpPanelSidebarIsFocusMode,
+    startFocus: rail.floorpPanelSidebarStartFocus,
+    stopFocus: rail.floorpPanelSidebarStopFocus,
+    muteApp: rail.floorpPanelSidebarMuteApp,
+    unmuteApp: rail.floorpPanelSidebarUnmuteApp,
   };
 }
 
@@ -94,6 +108,51 @@ export function socialStrings(): SocialStrings {
     ),
     sleepChatsConfirmYes: t("sleepChatsConfirmYes", "Put them to sleep"),
     sleepChatsConfirmNo: t("sleepChatsConfirmNo", "Cancel"),
+    inbox: {
+      openInbox: t("openInbox", "Open the Inbox"),
+      openInboxDescription: t(
+        "openInboxDescription",
+        "Every sidebar app waiting for you, newest first",
+      ),
+      jumpLatest: t("jumpLatest", "Jump to the Latest Unread Message"),
+      jumpLatestDescription: t(
+        "jumpLatestDescription",
+        "Open the app that got a message last",
+      ),
+      focusFor: (minutes) =>
+        t("focusFor", "Focus for {{minutes}} Minutes", { minutes }),
+      focusForDescription: t(
+        "focusForDescription",
+        "Hide unread badges and mute sidebar apps until then",
+      ),
+      endFocus: t("endFocus", "End Focus"),
+      endFocusDescription: t(
+        "endFocusDescription",
+        "Show unread badges and sound again",
+      ),
+      muteApp: t("muteApp", "Silence an App…"),
+      muteAppDescription: t(
+        "muteAppDescription",
+        "Silence one sidebar app for an hour, until morning or until unmuted",
+      ),
+      muteStepApp: t("muteStepApp", "Choose an app"),
+      muteStepAppPlaceholder: t(
+        "muteStepAppPlaceholder",
+        "Choose the app to mute...",
+      ),
+      muteStepDuration: t("muteStepDuration", "For how long"),
+      muteStepDurationPlaceholder: t(
+        "muteStepDurationPlaceholder",
+        "Choose how long to mute it...",
+      ),
+      muteHour: t("muteHour", "For 1 hour"),
+      // Before 7:00 the mute ends this morning, not tomorrow.
+      muteMorning: new Date().getHours() < 7
+        ? t("muteThisMorning", "Until 7:00 this morning")
+        : t("muteMorning", "Until tomorrow morning (7:00)"),
+      muteForever: t("muteForever", "Until I unmute it"),
+      unmute: t("unmute", "Unmute"),
+    },
   };
 }
 
