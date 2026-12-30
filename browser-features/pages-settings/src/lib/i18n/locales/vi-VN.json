@@ -19,7 +19,9 @@
         "aboutNoraneko": "Về Noraneko",
         "debug": "Gỡ lỗi",
         "overview": "Tổng quan",
-        "features": "Tính năng"
+        "features": "Tính năng",
+        "advanced": "Nâng cao",
+        "trome": "Trome"
     },
     "pages": {
         "home": "Trang chủ",
@@ -46,7 +48,8 @@
             "matchedText": "Đoạn khớp",
             "results": "Kết quả tìm kiếm"
         },
-        "commandPalette": "Bảng lệnh"
+        "commandPalette": "Bảng lệnh",
+        "trome": "Trome"
     },
     "home": {
         "welcome": "Xin chào, {{name}} 👋",
@@ -1170,6 +1173,95 @@
             "reservedHistorySearch": "Tìm kiếm lịch sử",
             "errorReserved": "Tiền tố này được dành riêng và không thể sử dụng.",
             "errorWhitespace": "Tiền tố không được chứa dấu cách hoặc ký tự khoảng trắng khác."
+        }
+    },
+    "trome": {
+        "title": "Trome",
+        "description": "Những cài đặt bạn hay đổi nhất, gom một chỗ. Mỗi công tắc ở đây là đúng cài đặt trong trang đầy đủ của nó.",
+        "open": "Mở",
+        "saveFailed": "Không lưu được cài đặt này. Thử lại nhé.",
+        "groups": {
+            "appearance": {
+                "title": "Giao diện"
+            },
+            "apps": {
+                "title": "Ứng dụng"
+            },
+            "notifications": {
+                "title": "Thông báo và Tĩnh"
+            },
+            "memory": {
+                "title": "Bộ nhớ"
+            },
+            "shortcuts": {
+                "title": "Phím tắt"
+            }
+        },
+        "items": {
+            "verticalTabs": {
+                "label": "Thẻ dọc",
+                "description": "Thẻ xếp thành cột bên trái. Tắt để thẻ nằm ngang phía trên."
+            },
+            "design": {
+                "label": "Thẻ và giao diện",
+                "description": "Chủ đề, vị trí thanh thẻ và thẻ ghim."
+            },
+            "chromeExtras": {
+                "label": "Tinh chỉnh thanh công cụ",
+                "description": "Ẩn hoặc dời từng phần của khung cửa sổ."
+            },
+            "appRail": {
+                "label": "Thanh ứng dụng",
+                "description": "Các app nhắn tin và thư ở mép phải."
+            },
+            "appSleepOnClose": {
+                "label": "Giải phóng app khi đóng",
+                "description": "Đóng panel app là trả lại bộ nhớ. App được giữ chạy nền vẫn nhận tin."
+            },
+            "appRailSettings": {
+                "label": "Cài đặt thanh ứng dụng",
+                "description": "Vị trí, độ rộng, mở khi rê chuột và thời gian app ẩn được thức."
+            },
+            "peek": {
+                "label": "Ghé xem",
+                "description": "Liên kết từ app mở trong một tấm nổi thay vì thẻ mới."
+            },
+            "focusShortcut": {
+                "label": "Phím tắt Tĩnh",
+                "description": "Tĩnh ẩn huy hiệu và âm báo; bật bằng nút lá trên thanh ứng dụng hoặc phím tắt."
+            },
+            "siteNotifications": {
+                "label": "Thông báo của trang web",
+                "description": "Trang nào được phép hiện thông báo (cài đặt Firefox)."
+            },
+            "smartSleep": {
+                "label": "Ngủ thẻ thông minh",
+                "description": "Thẻ chạy nền lâu không dùng sẽ ngủ để trả lại bộ nhớ."
+            },
+            "memoryIndicator": {
+                "label": "Dòng bộ nhớ dưới cột thẻ",
+                "description": "Hiện bộ nhớ trình duyệt và những gì đang ngủ. Đo tối đa 30 giây một lần, chỉ khi cột thẻ đang mở."
+            },
+            "idleReclaim": {
+                "label": "Dọn bộ nhớ khi rảnh",
+                "description": "Giải phóng bộ nhớ đệm sau khi trình duyệt để yên một lúc."
+            },
+            "performance": {
+                "label": "Hiệu năng",
+                "description": "Chế độ ngủ, trang luôn thức và các tính năng nặng."
+            },
+            "keyboardShortcuts": {
+                "label": "Phím tắt tuỳ chỉnh",
+                "description": "Bật hoặc tắt các phím tắt bạn đã đặt."
+            },
+            "shortcutEditor": {
+                "label": "Sửa phím tắt",
+                "description": "Alt+K mở bảng lệnh, Alt+1…9 mở app, và phím của riêng bạn."
+            },
+            "commandPalette": {
+                "label": "Bảng lệnh",
+                "description": "Alt+K tìm gì và hiện gì."
+            }
         }
     }
 }

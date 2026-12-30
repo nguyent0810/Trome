@@ -17,6 +17,7 @@ import {
   PencilRuler,
   RefreshCw,
   Settings,
+  Sprout,
   UserRoundPen,
 } from "lucide-react";
 import { NavHeader } from "@/components/nav-header.tsx";
@@ -37,6 +38,10 @@ import {
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { t } = useTranslation();
   const contextMenuAvailable = useContextMenuAvailability() === "available";
+
+  const trome = [
+    { title: t("pages.trome"), url: "/trome", icon: Sprout },
+  ];
 
   const overview = [
     { title: t("pages.home"), url: "/overview/home", icon: House },
@@ -154,12 +159,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavFeatures
-          title={t("sidebar.overview")}
-          features={overview}
+          title={t("sidebar.trome")}
+          features={trome}
         />
         <NavFeatures
-          title={t("sidebar.features")}
-          features={features}
+          title={t("sidebar.advanced")}
+          features={[...overview, ...features]}
         />
         <NavFeatures
           title={t("sidebar.about")}

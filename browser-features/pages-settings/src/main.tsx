@@ -7,13 +7,11 @@ import { ThemeProvider } from "@/components/theme-provider.tsx";
 import { I18nProvider } from "@/lib/i18n/I18nProvider.tsx";
 import { FloorpUIProvider } from "../../../libs/ui/provider.tsx";
 import { installExternalLinkHandler } from "../../../libs/ui/open-external.ts";
+import { initialSettingsRoute } from "@/lib/initial-route.ts";
 
 installExternalLinkHandler();
 
-const getInitialEntry = () => {
-  const hash = globalThis.location.hash.slice(1);
-  return hash && hash.startsWith("/") ? hash : "/overview/home";
-};
+const getInitialEntry = () => initialSettingsRoute(globalThis.location.hash);
 
 globalThis.addEventListener("hashchange", () => {
   if (document.documentElement.dataset.isRouteChanged === "true") {
