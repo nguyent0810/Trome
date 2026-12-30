@@ -103,6 +103,7 @@ Deno.test("generateUpdateXml produces valid XML with correct metadata", () => {
       version_display: "11.0.0-beta.1",
       buildid: "20260401120000",
       noraneko_version: "2.0.0",
+      noraneko_buildid: "01a2c4f0-d9a2-779f-bcfd-c35544b2adbd",
       mar_size: "12345678",
       mar_shasum: "abcdef1234567890",
     };
@@ -126,6 +127,10 @@ Deno.test("generateUpdateXml produces valid XML with correct metadata", () => {
     assert(xml.includes('appVersion="11.0.0"'), "should contain appVersion");
     assert(xml.includes('buildID="20260401120000"'), "should contain buildID");
     assert(xml.includes('appVersion2="2.0.0"'), "should contain appVersion2");
+    assert(
+      xml.includes('buildID2="01a2c4f0-d9a2-779f-bcfd-c35544b2adbd"'),
+      "should contain buildID2",
+    );
     assert(xml.includes('size="12345678"'), "should contain size");
     assert(
       xml.includes('hashValue="abcdef1234567890"'),

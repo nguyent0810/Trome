@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: MPL-2.0
 """Start a packaged Trome headless and check that its own UI came up.
 
-Usage: python smoke.py <path to floorp.exe> <expected Gecko version>
+Usage: python smoke.py <path to floorp.exe> <path to the MAR's meta.json>
 
 A release reaches users through the updater, so a package whose browser does
-not start, or starts without Trome's sidebar, must not be published.
+not start, or starts without Trome's sidebar, must not be published. Neither
+must one whose IDs differ from meta.json: the update manifest is written from
+it, and installed copies would download the same update again and again.
 """
 import json
 import os
@@ -20,8 +22,15 @@ UI_TIMEOUT = 45
 
 PROBE = """
 const done = arguments[arguments.length - 1];
+const { NoranekoConstants } = ChromeUtils.importESModule(
+  "resource://noraneko/modules/NoranekoConstants.sys.mjs");
 done({
-  version: Services.appinfo.version,
+  ids: {
+    version: Services.appinfo.version,
+    buildid: Services.appinfo.appBuildID,
+    noraneko_version: NoranekoConstants.version2,
+    noraneko_buildid: NoranekoConstants.buildID2,
+  },
   panels: [...document.querySelectorAll(".panel-sidebar-panel")].map(e => e.id),
 });
 """
@@ -70,7 +79,7 @@ def connect(process):
     raise TimeoutError(f"Trome did not start (exit code {process.poll()})")
 
 
-def check(exe, expected_version):
+def check(exe, meta):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         process = subprocess.Popen(
             [exe, "--headless", "--marionette", "--remote-allow-system-access",
@@ -91,9 +100,9 @@ def check(exe, expected_version):
                 if time.monotonic() > deadline:
                     raise TimeoutError(f"No Trome sidebar: {state}")
                 time.sleep(1)
-            if state["version"] != expected_version:
-                raise ValueError(
-                    f"Version {state['version']}, expected {expected_version}")
+            expected = {name: meta[name] for name in state["ids"]}
+            if state["ids"] != expected:
+                raise ValueError(f"IDs {state['ids']}, expected {expected}")
             print("Trome started:", state)
             client.call("Marionette:Quit", {"flags": ["eForceQuit"]})
             process.wait(30)
@@ -103,4 +112,5 @@ def check(exe, expected_version):
 
 
 if __name__ == "__main__":
-    check(sys.argv[1], sys.argv[2])
+    with open(sys.argv[2], encoding="utf-8") as file:
+        check(sys.argv[1], json.load(file))

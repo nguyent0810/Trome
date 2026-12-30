@@ -98,16 +98,14 @@ jobs:
         run: |
           set -euo pipefail
           7z x "installer/$INSTALLER" -oapp > /dev/null
-          # meta.json carries the Runtime's build ID, which can be days older
-          # than the package's. The updater compares it with the installed
-          # one, so a rebuild on the same Firefox version would be ignored.
+          # Only names the release. The updater compares other IDs, which
+          # smoke.py checks against meta.json.
           build_id=$(tr -d '\r' < app/core/application.ini | sed -n 's/^BuildID=//p')
           [[ "$build_id" =~ ^[0-9]{14}$ ]]
           echo "build_id=$build_id" >> "$GITHUB_OUTPUT"
-          echo "GECKO_VERSION=$(jq -r .version mar/meta.json | tr -d '\r')" >> "$GITHUB_ENV"
       - name: Start Trome
         shell: bash
-        run: python tools/trome-release/smoke.py app/core/floorp.exe "$GECKO_VERSION"
+        run: python tools/trome-release/smoke.py app/core/floorp.exe mar/meta.json
 
   publish:
     needs: smoke
@@ -139,13 +137,12 @@ jobs:
           cd dist
           [[ "$(stat -c %s "$MAR")" == "$(jq -r .mar_size meta.json)" ]]
           echo "$(jq -r .mar_shasum meta.json)  $MAR" | sha512sum -c -
-          jq --arg id "$BUILD_ID" '.buildid = $id' meta.json > release-meta.json
           tag="v$(jq -r .noraneko_version meta.json)-$BUILD_ID"
           cd ..
           deno eval '
             import { generateUpdateXml } from "./tools/src/update.ts";
             generateUpdateXml(Deno.args[0], Deno.args[1], Deno.args[2]);
-          ' dist/release-meta.json "dist/$MANIFEST" \
+          ' dist/meta.json "dist/$MANIFEST" \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$MAR"
           cat "dist/$MANIFEST"
           {
