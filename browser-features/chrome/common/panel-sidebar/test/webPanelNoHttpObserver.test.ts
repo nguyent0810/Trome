@@ -16,12 +16,21 @@ import {
 import { PanelNavigator } from "../panel-navigator.ts";
 import { getWebPanelContentBrowser } from "../utils/web-panel-browser.ts";
 
+/**
+ * Count script-implemented observers only. The removed panel user-agent hook
+ * was a JS observer; Gecko itself may add native observers (shown as a bare
+ * "[xpconnect wrapped nsISupports]") when a window opens, which this test
+ * must not attribute to the panel code.
+ */
 function observerCount(): number {
   let count = 0;
   const observers = Services.obs.enumerateObservers("http-on-modify-request");
   while (observers.hasMoreElements()) {
-    observers.getNext();
-    count++;
+    const observer = observers.getNext() as { wrappedJSObject?: unknown };
+    const target = (observer.wrappedJSObject ?? observer) as {
+      observe?: unknown;
+    };
+    if (typeof target.observe === "function") count++;
   }
   return count;
 }
