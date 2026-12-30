@@ -1,0 +1,170 @@
+# SPDX-License-Identifier: MPL-2.0
+
+# Publishes Trome for Windows and keeps it on the current Firefox version.
+#
+# Installed browsers read WINNT_x86_64-msvc-x64.update.xml from the rolling
+# "stable" release (package.yml bakes that URL in). Each build also gets its
+# own release, which the manifest points to, so an update that is still
+# downloading never has its file replaced.
+#
+# Every day this compares Floorp-Runtime's Firefox version with the published
+# one and releases when the Runtime is newer. Run it by hand to release changes
+# made in this repository.
+name: "(T) 🚀 Trome Release"
+
+on:
+  schedule:
+    - cron: "17 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: trome-release
+  cancel-in-progress: false
+
+env:
+  MANIFEST: WINNT_x86_64-msvc-x64.update.xml
+  INSTALLER: floorp-windows-x86_64.installer.exe
+  MAR: floorp-windows-x86_64-full.mar
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.compare.outputs.release }}
+    steps:
+      - name: Compare the Runtime with the published version
+        id: compare
+        env:
+          RUNTIME: https://github.com/Floorp-Projects/Floorp-Runtime/releases/latest/download
+          STABLE: https://github.com/${{ github.repository }}/releases/download/stable
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "$RUNTIME/windows-x86_64-application-ini.zip" -o ini.zip
+          runtime=$(unzip -p ini.zip | tr -d '\r' | sed -n 's/^Version=//p')
+          [[ "$runtime" =~ ^[0-9]+(\.[0-9]+)+$ ]]
+
+          # Only a missing manifest means "nothing published yet".
+          status=$(curl -sSL --retry 3 -o update.xml -w '%{http_code}' "$STABLE/$MANIFEST")
+          case "$status" in
+            200) published=$(grep -oP ' appVersion="\K[^"]+' update.xml) ;;
+            404) published=0 ;;
+            *) echo "Unexpected status $status for the manifest" >&2; exit 1 ;;
+          esac
+
+          newest=$(printf '%s\n' "$published" "$runtime" | sort -V | tail -n 1)
+          release=false
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] ||
+            [[ "$runtime" != "$published" && "$newest" == "$runtime" ]]; then
+            release=true
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "Runtime $runtime, published $published, release: $release" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+
+  package:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    uses: ./.github/workflows/package.yml
+    with:
+      platform: Windows-x64
+      skip_signing: true
+
+  smoke:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      build_id: ${{ steps.unpack.outputs.build_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: noraneko-windows-x86_64-installer-unsigned
+          path: installer
+      - uses: actions/download-artifact@v4
+        with:
+          name: floorp-windows-x86_64-mar-full-unsigned
+          path: mar
+      - name: Unpack the installer
+        id: unpack
+        shell: bash
+        run: |
+          set -euo pipefail
+          7z x "installer/$INSTALLER" -oapp > /dev/null
+          # meta.json carries the Runtime's build ID, which can be days older
+          # than the package's. The updater compares it with the installed
+          # one, so a rebuild on the same Firefox version would be ignored.
+          build_id=$(tr -d '\r' < app/core/application.ini | sed -n 's/^BuildID=//p')
+          [[ "$build_id" =~ ^[0-9]{14}$ ]]
+          echo "build_id=$build_id" >> "$GITHUB_OUTPUT"
+          echo "GECKO_VERSION=$(jq -r .version mar/meta.json | tr -d '\r')" >> "$GITHUB_ENV"
+      - name: Start Trome
+        shell: bash
+        run: python tools/trome-release/smoke.py app/core/floorp.exe "$GECKO_VERSION"
+
+  publish:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: noraneko-windows-x86_64-installer-unsigned
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: floorp-windows-x86_64-mar-full-unsigned
+          path: dist
+      - name: Write the update manifest
+        env:
+          BUILD_ID: ${{ needs.smoke.outputs.build_id }}
+        run: |
+          set -euo pipefail
+          cd dist
+          [[ "$(stat -c %s "$MAR")" == "$(jq -r .mar_size meta.json)" ]]
+          echo "$(jq -r .mar_shasum meta.json)  $MAR" | sha512sum -c -
+          jq --arg id "$BUILD_ID" '.buildid = $id' meta.json > release-meta.json
+          tag="v$(jq -r .noraneko_version meta.json)-$BUILD_ID"
+          cd ..
+          deno eval '
+            import { generateUpdateXml } from "./tools/src/update.ts";
+            generateUpdateXml(Deno.args[0], Deno.args[1], Deno.args[2]);
+          ' dist/release-meta.json "dist/$MANIFEST" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$MAR"
+          cat "dist/$MANIFEST"
+          {
+            echo "TAG=$tag"
+            echo "TITLE=Trome $(jq -r .noraneko_version dist/meta.json) (Firefox $(jq -r .version dist/meta.json))"
+          } >> "$GITHUB_ENV"
+      - name: Publish the build, then point installed browsers to it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          gh release create "$TAG" "$INSTALLER" "$MAR" \
+            --target "$GITHUB_SHA" --title "$TITLE" --latest \
+            --notes "Windows x64. The installer is not code-signed, so SmartScreen may warn."
+          if ! gh release view stable > /dev/null 2>&1; then
+            gh release create stable --target "$GITHUB_SHA" --latest=false \
+              --title "Update channel" \
+              --notes "Update manifest read by installed copies of Trome. Do not delete. Download Trome from the latest release instead."
+          fi
+          gh release upload stable "$MANIFEST" --clobber
