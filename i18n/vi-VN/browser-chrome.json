@@ -369,7 +369,7 @@
     },
     "contextMenu": {
       "unload": "Dỡ app này khỏi bộ nhớ",
-      "mute": "Tắt/bật tiếng app này",
+      "mute": "Tắt/bật âm thanh app này",
       "changeZoom": "Thay đổi mức thu phóng",
       "zoomIn": "Thu gần",
       "zoomOut": "Phóng to",
@@ -377,7 +377,11 @@
       "changeUA": "Chuyển user agent sang phiên bản di động/máy tính cho app này",
       "addAccount": "Thêm tài khoản (ngăn chứa mới)",
       "keepAlive": "Giữ chạy nền (nhận tin nhắn)",
-      "delete": "Xóa app này"
+      "delete": "Xóa app này",
+      "muteFor": "Tắt tiếng app này",
+      "unmuteApp": "Bật tiếng app này",
+      "unmuteAppUntil": "Bật tiếng app này (đang tắt đến {{time}})",
+      "allowInFocus": "Cho xuyên qua khi Tĩnh"
     },
     "catalog": {
       "title": "Thêm app",
@@ -388,15 +392,55 @@
       "other": "Trang web hoặc công cụ khác…"
     },
     "focusMode": {
-      "toggle": "Chế độ Tập trung",
-      "tooltipOff": "Bật Chế độ Tập trung: ẩn số tin chưa đọc và tắt tiếng app",
-      "tooltipOn": "Chế độ Tập trung đang bật: ẩn số tin chưa đọc, tắt tiếng app. Bấm để tắt.",
+      "toggle": "Tĩnh",
+      "tooltipOff": "Tĩnh (Alt+M): ẩn số tin chưa đọc và tắt tiếng app một lúc",
+      "tooltipOn": "Đang Tĩnh: số tin chưa đọc được ẩn, app đã tắt tiếng. Bấm để kết thúc.",
       "schedule": "Tự bật theo lịch ({{days}}, {{start}}–{{end}})",
       "days": {
         "everyDay": "hằng ngày",
         "weekdays": "Thứ Hai–Thứ Sáu",
         "weekend": "cuối tuần"
-      }
+      },
+      "tooltipOnUntil": "Đang Tĩnh đến {{time}}: số tin chưa đọc được ẩn, app đã tắt tiếng. Bấm để kết thúc.",
+      "pickHeading": "Tĩnh trong…",
+      "forMinutes": "{{minutes}} phút",
+      "untilOff": "Tới khi tôi tắt",
+      "stop": "Kết thúc Tĩnh",
+      "stopUntil": "Kết thúc Tĩnh (đang Tĩnh đến {{time}})"
+    },
+    "inbox": {
+      "button": "Hộp Tin (Alt+0)",
+      "buttonCount": "Hộp Tin: {{count}} tin chưa đọc (Alt+0)",
+      "buttonDot": "Hộp Tin: có hoạt động mới (Alt+0)",
+      "title": "Hộp Tin",
+      "summaryTitle": "Hết giờ Tĩnh: tin đã đến",
+      "total": "{{count}} chưa đọc",
+      "startFocus": "Tĩnh {{minutes}} phút",
+      "endFocus": "Kết thúc Tĩnh",
+      "empty": "Không có tin mới",
+      "asleep": "Đang ngủ: chưa nhận tin cho tới khi mở",
+      "asleepSince": "Đang ngủ từ {{time}}",
+      "addedInFocus": "+{{count}} tin trong lúc Tĩnh",
+      "newInFocus": "Có hoạt động trong lúc Tĩnh",
+      "unread": "{{count}} tin chưa đọc",
+      "activity": "Có hoạt động mới",
+      "mutedForever": "Đã tắt tiếng",
+      "mutedUntil": "Tắt tiếng đến {{time}}",
+      "jump": "Nhảy tới tin mới nhất",
+      "unmute": "Bật tiếng {{name}}",
+      "muteLabel": "Tắt tiếng {{name}}:",
+      "muteHour": "1 giờ",
+      "muteMorning": "Tới sáng mai (7:00)",
+      "muteForever": "Tới khi bật lại"
+    },
+    "focusBand": {
+      "on": "Đang Tĩnh",
+      "onUntil": "Đang Tĩnh đến {{time}}",
+      "nothingYet": "chưa có tin mới",
+      "waiting": "{{count}} tin đang chờ",
+      "activity": "có hoạt động mới đang chờ",
+      "show": "Xem ngay",
+      "end": "Kết thúc"
     }
   },
   "chrome_css": {
@@ -705,7 +749,7 @@
       "jumpToUnreadTarget": "{{name}} · {{count}} tin chưa đọc",
       "jumpToUnreadTargetDot": "{{name}} · có hoạt động mới",
       "noUnread": "Không có tin chưa đọc",
-      "toggleFocus": "Bật/tắt chế độ Tập trung",
+      "toggleFocus": "Bật/tắt Tĩnh",
       "toggleFocusDescription": "Ẩn số tin chưa đọc và tắt tiếng các ứng dụng trên thanh app",
       "addAccount": "Thêm tài khoản cho…",
       "addAccountDescription": "Đăng nhập thêm một tài khoản khác của ứng dụng trên thanh app",
@@ -722,15 +766,35 @@
       "sleepChatsConfirmYes": "Cho ngủ",
       "sleepChatsConfirmNo": "Huỷ",
       "unreadBadge": "{{count}} tin chưa đọc",
-      "unreadDot": "Có hoạt động mới"
+      "unreadDot": "Có hoạt động mới",
+      "openInbox": "Mở Hộp Tin",
+      "openInboxDescription": "Mọi app đang chờ bạn, mới nhất ở trên",
+      "jumpLatest": "Nhảy tới tin chưa đọc mới nhất",
+      "jumpLatestDescription": "Mở app vừa có tin nhắn sau cùng",
+      "focusFor": "Bật Tĩnh {{minutes}} phút",
+      "focusForDescription": "Ẩn số tin chưa đọc và tắt tiếng app tới khi hết giờ",
+      "endFocus": "Kết thúc Tĩnh",
+      "endFocusDescription": "Hiện lại số tin chưa đọc và âm thanh",
+      "muteApp": "Tắt tiếng app…",
+      "muteAppDescription": "Tắt tiếng một app 1 giờ, tới sáng mai hoặc tới khi bật lại",
+      "muteStepApp": "Chọn app",
+      "muteStepAppPlaceholder": "Chọn app cần tắt tiếng...",
+      "muteStepDuration": "Trong bao lâu",
+      "muteStepDurationPlaceholder": "Chọn thời gian tắt tiếng...",
+      "muteHour": "1 giờ",
+      "muteMorning": "Tới sáng mai (7:00)",
+      "muteForever": "Tới khi bật lại",
+      "unmute": "Bật tiếng lại"
     },
     "keyboardOnly": {
       "webPanel": "Mở/đóng app thứ {{n}} trên thanh app",
       "togglePalette": "Mở/đóng bảng lệnh",
-      "focusMode": "Bật/tắt Chế độ Tập trung",
+      "focusMode": "Bật/tắt Tĩnh",
       "editTabUrl": "Sửa địa chỉ của thẻ",
       "shortcutsOff": "Phím tắt đang tắt",
-      "shortcutsOffHint": "Nhấn Enter để mở Cài đặt và bật lại"
+      "shortcutsOffHint": "Nhấn Enter để mở Cài đặt và bật lại",
+      "inbox": "Mở/đóng Hộp Tin",
+      "latestUnread": "Nhảy tới tin chưa đọc mới nhất"
     },
     "splitWithTab": "Chia đôi với thẻ…",
     "splitWithTabDescription": "Đặt một thẻ đang mở cạnh thẻ hiện tại",

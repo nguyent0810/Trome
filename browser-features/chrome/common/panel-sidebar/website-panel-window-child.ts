@@ -22,6 +22,8 @@ import { applyWebPanelUserAgent } from "./utils/web-panel-user-agent.ts";
 import { followPanelHostActivity } from "./utils/web-panel-activity.ts";
 import { forwardPanelLiveStateEvents } from "./utils/web-panel-live-events.ts";
 import { releaseWebPanelWindow } from "./utils/web-panel-teardown.ts";
+import { routePanelLinksToPeek } from "./utils/panel-link-peek.ts";
+import { appName } from "./utils/inbox-model.ts";
 
 const PANEL_SIDEBAR_DATA_PREF_NAME = "floorp.panelSidebar.data";
 
@@ -268,6 +270,13 @@ export class WebsitePanelWindowChild {
       // its requestFullscreen() stays pending. Deny it in content instead.
       () => browser.setAttribute("disablefullscreen", "true"),
       () => WebPanelPopupNotifications.forwardFromWebPanelWindow(),
+      // Links the app opens in a new tab show in Peek when it is on.
+      () => {
+        routePanelLinksToPeek(
+          globalThis as unknown as Window,
+          appName(this.loadURL),
+        );
+      },
       // Lets content-side actors recognize pages loaded in this web panel.
       () => {
         const browserId = browser.browserId;

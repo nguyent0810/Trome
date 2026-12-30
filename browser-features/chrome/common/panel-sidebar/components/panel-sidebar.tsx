@@ -43,6 +43,7 @@ import { getWebPanelContentBrowser } from "../utils/web-panel-browser.ts";
 import { applyWebPanelUserAgent } from "../utils/web-panel-user-agent.ts";
 import { announcePanelLiveStateChange } from "../utils/web-panel-live-events.ts";
 import { forgetFocusMute } from "../utils/focus-mode-audio.ts";
+import { forgetQuietSettings } from "../utils/focus-mode-state.ts";
 
 type IdleWindow = Window & {
   requestIdleCallback(
@@ -533,6 +534,7 @@ export class CPanelSidebar {
 
   public deletePanel(panelId: string) {
     this.unloadPanel(panelId);
+    forgetQuietSettings(panelId);
     setPanelSidebarData((prev) => prev.filter((p) => p.id !== panelId));
   }
 

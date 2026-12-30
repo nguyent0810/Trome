@@ -59,12 +59,37 @@ function testNewSessionStartsFresh(): void {
   );
 }
 
+function testReleaseOnePanel(): void {
+  const ledger = new FocusMuteLedger<FakeBrowser>();
+  const a = { name: "a" };
+  const b = { name: "b" };
+  ledger.observe("a", a, false);
+  ledger.observe("b", b, false);
+  // App "a" is allowed through focus mode, or its own mute ended.
+  assertEquals(ledger.release("a")?.name, "a", "only that panel's browser");
+  assertEquals(ledger.release("a"), null, "released once");
+  assertEquals(ledger.observe("a", a, false), true, "quiet again: muted again");
+  assertEquals(restored(ledger), "b,a", "the rest is still held");
+}
+
+function testUserChoiceLastsOneQuietSpell(): void {
+  const ledger = new FocusMuteLedger<FakeBrowser>();
+  const a = { name: "a" };
+  ledger.observe("a", a, false);
+  ledger.forget("a"); // the user unmuted it by hand
+  assertEquals(ledger.observe("a", a, false), false, "not muted again now");
+  assertEquals(ledger.release("a", a), null, "quiet ends: nothing to unmute");
+  assertEquals(ledger.observe("a", a, false), true, "the next spell mutes it");
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "first sight", fn: testMutesOnlyFirstSightOfUnmuted },
     { name: "reloaded browser", fn: testReloadedBrowserIsMutedAgain },
     { name: "user toggle forgotten", fn: testUserToggleIsForgotten },
     { name: "new session", fn: testNewSessionStartsFresh },
+    { name: "release one panel", fn: testReleaseOnePanel },
+    { name: "user choice, one spell", fn: testUserChoiceLastsOneQuietSpell },
   ];
   const failures: string[] = [];
   for (const test of tests) {

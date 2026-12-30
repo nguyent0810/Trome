@@ -100,14 +100,16 @@ export function buildInboxRows(
     const asleep = !entry.loaded;
     return {
       id: entry.id,
+      url: entry.url,
       name: appName(entry.url),
       account: entry.container,
       count: asleep ? 0 : entry.unreadCount,
       dot: asleep ? false : entry.unreadDot,
       asleep,
-      since: (asleep
-        ? activity.sleptAt.get(entry.id)
-        : activity.unreadAt.get(entry.id)) ?? null,
+      since:
+        (asleep
+          ? activity.sleptAt.get(entry.id)
+          : activity.unreadAt.get(entry.id)) ?? null,
       mutedUntil: isAppMuted(mutes, entry.id, now)
         ? mutes[entry.id]
         : undefined,
@@ -153,7 +155,8 @@ export function pickLatestUnread(
     if (isAppMuted(mutes, entry.id, now)) continue;
     const at = activity.unreadAt.get(entry.id) ?? -1;
     if (
-      !best || at > best.at || (at === best.at && entry.unreadCount > best.count)
+      !best || at > best.at ||
+      (at === best.at && entry.unreadCount > best.count)
     ) {
       best = { id: entry.id, at, count: entry.unreadCount };
     }

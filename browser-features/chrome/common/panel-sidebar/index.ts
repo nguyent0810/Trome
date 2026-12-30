@@ -23,6 +23,9 @@ import { watchPanelLiveStates } from "./utils/panel-live-state.ts";
 import { installPanelRailApi } from "./utils/panel-rail-api.ts";
 import { watchFocusModeAudio } from "./utils/focus-mode-audio.ts";
 import { renderServiceCatalog } from "./components/service-catalog.tsx";
+import { renderInbox } from "./components/inbox.tsx";
+import { renderFocusBand } from "./components/focus-band.tsx";
+import { watchInbox } from "./utils/inbox-state.ts";
 
 //TODO: refactor needed
 
@@ -39,6 +42,7 @@ export default class PanelSidebar extends NoraComponentBase {
     watchAccountContainers();
     const readPanelLiveStates = watchPanelLiveStates();
     watchFocusModeAudio();
+    watchInbox();
     // Opening or closing a panel shows on the rail at once.
     createEffect(() => {
       selectedPanelId();
@@ -58,6 +62,8 @@ export default class PanelSidebar extends NoraComponentBase {
     PanelSidebarFloating.getInstance();
     new PanelSidebarHover(ctx);
     renderServiceCatalog(ctx);
+    renderInbox(ctx);
+    renderFocusBand();
     installPanelRailApi(
       (panelId) => ctx.openPanel(panelId),
       (panelId) => ctx.changePanel(panelId),

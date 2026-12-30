@@ -28,6 +28,25 @@ export class FocusMuteLedger<Browser extends object> {
     this.muted.delete(panelId);
   }
 
+  /**
+   * One panel is no longer quiet (allowed through focus mode, or its own
+   * mute ended): the browser to unmute, if it is still held. The panel is
+   * muted again the next time it is observed. Pass its `current` browser
+   * so a hand-made choice (see forget) also ends with this quiet spell.
+   */
+  release(panelId: string, current?: Browser): Browser | null {
+    const browser = this.muted.get(panelId)?.deref() ?? null;
+    this.muted.delete(panelId);
+    if (browser) this.seen.delete(browser);
+    if (current) this.seen.delete(current);
+    return browser;
+  }
+
+  /** Panels whose browser is held muted. */
+  heldPanelIds(): string[] {
+    return [...this.muted.keys()];
+  }
+
   /** End the session: what to unmute, and a clean slate for the next one. */
   takeRestorable(): [string, Browser][] {
     const entries: [string, Browser][] = [];

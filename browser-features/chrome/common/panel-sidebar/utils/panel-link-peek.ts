@@ -46,9 +46,7 @@ export function peekableUrl(spec: string | null | undefined): string | null {
 export function peekApiOf(win: unknown): PanelPeekApi | null {
   const api = (win as { gTromePeek?: { openPeek?: unknown } } | null)
     ?.gTromePeek;
-  return api && typeof api.openPeek === "function"
-    ? api as PanelPeekApi
-    : null;
+  return api && typeof api.openPeek === "function" ? api as PanelPeekApi : null;
 }
 
 type FrameParams = Parameters<BrowserDOMWindowLike["openURIInFrame"]>[1];
@@ -100,4 +98,36 @@ export function interceptPanelNewTabs<T extends BrowserDOMWindowLike>(
       return original.tabCount;
     },
   };
+}
+
+type PanelChromeWindow =
+  & Omit<Window, "browserDOMWindow" | "browsingContext">
+  & {
+    browserDOMWindow?: BrowserDOMWindowLike | null;
+    browsingContext?: { topChromeWindow?: Window | null } | null;
+  };
+
+/**
+ * In a web panel's nested window: send its new-tab links to the main
+ * window's Peek (looked up at each click, so Peek may arrive or leave later).
+ * `sourceLabel` names the app in Peek's bar ("mở từ Zalo").
+ */
+export function routePanelLinksToPeek(
+  win: Window,
+  sourceLabel: string,
+): boolean {
+  const panelWindow = win as unknown as PanelChromeWindow;
+  const original = panelWindow.browserDOMWindow;
+  if (!original) return false;
+  panelWindow.browserDOMWindow = interceptPanelNewTabs(
+    original,
+    (url, request) => {
+      const top = panelWindow.browsingContext?.topChromeWindow ?? null;
+      const api = peekApiOf(top);
+      return api
+        ? api.openPeek(url, { ...request, sourceLabel }) === true
+        : false;
+    },
+  );
+  return true;
 }

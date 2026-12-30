@@ -197,6 +197,8 @@ export type InboxActivity = {
 /** One line of the Inbox. */
 export type InboxRow = {
   id: string;
+  /** The app's address, for its icon. */
+  url: string;
   /** "Zalo". */
   name: string;
   /** Container name, "" without one. */
