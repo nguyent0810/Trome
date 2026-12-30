@@ -170,12 +170,13 @@ function InboxDialog(props: { ctx: CPanelSidebar }) {
   const selected = () =>
     rows().find((row) => row.id === selectedId()) ?? rows()[0] ?? null;
 
-  let dialog: HTMLDivElement | undefined;
+  const dialog = () => document?.getElementById(INBOX_POPUP_ID) ?? null;
   const rowButtons = (): HTMLElement[] => [
-    ...(dialog?.querySelectorAll<HTMLElement>(".trome-inbox-row") ?? []),
+    ...(dialog()?.querySelectorAll<HTMLElement>(".trome-inbox-row") ?? []),
   ];
   const focusables = (): HTMLElement[] => [
-    ...(dialog?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? []),
+    ...(dialog()?.querySelectorAll<HTMLElement>("button:not([disabled])") ??
+      []),
   ];
 
   const openApp = (panelId: string) => {
@@ -226,7 +227,7 @@ function InboxDialog(props: { ctx: CPanelSidebar }) {
   /** A click outside the Inbox (and its button) closes it. */
   const onWindowMouseDown = (event: MouseEvent) => {
     const target = event.composedTarget as Node | null ?? event.target as Node;
-    if (dialog?.contains(target)) return;
+    if (dialog()?.contains(target)) return;
     if (document.getElementById(INBOX_BUTTON_ID)?.contains(target)) return;
     closeInbox();
   };
@@ -234,7 +235,7 @@ function InboxDialog(props: { ctx: CPanelSidebar }) {
     globalThis.addEventListener("keydown", onWindowKeyDown, true);
     globalThis.addEventListener("mousedown", onWindowMouseDown, true);
     // Keyboard users land on the newest row (or the footer when empty).
-    (rowButtons()[0] ?? focusables()[0])?.focus();
+    requestAnimationFrame(() => (rowButtons()[0] ?? focusables()[0])?.focus());
   });
   onCleanup(() => {
     globalThis.removeEventListener("keydown", onWindowKeyDown, true);
@@ -255,7 +256,6 @@ function InboxDialog(props: { ctx: CPanelSidebar }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="trome-inbox-title"
-      ref={dialog}
       onKeyDown={onKeyDown}
     >
       <header class="trome-inbox-header">
@@ -280,10 +280,10 @@ function InboxDialog(props: { ctx: CPanelSidebar }) {
               : t("startFocus", { minutes: HEADER_FOCUS_MINUTES }))}
         </button>
       </header>
-      <Show
-        when={rows().length > 0}
-        fallback={<p class="trome-inbox-empty">{(lang(), t("empty"))}</p>}
-      >
+      <Show when={!rows().some((row) => !row.asleep)}>
+        <p class="trome-inbox-empty">{(lang(), t("empty"))}</p>
+      </Show>
+      <Show when={rows().length > 0}>
         <div class="trome-inbox-list" role="list">
           <For each={rows()}>
             {(row) => {

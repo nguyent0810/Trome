@@ -12,7 +12,11 @@ import { PanelSidebarAddModal } from "./components/panel-sidebar-modal";
 import { PanelSidebarFloating } from "./components/floating";
 import { PanelSidebarHover } from "./components/overlay-hover";
 import { WebPanelPopupNotifications } from "./utils/web-panel-popup-notifications";
-import { isPanelSidebarEnabled, selectedPanelId } from "./data/data";
+import {
+  isPanelSidebarEnabled,
+  panelSidebarData,
+  selectedPanelId,
+} from "./data/data";
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 import { createEffect, onCleanup } from "solid-js";
 import {
@@ -26,6 +30,8 @@ import { renderServiceCatalog } from "./components/service-catalog.tsx";
 import { renderInbox } from "./components/inbox.tsx";
 import { renderFocusBand } from "./components/focus-band.tsx";
 import { watchInbox } from "./utils/inbox-state.ts";
+import { routeWebPanelLinksToPeek } from "./utils/panel-link-peek.ts";
+import { appName } from "./utils/inbox-model.ts";
 
 //TODO: refactor needed
 
@@ -64,6 +70,9 @@ export default class PanelSidebar extends NoraComponentBase {
     renderServiceCatalog(ctx);
     renderInbox(ctx);
     renderFocusBand();
+    // Links a chat app opens in a new tab show in Peek ("Ghé xem") when that
+    // feature is present and on; otherwise they open as tabs, as before.
+    onCleanup(routeWebPanelLinksToPeek(window, webPanelLinkLabel));
     installPanelRailApi(
       (panelId) => ctx.openPanel(panelId),
       (panelId) => ctx.changePanel(panelId),
@@ -132,4 +141,16 @@ function afterDelayedStartup(callback: () => void): () => void {
       // Already removed after startup.
     }
   };
+}
+
+/** The app's name when `openerBrowser` is a web panel's page, else null. */
+function webPanelLinkLabel(openerBrowser: unknown): string | null {
+  const owner = (openerBrowser as { ownerGlobal?: Window } | null)
+    ?.ownerGlobal as
+      | (Window & { floorpWebPanelWindow?: unknown })
+      | undefined;
+  if (!owner || owner.floorpWebPanelWindow !== true) return null;
+  const panelId = owner.document?.documentElement?.getAttribute("taskbartab");
+  const panel = panelSidebarData().find((p) => p.id === panelId);
+  return panel?.url ? appName(panel.url) : "";
 }

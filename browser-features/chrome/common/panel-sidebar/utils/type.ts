@@ -220,6 +220,8 @@ export type PanelPeekRequest = {
   /** The panel's container, so the right account is used. */
   userContextId: number;
   triggeringPrincipal: unknown;
+  /** The browser whose page opened the link. */
+  openerBrowser: unknown;
 };
 
 /** The part of Peek's `window.gTromePeek` a web panel uses. */
@@ -245,6 +247,7 @@ export type BrowserDOMWindowLike = {
     params: {
       openerOriginAttributes?: { userContextId?: number } | null;
       triggeringPrincipal?: unknown;
+      openerBrowser?: unknown;
     } | null,
     where: number,
     flags: number,
@@ -255,6 +258,7 @@ export type BrowserDOMWindowLike = {
     params: {
       openerOriginAttributes?: { userContextId?: number } | null;
       triggeringPrincipal?: unknown;
+      openerBrowser?: unknown;
     } | null,
     where: number,
     flags: number,

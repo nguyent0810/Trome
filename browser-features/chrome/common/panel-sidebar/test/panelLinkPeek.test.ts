@@ -7,6 +7,7 @@ import {
   OPEN_NEWWINDOW,
   peekableUrl,
   peekApiOf,
+  routeWebPanelLinksToPeek,
 } from "../utils/panel-link-peek.ts";
 import type { BrowserDOMWindowLike } from "../utils/type.ts";
 import {
@@ -52,7 +53,11 @@ function uri(spec: string) {
 }
 
 function testPeekableUrl(): void {
-  assertEquals(peekableUrl("https://a.example/x"), "https://a.example/x", "https");
+  assertEquals(
+    peekableUrl("https://a.example/x"),
+    "https://a.example/x",
+    "https",
+  );
   assertEquals(peekableUrl("http://a.example/"), "http://a.example/", "http");
   assertEquals(peekableUrl("about:blank"), null, "about:blank opens a tab");
   assertEquals(peekableUrl("javascript:1"), null, "scripts never");
@@ -104,7 +109,13 @@ function testFallsBackToTab(): void {
   const calls: string[] = [];
   const declined = interceptPanelNewTabs(fakeDOMWindow(calls), () => false);
   assertEquals(
-    declined.openURIInFrame(uri("https://a.example/"), params, OPEN_NEWTAB, 0, ""),
+    declined.openURIInFrame(
+      uri("https://a.example/"),
+      params,
+      OPEN_NEWTAB,
+      0,
+      "",
+    ),
     OPENED,
     "Peek off or missing: a tab as before",
   );
@@ -112,11 +123,21 @@ function testFallsBackToTab(): void {
     throw new Error("broken peek");
   });
   assertEquals(
-    throwing.openURIInFrame(uri("https://b.example/"), params, OPEN_NEWTAB, 0, ""),
+    throwing.openURIInFrame(
+      uri("https://b.example/"),
+      params,
+      OPEN_NEWTAB,
+      0,
+      "",
+    ),
     OPENED,
     "a failing Peek never loses the link",
   );
-  assertEquals(calls.join(), "open:https://a.example/,open:https://b.example/", "tabs");
+  assertEquals(
+    calls.join(),
+    "open:https://a.example/,open:https://b.example/",
+    "tabs",
+  );
 }
 
 function testLeavesOtherOpensAlone(): void {
@@ -126,7 +147,13 @@ function testLeavesOtherOpensAlone(): void {
     asked++;
     return true;
   });
-  wrapped.openURIInFrame(uri("https://a.example/"), params, OPEN_NEWWINDOW, 0, "");
+  wrapped.openURIInFrame(
+    uri("https://a.example/"),
+    params,
+    OPEN_NEWWINDOW,
+    0,
+    "",
+  );
   wrapped.openURIInFrame(uri("https://a.example/"), params, 4, 0, "");
   wrapped.openURIInFrame(uri("about:blank"), params, OPEN_NEWTAB, 0, "");
   wrapped.createContentWindowInFrame(null, params, OPEN_NEWTAB, 0, "");
@@ -136,6 +163,56 @@ function testLeavesOtherOpensAlone(): void {
   assertEquals(wrapped.canClose(), true, "canClose delegates");
 }
 
+function testMainWindowRouteOnlyTakesPanelLinks(): void {
+  const calls: string[] = [];
+  const panelBrowser = { panel: true };
+  const tabBrowser = { panel: false };
+  const peeked: string[] = [];
+  const win = {
+    browserDOMWindow: fakeDOMWindow(calls),
+    gTromePeek: {
+      openPeek: (url: string, opts?: { sourceLabel?: string }) => {
+        peeked.push(`${url}@${opts?.sourceLabel}`);
+        return true;
+      },
+    },
+  };
+  const restore = routeWebPanelLinksToPeek(
+    win as unknown as Window,
+    (opener) => (opener as { panel?: boolean } | null)?.panel ? "Zalo" : null,
+  );
+  const bdw = win.browserDOMWindow;
+  assertEquals(
+    bdw.openURIInFrame(
+      uri("https://a.example/"),
+      { ...params, openerBrowser: panelBrowser },
+      OPEN_NEWTAB,
+      0,
+      "",
+    ),
+    null,
+    "a link from a web panel goes to Peek",
+  );
+  assertEquals(
+    bdw.openURIInFrame(
+      uri("https://b.example/"),
+      { ...params, openerBrowser: tabBrowser },
+      OPEN_NEWTAB,
+      0,
+      "",
+    ),
+    OPENED,
+    "a link from an ordinary tab opens a tab",
+  );
+  assertEquals(
+    peeked.join(),
+    "https://a.example/@Zalo",
+    "labelled with the app",
+  );
+  restore();
+  assert(win.browserDOMWindow !== bdw, "the original is put back");
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "peekable url", fn: testPeekableUrl },
@@ -143,6 +220,10 @@ export function runAllTests(): void {
     { name: "peek takes new-tab links", fn: testPeekTakesNewTabLinks },
     { name: "falls back to a tab", fn: testFallsBackToTab },
     { name: "leaves other opens alone", fn: testLeavesOtherOpensAlone },
+    {
+      name: "main window: panel links only",
+      fn: testMainWindowRouteOnlyTakesPanelLinks,
+    },
   ];
   const failures: string[] = [];
   for (const test of tests) {

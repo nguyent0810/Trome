@@ -55,6 +55,7 @@ function requestOf(params: FrameParams): PanelPeekRequest {
   return {
     userContextId: params?.openerOriginAttributes?.userContextId ?? 0,
     triggeringPrincipal: params?.triggeringPrincipal ?? null,
+    openerBrowser: params?.openerBrowser ?? null,
   };
 }
 
@@ -100,34 +101,39 @@ export function interceptPanelNewTabs<T extends BrowserDOMWindowLike>(
   };
 }
 
-type PanelChromeWindow =
-  & Omit<Window, "browserDOMWindow" | "browsingContext">
-  & {
-    browserDOMWindow?: BrowserDOMWindowLike | null;
-    browsingContext?: { topChromeWindow?: Window | null } | null;
-  };
+type BrowserWindowLike = {
+  browserDOMWindow?: BrowserDOMWindowLike | null;
+  gTromePeek?: unknown;
+};
 
 /**
- * In a web panel's nested window: send its new-tab links to the main
- * window's Peek (looked up at each click, so Peek may arrive or leave later).
- * `sourceLabel` names the app in Peek's bar ("mở từ Zalo").
+ * In a browser window: links a web panel opens in a new tab (Gecko asks the
+ * top window's `browserDOMWindow`, with the panel's content browser as the
+ * opener) go to this window's Peek. `labelFor` names the app for a panel's
+ * opener browser and returns null for anything else, which opens as before.
+ * Returns the function that puts the original back.
  */
-export function routePanelLinksToPeek(
+export function routeWebPanelLinksToPeek(
   win: Window,
-  sourceLabel: string,
-): boolean {
-  const panelWindow = win as unknown as PanelChromeWindow;
-  const original = panelWindow.browserDOMWindow;
-  if (!original) return false;
-  panelWindow.browserDOMWindow = interceptPanelNewTabs(
-    original,
-    (url, request) => {
-      const top = panelWindow.browsingContext?.topChromeWindow ?? null;
-      const api = peekApiOf(top);
-      return api
-        ? api.openPeek(url, { ...request, sourceLabel }) === true
-        : false;
-    },
-  );
-  return true;
+  labelFor: (openerBrowser: unknown) => string | null,
+): () => void {
+  const target = win as unknown as BrowserWindowLike;
+  const original = target.browserDOMWindow;
+  if (!original) return () => {};
+  const wrapped = interceptPanelNewTabs(original, (url, request) => {
+    const sourceLabel = labelFor(request.openerBrowser);
+    if (sourceLabel === null) return false;
+    const api = peekApiOf(target);
+    return api
+      ? api.openPeek(url, {
+        userContextId: request.userContextId,
+        triggeringPrincipal: request.triggeringPrincipal,
+        sourceLabel,
+      }) === true
+      : false;
+  });
+  target.browserDOMWindow = wrapped;
+  return () => {
+    if (target.browserDOMWindow === wrapped) target.browserDOMWindow = original;
+  };
 }
