@@ -32,6 +32,7 @@ import { renderFocusBand } from "./components/focus-band.tsx";
 import { watchInbox } from "./utils/inbox-state.ts";
 import { routeWebPanelLinksToPeek } from "./utils/panel-link-peek.ts";
 import { appName } from "./utils/inbox-model.ts";
+import { getWebPanelContentBrowser } from "./utils/web-panel-browser.ts";
 
 //TODO: refactor needed
 
@@ -143,14 +144,15 @@ function afterDelayedStartup(callback: () => void): () => void {
   };
 }
 
-/** The app's name when `openerBrowser` is a web panel's page, else null. */
+/**
+ * The app's name when `openerBrowser` is the page browser of one of this
+ * window's web panels, else null. Compared by identity: the panel window's
+ * own globals are not visible from here.
+ */
 function webPanelLinkLabel(openerBrowser: unknown): string | null {
-  const owner = (openerBrowser as { ownerGlobal?: Window } | null)
-    ?.ownerGlobal as
-      | (Window & { floorpWebPanelWindow?: unknown })
-      | undefined;
-  if (!owner || owner.floorpWebPanelWindow !== true) return null;
-  const panelId = owner.document?.documentElement?.getAttribute("taskbartab");
-  const panel = panelSidebarData().find((p) => p.id === panelId);
-  return panel?.url ? appName(panel.url) : "";
+  if (!openerBrowser) return null;
+  const panel = panelSidebarData().find((p) =>
+    p.type === "web" && getWebPanelContentBrowser(p.id) === openerBrowser
+  );
+  return panel ? appName(panel.url ?? "") : null;
 }
