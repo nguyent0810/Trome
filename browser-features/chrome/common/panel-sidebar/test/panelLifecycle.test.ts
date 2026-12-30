@@ -115,7 +115,7 @@ function testChatPresetsKeepRunning(): void {
   const kept = socialPresetPanels().filter((p) => p.keepAlive).map((p) => p.id);
   assertEquals(
     kept.join(","),
-    "social-messenger,social-zalo,social-whatsapp,social-telegram",
+    "social-messenger,social-zalo,social-whatsapp,social-slack,social-telegram",
     "chat apps keep running; feeds and mail do not",
   );
 }

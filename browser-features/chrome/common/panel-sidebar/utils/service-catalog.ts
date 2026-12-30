@@ -134,6 +134,7 @@ export const SERVICE_CATALOG: readonly CatalogService[] = Object.freeze([
     group: presetGroup("slack"),
     hosts: ["app.slack.com"],
     color: "#4A154B",
+    keepAlive: true,
   }),
   entry({
     key: "teams",
