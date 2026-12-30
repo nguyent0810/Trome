@@ -20,12 +20,24 @@ import {
   runTests,
   type TestCase,
 } from "../../../../chrome/test/utils/test_harness.ts";
+import appSource from "../../../src/App.tsx?raw";
 import {
-  SETTINGS_ROUTES,
   TROME_GROUPS,
   TROME_ROUTE,
   visibleItems,
 } from "../../../src/app/trome/groups.ts";
+import {
+  MEMORY_INDICATOR_PREF,
+  PEEK_PREF,
+  TROME_SWITCHES,
+} from "../../../src/app/trome/switches.ts";
+
+/** The routes App.tsx really declares, with a leading slash. */
+function appRoutes(): string[] {
+  return [...appSource.matchAll(/<Route\s+path="([^"]+)"/g)].map((m) =>
+    m[1].startsWith("/") ? m[1] : `/${m[1]}`
+  );
+}
 
 /** Reads a dotted i18n key out of a locale table. */
 function lookup(table: unknown, key: string): unknown {
@@ -45,6 +57,7 @@ function testFiveGroupsInOrder(): void {
     "Giao diện, Ứng dụng, Thông báo và Tĩnh, Bộ nhớ, Phím tắt",
   );
   assertEquals(TROME_ROUTE, "/trome", "the page has its own route");
+  assert(appRoutes().includes(TROME_ROUTE), "App.tsx declares /trome");
 }
 
 function testLinksGoToExistingPages(): void {
@@ -53,7 +66,7 @@ function testLinksGoToExistingPages(): void {
     for (const item of group.items) {
       if (item.kind === "link" && item.to.startsWith("/")) {
         assert(
-          SETTINGS_ROUTES.includes(item.to),
+          appRoutes().includes(item.to),
           `${group.id}/${item.id} links to a real page: ${item.to}`,
         );
       }
@@ -119,6 +132,63 @@ function testRequiredSwitchesStayWhileLoading(): void {
   );
 }
 
+function testEverySwitchHasAnAdapter(): void {
+  for (const group of TROME_GROUPS) {
+    for (const item of group.items) {
+      if (item.kind === "switch") {
+        assert(
+          TROME_SWITCHES[item.id],
+          `${item.id} reads and writes a setting`,
+        );
+      }
+    }
+  }
+}
+
+/** Runs `fn` with `name` cleared, then restores the user value. */
+async function withPrefCleared(
+  name: string,
+  fn: () => Promise<void>,
+): Promise<void> {
+  const had = Services.prefs.prefHasUserValue(name);
+  const value = had ? Services.prefs.getBoolPref(name) : false;
+  Services.prefs.clearUserPref(name);
+  try {
+    await fn();
+  } finally {
+    if (had) Services.prefs.setBoolPref(name, value);
+    else Services.prefs.clearUserPref(name);
+  }
+}
+
+async function testPrefAdapters(): Promise<void> {
+  if (Services.prefs.getPrefType(PEEK_PREF) === Services.prefs.PREF_INVALID) {
+    assertEquals(
+      await TROME_SWITCHES.peek.read(),
+      null,
+      "Peek is not shipped: its switch reads null and stays hidden",
+    );
+  }
+  await withPrefCleared(MEMORY_INDICATOR_PREF, async () => {
+    assertEquals(
+      await TROME_SWITCHES.memoryIndicator.read(),
+      true,
+      "the memory line is on by default",
+    );
+    await TROME_SWITCHES.memoryIndicator.write(false);
+    assertEquals(
+      Services.prefs.getBoolPref(MEMORY_INDICATOR_PREF),
+      false,
+      "the switch writes the pref the tab column reads",
+    );
+    assertEquals(
+      await TROME_SWITCHES.memoryIndicator.read(),
+      false,
+      "and reads it back",
+    );
+  });
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "five groups in order", fn: testFiveGroupsInOrder },
@@ -135,6 +205,8 @@ export async function runAllTests(): Promise<void> {
       name: "a missing pref hides its switch",
       fn: testMissingPrefHidesTheSwitch,
     },
+    { name: "every switch has an adapter", fn: testEverySwitchHasAnAdapter },
+    { name: "pref adapters read and write", fn: testPrefAdapters },
     {
       name: "shipped switches show while loading",
       fn: testRequiredSwitchesStayWhileLoading,

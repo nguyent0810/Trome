@@ -15,18 +15,6 @@ export type { TromeGroup, TromeItem, TromeSwitchId };
 
 export const TROME_ROUTE = "/trome";
 
-/** Settings pages the groups may link to (see App.tsx). */
-export const SETTINGS_ROUTES: readonly string[] = [
-  "/overview/home",
-  "/features/design",
-  "/features/design/chrome-extras",
-  "/features/sidebar",
-  "/features/workspaces",
-  "/features/shortcuts",
-  "/features/command-palette",
-  "/features/performance",
-];
-
 export const TROME_GROUPS: readonly TromeGroup[] = [
   {
     id: "appearance",
