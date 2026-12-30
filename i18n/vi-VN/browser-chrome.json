@@ -1,4 +1,9 @@
 {
+  "tray": {
+    "open": "Mở Trome",
+    "closeToTray": "Vẫn chạy khi đóng cửa sổ",
+    "quit": "Thoát Trome"
+  },
   "tab-refresh": {
     "reload": "Reload tab"
   },
