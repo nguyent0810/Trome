@@ -83,11 +83,11 @@ function turnOffAutoEnabledWebAppsOnce(): void {
     if (Services.prefs.getBoolPref(WEB_APPS_DEFAULT_MIGRATION_PREF, false)) {
       return;
     }
-    Services.prefs.setBoolPref(WEB_APPS_DEFAULT_MIGRATION_PREF, true);
     const store = Services.dirsvc.get("ProfD", Ci.nsIFile);
     store.append("ssb");
     store.append("ssb.json");
     const storeBytes = store.exists() ? store.fileSize : 0;
+    Services.prefs.setBoolPref(WEB_APPS_DEFAULT_MIGRATION_PREF, true);
     if (
       shouldTurnOffAutoEnabledWebApps({
         hasUserValue: Services.prefs.prefHasUserValue(PWA_ENABLED_PREF),

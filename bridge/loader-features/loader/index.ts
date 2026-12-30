@@ -96,8 +96,11 @@ export default async function initScripts() {
   const idlePhase = startIdleModules(idle).finally(() =>
     _rejectOtherLoadStates()
   );
-  // Tests start right after this function returns and expect every feature.
-  if (import.meta.env.MODE?.startsWith("test")) {
+  // Test runs (chrome_root sets this marker before the loader) start right
+  // after this function returns and expect every feature to be running.
+  if (
+    Services.prefs.getStringPref("nora.startup.mode", "").startsWith("test")
+  ) {
     await idlePhase;
   }
 }
