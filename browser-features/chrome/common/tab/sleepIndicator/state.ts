@@ -8,6 +8,7 @@
 /** The parts of a Gecko `<tab>` read here. */
 export interface SleepTabLike {
   selected?: boolean;
+  localName?: string;
   hasAttribute(name: string): boolean;
 }
 
@@ -40,4 +41,15 @@ export function withSleepHint(
     return tooltip;
   }
   return tooltip ? `${tooltip}\n${hint}` : hint;
+}
+
+/**
+ * The hint for Firefox's tab hover preview, which replaces the tooltip on
+ * hover. `anchor` is the element the preview panel points at.
+ */
+export function previewHint(
+  anchor: SleepTabLike | null | undefined,
+  hint: string,
+): string {
+  return anchor?.localName === "tab" && isTabAsleep(anchor) ? hint : "";
 }

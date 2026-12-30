@@ -10,9 +10,12 @@
 import {
   countSleepingTabs,
   isTabAsleep,
+  previewHint,
   withSleepHint,
 } from "../sleepIndicator/state.ts";
+import sleepStyle from "../sleepIndicator/style.css?raw";
 import {
+  assert,
   assertEquals,
   runTests,
   type TestCase,
@@ -21,6 +24,7 @@ import {
 function tab(attrs: string[], selected = false) {
   return {
     selected,
+    localName: "tab",
     hasAttribute: (name: string) => attrs.includes(name),
   };
 }
@@ -75,11 +79,38 @@ function testTooltipGetsTheHint(): void {
   );
 }
 
+/**
+ * Firefox's hover preview replaces the tooltip on hover, so the preview
+ * panel carries the hint for the tab it is anchored to.
+ */
+function testPreviewHint(): void {
+  assertEquals(previewHint(tab(["pending"]), HINT), HINT, "asleep anchor");
+  assertEquals(previewHint(tab([]), HINT), "", "awake anchor");
+  assertEquals(previewHint(null, HINT), "", "no anchor");
+  assertEquals(
+    previewHint({ hasAttribute: () => true, localName: "tab-group" }, HINT),
+    "",
+    "only tabs",
+  );
+}
+
+/** Only the favicon fades: the label keeps its full text contrast. */
+function testOnlyTheIconFades(): void {
+  const css = sleepStyle.replace(/\s+/g, " ");
+  assert(css.includes("opacity: 0.55"), "the icon fades to 55 %");
+  assert(
+    !css.includes(".tab-label-container"),
+    "the label is not faded, so tab text keeps AA contrast",
+  );
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "an unloaded tab is asleep", fn: testPendingTabIsAsleep },
     { name: "counts sleeping tabs", fn: testCountsSleepingTabs },
     { name: "the tooltip says the tab sleeps", fn: testTooltipGetsTheHint },
+    { name: "the hover preview says the tab sleeps", fn: testPreviewHint },
+    { name: "only the icon fades", fn: testOnlyTheIconFades },
   ];
   await runTests("tabSleepIndicator.test.ts", tests);
 }

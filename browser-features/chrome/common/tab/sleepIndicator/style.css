@@ -2,13 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* Sleeping tabs: faded to 55 % with a small moon on the favicon, so the
+/* Sleeping tabs: the favicon fades to 55 % (the label keeps full
+ * contrast) with a small moon on the favicon, so the
  * state never rests on the fade alone (the tooltip and the accessible
  * description also say so). Only opacity changes, at the shared Trome
  * duration; Firefox's own 1 s grayscale fade is shortened to match. */
 
 .tabbrowser-tab[pending]:not([selected]) {
-  & :is(.tab-icon-image, .tab-label-container) {
+  & .tab-icon-image {
     opacity: 0.55;
     transition: opacity var(--trome-duration, 150ms) ease-out;
   }
@@ -35,6 +36,13 @@
   }
 }
 
+/* The hint in Firefox's tab hover preview. */
+.trome-tab-preview-sleep {
+  margin-top: 2px;
+  font-size: 0.9em;
+  color: var(--trome-text-muted, inherit);
+}
+
 /* A tab playing sound: the speaker in jade. */
 .tab-audio-button[soundplaying]:not([muted]) {
   color: var(--trome-accent, currentColor);
@@ -47,7 +55,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabbrowser-tab[pending]:not([selected]) :is(.tab-icon-image, .tab-label-container) {
+  .tabbrowser-tab[pending]:not([selected]) .tab-icon-image {
     transition: none;
   }
 }

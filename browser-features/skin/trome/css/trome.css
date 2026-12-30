@@ -360,11 +360,6 @@
       grid-auto-rows: 44px;
       column-gap: 4px;
     }
-
-    .tab-background {
-      margin-inline: 0;
-      border-radius: var(--trome-radius);
-    }
   }
 }
 
