@@ -19,7 +19,9 @@
         "aboutNoraneko": "About Noraneko",
         "debug": "Debug",
         "overview": "Overview",
-        "features": "Features"
+        "features": "Features",
+        "advanced": "Advanced",
+        "trome": "Trome"
     },
     "pages": {
         "home": "Home",
@@ -46,7 +48,8 @@
             "matchedText": "Matched Text",
             "results": "Search Results"
         },
-        "commandPalette": "Command Palette"
+        "commandPalette": "Command Palette",
+        "trome": "Trome"
     },
     "home": {
         "welcome": "Welcome, {{name}} 👋",
@@ -1174,6 +1177,95 @@
             "reservedHistorySearch": "Search History",
             "errorReserved": "This prefix is reserved and cannot be used.",
             "errorWhitespace": "The prefix cannot contain spaces or other whitespace."
+        }
+    },
+    "trome": {
+        "title": "Trome",
+        "description": "The settings you change most, in one place. Every switch here drives the same setting as its full page.",
+        "open": "Open",
+        "saveFailed": "Could not save this setting. Try again.",
+        "groups": {
+            "appearance": {
+                "title": "Appearance"
+            },
+            "apps": {
+                "title": "Apps"
+            },
+            "notifications": {
+                "title": "Notifications and Quiet"
+            },
+            "memory": {
+                "title": "Memory"
+            },
+            "shortcuts": {
+                "title": "Shortcuts"
+            }
+        },
+        "items": {
+            "verticalTabs": {
+                "label": "Vertical tabs",
+                "description": "Tabs in a column on the left. Turn off for tabs along the top."
+            },
+            "design": {
+                "label": "Tabs and appearance",
+                "description": "Theme, tab bar position and pinned tabs."
+            },
+            "chromeExtras": {
+                "label": "Toolbar tweaks",
+                "description": "Hide or move single parts of the window frame."
+            },
+            "appRail": {
+                "label": "App bar",
+                "description": "Your chat and mail apps on the right edge."
+            },
+            "appSleepOnClose": {
+                "label": "Unload apps when closed",
+                "description": "Closing an app panel frees its memory. Apps set to keep running still get messages."
+            },
+            "appRailSettings": {
+                "label": "App bar settings",
+                "description": "Position, width, hover and how long hidden apps stay awake."
+            },
+            "peek": {
+                "label": "Peek",
+                "description": "Links from an app open in a floating card instead of a new tab."
+            },
+            "focusShortcut": {
+                "label": "Quiet shortcut",
+                "description": "Quiet hides badges and sounds; turn it on from the leaf button on the app bar or a shortcut."
+            },
+            "siteNotifications": {
+                "label": "Site notifications",
+                "description": "Which sites may show notifications (Firefox settings)."
+            },
+            "smartSleep": {
+                "label": "Smart tab sleep",
+                "description": "Background tabs you have not used for a while sleep to free memory."
+            },
+            "memoryIndicator": {
+                "label": "Memory line under the tabs",
+                "description": "Shows browser memory and what is asleep. Read at most every 30 seconds, only while the tab column is open."
+            },
+            "idleReclaim": {
+                "label": "Reclaim memory when idle",
+                "description": "Frees caches after the browser has been idle for a while."
+            },
+            "performance": {
+                "label": "Performance",
+                "description": "Sleep mode, sites that always stay awake and heavy features."
+            },
+            "keyboardShortcuts": {
+                "label": "Custom shortcuts",
+                "description": "Turn the shortcuts you set up on or off."
+            },
+            "shortcutEditor": {
+                "label": "Edit shortcuts",
+                "description": "Alt+K command palette, Alt+1…9 apps and your own keys."
+            },
+            "commandPalette": {
+                "label": "Command palette",
+                "description": "What Alt+K searches and shows."
+            }
         }
     }
 }

@@ -62,6 +62,13 @@
    * the panel-sidebar sheet and command palette read. */
   --trome-badge: #D1343F;
   --trome-unread: var(--trome-badge);
+  /* "Tán Rừng" unread count: a brighter red on the dark ground. White on
+   * #E5484D is only 3.9:1, so the dark number uses the ground colour
+   * (4.5:1); light keeps white on #C62B36 (5.5:1). Use both together. */
+  --trome-unread-bg: light-dark(#C62B36, #E5484D);
+  --trome-on-unread: light-dark(#FFFFFF, #0A1A24);
+  /* Floating layers (Hộp Tin, Ghé xem, palette): opaque, never blurred. */
+  --trome-overlay: light-dark(#F9FCF8, #15303C);
   --trome-accent-ring: color-mix(in srgb, var(--trome-accent) 30%, transparent);
   --trome-accent-soft: color-mix(in srgb, var(--trome-accent) 14%, transparent);
 
@@ -80,6 +87,8 @@
 
   --trome-radius: 10px;
   --trome-radius-small: 8px;
+  /* The page card. */
+  --trome-radius-card: 14px;
   --trome-gap: 8px;
   --trome-duration: 150ms;
   /* ease-out */
@@ -164,6 +173,20 @@
   border-top: none;
 }
 
+/* One 44 px row on top. With vertical tabs the nav bar is the only bar (the
+ * bookmarks bar only shows on new tabs), and the address field is capped at
+ * 640 px and centred in the room it has. Customize mode keeps every item. */
+#nav-bar:not([customizing]) {
+  min-height: 44px;
+}
+
+@media -moz-pref("sidebar.verticalTabs") {
+  #nav-bar:not([customizing]) #urlbar-container {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+}
+
 /* Bookmarks toolbar: compact chips (hover colors come from the tokens). */
 #PersonalToolbar {
   padding-block: 0 4px;
@@ -187,11 +210,11 @@
   }
 
   #tabbrowser-tabpanels .browserContainer {
-    --content-area-start-radius: var(--trome-radius);
+    --content-area-start-radius: var(--trome-radius-card);
     /* Firefox rounds and borders single corners with far more specific
      * selectors (sidebar shown, AI window, ...); the card needs all four. */
     border: none !important;
-    border-radius: var(--trome-radius) !important;
+    border-radius: var(--trome-radius-card) !important;
     outline: 1px solid var(--trome-border);
     outline-offset: -1px;
     box-shadow: var(--trome-shadow-sm);
@@ -325,6 +348,27 @@
   color: var(--trome-text-muted);
 }
 
+/* Pinned tabs in the open vertical column: a grid of four 40 px favicon
+ * cells (Ctrl+1...8 open them, as in Firefox). The expand-on-hover sidebar
+ * keeps Firefox's single column. */
+@media not -moz-pref("sidebar.visibility", "expand-on-hover") {
+  #tabbrowser-tabs[orient="vertical"][expanded] > #pinned-tabs-container {
+    --tab-pinned-min-width-expanded: 40px;
+
+    &::part(items-wrapper) {
+      grid-template-columns: repeat(4, minmax(40px, 1fr));
+      grid-auto-rows: 44px;
+      column-gap: 4px;
+    }
+  }
+}
+
+/* The collapsed column has no close buttons: they sit too close to the
+ * icon and get clicked by mistake. Middle-click and Ctrl+W still close. */
+#tabbrowser-tabs[orient="vertical"]:not([expanded]) .tab-close-button {
+  display: none;
+}
+
 /* The drag-to-pin promo card is a one-time hint that takes a lot of room. */
 #drag-to-pin-promo-card {
   display: none;
@@ -427,8 +471,9 @@ panel[type="arrow"] {
 }
 
 @media not (forced-colors: active) {
+  /* Menus and panels are floating layers: the opaque overlay tone. */
   :root:not([lwtheme]) :is(menupopup, panel) {
-    --panel-background-color: var(--trome-raised);
+    --panel-background-color: var(--trome-overlay);
     --panel-text-color: var(--trome-text);
     --panel-border-color: var(--trome-border);
   }

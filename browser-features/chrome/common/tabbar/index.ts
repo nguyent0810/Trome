@@ -11,6 +11,8 @@ import {
   TABBAR_MODIFY_CSS_ELEMENT_ID,
 } from "./tabbbar-style/tabbar-style-element.tsx";
 import { config } from "#features-chrome/common/designs/configs.ts";
+import { TabMemoryIndicator } from "./memory-indicator/index.ts";
+import { onCleanup } from "solid-js";
 
 /**
  * Inserts, replaces, or removes the positional tabbar stylesheet without
@@ -58,5 +60,7 @@ export default class TabBar extends NoraComponentBase {
   init() {
     new TabbarStyleClass();
     new MultirowTabbarClass();
+    const memoryIndicator = new TabMemoryIndicator();
+    onCleanup(() => memoryIndicator.dispose());
   }
 }

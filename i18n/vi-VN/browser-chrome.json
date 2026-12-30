@@ -1,4 +1,13 @@
 {
+  "peek": {
+    "title": "Ghé xem",
+    "split": "Chia đôi",
+    "splitTooltip": "Đặt cạnh thẻ đang xem",
+    "openAsTab": "Mở thành thẻ",
+    "openAsTabTooltip": "Mở thành thẻ (Ctrl+Enter). Trang sẽ được tải lại.",
+    "closeTooltip": "Đóng (Esc)",
+    "openedFrom": "· mở từ {{source}}"
+  },
   "tab-refresh": {
     "reload": "Tải lại thẻ"
   },
@@ -15,6 +24,11 @@
     "openButton": "Open Floorp Hub — Thiết kế"
   },
   "workspaces": {
+    "trome": {
+      "workSpace": "Công việc",
+      "newWorkSpace": "Không gian mới: Công việc",
+      "newWorkSpaceTooltip": "Thẻ mới trong không gian này dùng tài khoản Công việc riêng, nên các trang sẽ cần đăng nhập lại."
+    },
     "modal": {
       "name": "Tên",
       "name-placeholder": "Nhập tên cho không gian làm việc",
@@ -801,5 +815,16 @@
     "splitWithTabStepLabel": "Chọn thẻ để đặt cạnh thẻ này",
     "splitWithTabStepPlaceholder": "Gõ tên thẻ…"
   },
-  "commandPaletteReadings": {}
+  "commandPaletteReadings": {},
+  "tab-sleep": {
+    "hint": "Đang ngủ, bấm để đánh thức"
+  },
+  "tromeMemory": {
+    "tabs": "{{count}} thẻ",
+    "apps": "{{count}} app",
+    "asleep": "{{list}} đang ngủ",
+    "summary": "{{memory}} · {{asleep}}",
+    "tooltip": "RAM của cả trình duyệt (mọi cửa sổ), và những gì đang ngủ: thẻ của cửa sổ này và các app. Bấm để mở Cài đặt › Hiệu năng.",
+    "measuring": "Đang đo bộ nhớ…"
+  }
 }

@@ -1,0 +1,50 @@
+/* -*- indent-tabs-mode: nil; js-indent-level: 2 -*-
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+export type TromeGroupId =
+  | "appearance"
+  | "apps"
+  | "notifications"
+  | "memory"
+  | "shortcuts";
+
+/** Switches on the Trome page; each drives an existing setting. */
+export type TromeSwitchId =
+  | "verticalTabs"
+  | "appRail"
+  | "appSleepOnClose"
+  | "peek"
+  | "smartSleep"
+  | "memoryIndicator"
+  | "idleReclaim"
+  | "keyboardShortcuts";
+
+export interface TromeSwitchItem {
+  kind: "switch";
+  id: TromeSwitchId;
+  /** Shown only when its pref exists (a feature that may not be shipped). */
+  optional?: boolean;
+}
+
+export interface TromeLinkItem {
+  kind: "link";
+  id: string;
+  /** A settings route ("/features/...") or a browser page ("about:..."). */
+  to: string;
+}
+
+export type TromeItem = TromeSwitchItem | TromeLinkItem;
+
+export interface TromeGroup {
+  id: TromeGroupId;
+  items: readonly TromeItem[];
+}
+
+/** Reads and writes one switch through the existing settings code. */
+export interface TromeSwitchAdapter {
+  /** The current value, or `null` when the setting does not exist. */
+  read(): Promise<boolean | null>;
+  write(value: boolean): Promise<void>;
+}
