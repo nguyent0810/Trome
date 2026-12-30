@@ -25,6 +25,7 @@ import {
   createWorkspaceSyncIndicator,
 } from "./workspace-sync-indicator.ts";
 import { watchWidgetNode } from "../utils/widget-node-watch.ts";
+import { isQuietSingleSpace, SINGLE_SPACE_ATTR } from "../utils/two-spaces.ts";
 
 const { CustomizableUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
@@ -122,6 +123,29 @@ export class WorkspacesToolbarButton {
         stopWatching();
       });
       update();
+      // Trome: with one space and nothing to restore, the switcher is marked
+      // [trome-single-space] and hidden by styles.css, unless sync needs
+      // attention. Manage/backup stay in Settings › Workspaces.
+      let archiveCheck = 0;
+      createEffect(() => {
+        const count = workspacesDataStore.order.length;
+        const check = ++archiveCheck;
+        const apply = (archivedCount: number) => {
+          if (stopped || check !== archiveCheck) return;
+          this.getButtonNode()?.toggleAttribute(
+            SINGLE_SPACE_ATTR,
+            isQuietSingleSpace(count, archivedCount),
+          );
+        };
+        if (count > 1) {
+          apply(0);
+          return;
+        }
+        ctx.listArchivedWorkspaces()
+          .then((list) => apply(list.length))
+          // Unknown archives: keep the way to restore them visible.
+          .catch(() => apply(1));
+      });
     };
     if (owner) runWithOwner(owner, setupNodeWatch);
     else createRoot(setupNodeWatch);

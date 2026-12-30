@@ -1,0 +1,170 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* Peek ("Ghé xem") sheet. Opaque raised surface, 20 px radius, light shadow,
+   no backdrop-filter. Only opacity/transform animate (proposal 3.3). */
+
+#tabbrowser-tabbox[trome-peek-open] {
+  position: relative;
+}
+
+.trome-peek {
+  position: absolute;
+  z-index: 5;
+  inset-block: 12px;
+  inset-inline: max(20px, calc((100% - 1180px) / 2));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--trome-border, rgb(0 0 0 / 0.12));
+  background: var(--trome-raised-2, var(--trome-raised, -moz-dialog));
+  color: var(--trome-text, -moz-dialogtext);
+  box-shadow: 0 18px 44px -14px light-dark(rgb(14 38 32 / 0.28), rgb(0 0 0 / 0.65));
+  font: message-box;
+  font-size: 13px;
+  animation: trome-peek-in 170ms var(--trome-ease, cubic-bezier(0.2, 0.8, 0.2, 1)) both;
+}
+
+.trome-peek.trome-peek-closing {
+  pointer-events: none;
+  animation: trome-peek-out 120ms ease-in both;
+}
+
+@keyframes trome-peek-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes trome-peek-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trome-peek,
+  .trome-peek.trome-peek-closing {
+    animation: none;
+  }
+}
+
+.trome-peek-bar {
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 14px 8px;
+  border-bottom: 1px solid var(--trome-border, rgb(0 0 0 / 0.12));
+  color: var(--trome-text-muted, GrayText);
+  font-size: 12px;
+}
+
+.trome-peek-where {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.trome-peek-host {
+  color: var(--trome-text, -moz-dialogtext);
+  font-weight: 600;
+}
+
+.trome-peek-source {
+  margin-inline-start: 6px;
+}
+
+.trome-peek-actions {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+
+.trome-peek-btn {
+  appearance: none;
+  height: 32px;
+  min-width: 32px;
+  padding-inline: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--trome-border, rgb(0 0 0 / 0.12));
+  background: transparent;
+  color: var(--trome-text, -moz-dialogtext);
+  font: inherit;
+  font-size: 12px;
+  cursor: default;
+  transition: background-color var(--trome-duration, 150ms) var(--trome-ease, ease-out);
+}
+
+.trome-peek-btn:hover {
+  background-color: var(--trome-hover, rgb(0 0 0 / 0.06));
+}
+
+.trome-peek-btn:focus-visible {
+  outline: 2px solid var(--trome-accent, AccentColor);
+  outline-offset: 2px;
+}
+
+.trome-peek-btn.trome-peek-primary {
+  border-color: transparent;
+  background: var(--trome-accent, light-dark(#0E7553, #5CD6A6));
+  color: var(--trome-on-accent, light-dark(#FFFFFF, #06231A));
+  font-weight: 600;
+}
+
+.trome-peek-btn.trome-peek-primary:hover {
+  background: color-mix(in srgb, var(--trome-accent, #0E7553) 88%, light-dark(black, white));
+}
+
+.trome-peek-btn.trome-peek-close {
+  padding-inline: 0;
+  width: 32px;
+}
+
+.trome-peek-icon {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask: var(--trome-peek-icon) center / 16px no-repeat;
+}
+
+.trome-peek-split {
+  --trome-peek-icon: url("chrome://browser/skin/split-view-right-16.svg");
+}
+
+.trome-peek-open-tab {
+  --trome-peek-icon: url("chrome://global/skin/icons/open-in-new.svg");
+}
+
+.trome-peek-close {
+  --trome-peek-icon: url("chrome://global/skin/icons/close.svg");
+}
+
+.trome-peek-browser {
+  flex: 1;
+  min-height: 0;
+  background: #FFFFFF;
+}
+
+@media (prefers-contrast: more) {
+  .trome-peek,
+  .trome-peek-bar,
+  .trome-peek-btn {
+    border-color: CanvasText;
+  }
+
+  .trome-peek {
+    box-shadow: none;
+  }
+}

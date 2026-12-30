@@ -551,3 +551,9 @@
       0.2));
   }
 }
+
+/* Trome: one space and nothing to restore -> no switcher, unless sync needs
+   attention (see utils/two-spaces.ts). */
+#workspaces-toolbar-button[trome-single-space]:not([data-workspace-sync="attention"]) {
+  display: none;
+}
