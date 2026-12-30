@@ -493,6 +493,83 @@ function testProductionPathsUseChromeProtocol(): void {
 }
 
 // ---------------------------------------------------------------------------
+// Tests — the production branch never carries raw Lepton sheets
+// ---------------------------------------------------------------------------
+
+/**
+ * Raw CSS a design keeps in JS (chrome-inline and content-raw). Production
+ * Lepton-family designs load the vendored sheets as chrome:// URLs, so their
+ * multi-megabyte text must not be a JS string (R6 bundle budget, H1).
+ */
+function rawCssOf(
+  ui: TFloorpDesignConfigs["globalConfigs"]["userInterface"],
+  isDev: boolean,
+): string[] {
+  const r = getCSSFromConfig(makeConfig(ui), isDev);
+  return [...(r.chromeStylesRaw ?? []), ...(r.stylesRaw ?? [])];
+}
+
+const LARGE_RAW_CSS_BYTES = 100 * 1024;
+
+function testProductionKeepsNoLargeRawCss(): void {
+  for (
+    const ui of [
+      "fluerial",
+      "lepton",
+      "photon",
+      "protonfix",
+      "proton",
+      "trome",
+    ] as const
+  ) {
+    for (const css of rawCssOf(ui, false)) {
+      assert(
+        css.length < LARGE_RAW_CSS_BYTES,
+        `${ui} (prod) keeps a ${css.length}-char raw sheet in JS`,
+      );
+    }
+  }
+}
+
+function testLeptonFamilyProductionUsesChromeUrls(): void {
+  for (const ui of ["lepton", "photon", "protonfix"] as const) {
+    const r = getCSSFromConfig(makeConfig(ui), false);
+    assert(
+      r.chromeStyles?.includes(
+        "chrome://noraneko-skin/content/lepton/css/leptonChrome.css",
+      ) ?? false,
+      `${ui} (prod) links leptonChrome.css`,
+    );
+    assert(
+      r.styles?.includes(
+        "chrome://noraneko-skin/content/lepton/css/leptonContent.css",
+      ) ?? false,
+      `${ui} (prod) registers leptonContent.css for content`,
+    );
+    assertEquals(r.stylesRaw, undefined, `${ui} (prod) has no raw content CSS`);
+    assertEquals(r.iconBasePath, undefined, `${ui} (prod) needs no icon base`);
+  }
+}
+
+function testLeptonFamilyDevStillInlinesRawSheets(): void {
+  // Dev bundles (Vite serve, colocated tests) keep the raw sheets so edits to
+  // skin/lepton hot-reload without a rebuild.
+  if (!import.meta.env.DEV) return;
+  for (const ui of ["lepton", "photon", "protonfix"] as const) {
+    const r = getCSSFromConfig(makeConfig(ui), true);
+    assert(
+      (r.chromeStylesRaw ?? []).some((css) => css.length > LARGE_RAW_CSS_BYTES),
+      `${ui} (dev) inlines leptonChrome.css`,
+    );
+    assert(
+      r.stylesRaw?.includes(leptonContentStylesRaw) ?? false,
+      `${ui} (dev) registers the raw leptonContent.css`,
+    );
+    assertEquals(r.chromeStyles, undefined, `${ui} (dev) links no sheets`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Runner
 // ---------------------------------------------------------------------------
 
@@ -580,6 +657,19 @@ export async function runAllTests(): Promise<void> {
     {
       name: "production themes can combine chromeStyles and chromeStylesRaw",
       fn: testProductionThemesCanCombineChromeStylesAndRaw,
+    },
+    // bundle budget (R6 H1)
+    {
+      name: "production keeps no raw sheet over 100 KB in JS",
+      fn: testProductionKeepsNoLargeRawCss,
+    },
+    {
+      name: "lepton family production links the vendored sheets",
+      fn: testLeptonFamilyProductionUsesChromeUrls,
+    },
+    {
+      name: "lepton family dev still inlines the raw sheets",
+      fn: testLeptonFamilyDevStillInlinesRawSheets,
     },
   ]);
 }

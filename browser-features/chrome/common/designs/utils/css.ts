@@ -11,7 +11,11 @@ import leptonUserJs from "@nora/skin/lepton/userjs/lepton.js?raw";
 import photonUserJs from "@nora/skin/lepton/userjs/photon.js?raw";
 import protonfixUserJs from "@nora/skin/lepton/userjs/protonfix.js?raw";
 
-// CSS raw imports for development
+// Lepton raw CSS imports, development only. They are referenced solely through
+// LEPTON_DEV_RAW below, which is `null` in production builds, so Rollup drops
+// these modules (leptonChrome.css alone is 1.7 MB) from the shipped bundle.
+// Production loads the same files as chrome:// sheets instead of keeping a
+// multi-megabyte string alive in every chrome window's JS heap.
 import leptonChromeStylesRaw from "@nora/skin/lepton/css/leptonChrome.css?raw";
 import leptonContentStylesRaw from "@nora/skin/lepton/css/leptonContent.css?raw";
 // Floorp-owned overlays for the vendored Lepton sheets. css/ is a
@@ -20,6 +24,7 @@ import leptonContentStylesRaw from "@nora/skin/lepton/css/leptonContent.css?raw"
 // at the same level (see skin/lepton/README.md).
 import leptonChromeOverlayRaw from "@nora/skin/lepton/overlay/leptonChromeOverlay.css?raw";
 import leptonContentOverlayRaw from "@nora/skin/lepton/overlay/leptonContentOverlay.css?raw";
+// Small sheets (< 20 KB) that are injected inline in every build.
 import fluerialStylesRaw from "@nora/skin/fluerial/css/fluerial.css?raw";
 import tromeStylesRaw from "@nora/skin/trome/css/trome.css?raw";
 import { launchDevPorts } from "#modules/common/dev-port-offset.ts";
@@ -179,15 +184,18 @@ const getIconBasePath = (skin: string): string => {
   return `${getStylePath(`${skin}/icons`)}`;
 };
 
-/** Lepton sheets with their Floorp overlays, in load order. */
-const LEPTON_CHROME_STYLES_RAW = [
-  leptonChromeStylesRaw,
-  leptonChromeOverlayRaw,
-];
-const LEPTON_CONTENT_STYLES_RAW = [
-  leptonContentStylesRaw,
-  leptonContentOverlayRaw,
-];
+/**
+ * Raw Lepton sheets with their Floorp overlays, in load order (dev only).
+ * `import.meta.env.DEV` is a build-time constant: Vite folds it to `false` in
+ * production, the object literal is removed and the `?raw` imports above
+ * become unused. Never reference those imports outside this literal.
+ */
+const LEPTON_DEV_RAW = import.meta.env.DEV
+  ? {
+    chrome: [leptonChromeStylesRaw, leptonChromeOverlayRaw],
+    content: [leptonContentStylesRaw, leptonContentOverlayRaw],
+  }
+  : null;
 const LEPTON_CHROME_STYLES = [
   getStylePath("lepton/css/leptonChrome.css"),
   getStylePath("lepton/overlay/leptonChromeOverlay.css"),
@@ -200,7 +208,8 @@ const LEPTON_CONTENT_STYLES = [
 /**
  * Get CSS configuration based on the selected UI theme. `isDev` selects the
  * dev (raw CSS) or production (chrome:// URL) branch; tests pass it to cover
- * both.
+ * both. The Lepton-family dev branch also needs the raw sheets, which only
+ * dev bundles contain; without them it falls back to the production branch.
  */
 export function getCSSFromConfig(
   pref: t.TypeOf<typeof zFloorpDesignConfigs>,
@@ -240,10 +249,10 @@ export function getCSSFromConfig(
     }
 
     case "lepton": {
-      if (isDev) {
+      if (isDev && LEPTON_DEV_RAW) {
         return {
           chromeStylesRaw: [
-            ...LEPTON_CHROME_STYLES_RAW,
+            ...LEPTON_DEV_RAW.chrome,
             LEPTON_COMPAT_CSS,
             navBarBackgroundColorCSS,
           ],
@@ -251,7 +260,7 @@ export function getCSSFromConfig(
           // (about:newtab, about:home, about:preferences, ...), the same as
           // photon and protonfix. A chrome-document <link> alone never
           // matches those pages, so the userContent.* prefs had no effect.
-          stylesRaw: [...LEPTON_CONTENT_STYLES_RAW],
+          stylesRaw: [...LEPTON_DEV_RAW.content],
           iconBasePath: launchDevPort.httpOrigin("designs", "/lepton/icons"),
           userjs: leptonUserJs,
         };
@@ -265,14 +274,14 @@ export function getCSSFromConfig(
     }
 
     case "photon": {
-      if (isDev) {
+      if (isDev && LEPTON_DEV_RAW) {
         return {
           chromeStylesRaw: [
-            ...LEPTON_CHROME_STYLES_RAW,
+            ...LEPTON_DEV_RAW.chrome,
             LEPTON_COMPAT_CSS,
             navBarBackgroundColorCSS,
           ],
-          stylesRaw: [...LEPTON_CONTENT_STYLES_RAW],
+          stylesRaw: [...LEPTON_DEV_RAW.content],
           iconBasePath: launchDevPort.httpOrigin("designs", "/lepton/icons"),
           userjs: photonUserJs,
         };
@@ -286,14 +295,14 @@ export function getCSSFromConfig(
     }
 
     case "protonfix": {
-      if (isDev) {
+      if (isDev && LEPTON_DEV_RAW) {
         return {
           chromeStylesRaw: [
-            ...LEPTON_CHROME_STYLES_RAW,
+            ...LEPTON_DEV_RAW.chrome,
             LEPTON_COMPAT_CSS,
             navBarBackgroundColorCSS,
           ],
-          stylesRaw: [...LEPTON_CONTENT_STYLES_RAW],
+          stylesRaw: [...LEPTON_DEV_RAW.content],
           iconBasePath: launchDevPort.httpOrigin("designs", "/lepton/icons"),
           userjs: protonfixUserJs,
         };
