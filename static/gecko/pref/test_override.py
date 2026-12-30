@@ -61,12 +61,12 @@ console.log(JSON.stringify(values));
             "flexRatios": [0.5, 0.5], "gridColRatio": 0.5, "gridRowRatio": 0.5,
         })
         self.assertEqual(json.loads(values["floorp.memory.idleReclaim"]), {
-            "enabled": True, "idleThresholdSec": 60, "pollIntervalSec": 60,
-            "minIntervalSec": 300, "minResidentMB": 400,
+            "enabled": True, "idleThresholdSec": 300, "pollIntervalSec": 60,
+            "minIntervalSec": 1800, "minResidentMB": 400,
             "reclaimOnGhostWindows": True,
         })
         self.assertEqual(json.loads(values["floorp.tabs.autoUnload"]), {
-            "enabled": True, "memoryThresholdMB": 2048,
+            "enabled": True, "mode": "balanced", "memoryThresholdMB": 0,
             "minInactiveMinutes": 10,
             "excludePatterns": [
                 "zalo.me", "messenger.com", "mail.google.com",
