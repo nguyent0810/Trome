@@ -81,6 +81,7 @@
     "test": "deno run -A tools/src/colocated_test_runner.ts",
     "test:firefox-tests": "deno test --allow-read --allow-write --allow-run=git tools/firefox-tests/",
     "test:host": "deno test --allow-read --allow-write tools/src/ tools/design-matrix/",
+    "check:bundle-budget": "deno run --allow-read tools/src/bundle_budget.ts",
     "test:docs-pipeline": "deno test --allow-read --allow-write --allow-net=127.0.0.1 tools/docs-pipeline/",
     "test:smoke": "deno run -A tools/src/smoke_runner.ts",
     "test:tab-stacks-session": "deno run -A tools/tab-stacks-session-regression.ts",

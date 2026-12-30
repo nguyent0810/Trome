@@ -11,6 +11,7 @@ import {
 } from "./utils.ts";
 import { writeBuildid2 } from "./update.ts";
 import { packagedQaEnabled, registerPackagedQa } from "./packaged_qa_build.ts";
+import { runBundleBudget } from "./bundle_budget.ts";
 
 const logger = new Logger("builder");
 
@@ -277,6 +278,17 @@ export async function run(
     runInParallel(devCommands);
   } else {
     runInParallel(prodCommands);
+    // Per-window JS budget for the chrome bundle: core.js size, largest
+    // feature chunk, eager locales and inline CSS (tools/src/bundle_budget.ts).
+    const budget = runBundleBudget(
+      path.join(PROJECT_ROOT, "bridge/loader-features/_dist"),
+      (line) => logger.info(line),
+    );
+    if (budget !== 0) {
+      throw new Error(
+        "The chrome bundle is over its budget; see the [bundle-budget] lines above",
+      );
+    }
     if (packagedQa) {
       const loaderDirectory = path.join(PROJECT_ROOT, "bridge/loader-features");
       runInParallel([[
