@@ -5,6 +5,7 @@ import { createRootHMR } from "@nora/solid-xul";
 import i18next from "i18next";
 import { createEffect, createSignal, onCleanup } from "solid-js";
 import type { Resources } from "./default.d.ts";
+import { createLocaleCatalog } from "./locale-catalog.ts";
 
 const { I18nUtils } = ChromeUtils.importESModule(
   "resource://noraneko/modules/i18n/I18n-Utils.sys.mjs",
@@ -12,27 +13,72 @@ const { I18nUtils } = ChromeUtils.importESModule(
 
 export let resources: Resources;
 
-const _modules = import.meta.glob("./*/*.json", { eager: true });
-
-const modules: Record<string, Record<string, object>> = {};
-for (const [idx, m] of Object.entries(_modules)) {
-  const [lng, ns] = idx.replaceAll("./", "").replaceAll(".json", "").split("/");
-  if (!Object.hasOwn(modules, lng)) {
-    modules[lng] = {};
-  }
-  // deno-lint-ignore no-explicit-any
-  modules[lng][ns] = (m as any).default as object;
-}
+// Every chrome window, including each nested web-panel window, evaluates this
+// module, so eager locale JSON is paid per window. Trome bundles only vi-VN and
+// en-US eagerly; the other locales are separate chunks fetched on demand
+// (locale-catalog.ts). Keep these two globs in sync: the host test
+// tools/src/i18n_locale_catalog.test.ts checks them.
+const eagerLocaleModules = import.meta.glob(
+  ["./vi-VN/*.json", "./en-US/*.json"],
+  { eager: true, import: "default" },
+);
+const lazyLocaleModules = import.meta.glob(
+  ["./*/*.json", "!./vi-VN/*.json", "!./en-US/*.json"],
+  { import: "default" },
+);
 
 const _meta = import.meta.glob("./*/_meta.toml", {
   eager: true,
   query: "?raw",
 });
-const fallbackLng: Record<string, string> = {};
+const fallbackLng: Record<string, string[]> = {};
 for (const path in _meta) {
   fallbackLng[path.replaceAll("./", "").replaceAll("/_meta.toml", "")] = parse(
     (_meta[path] as { default: string }).default,
-  )["fallback-language"] as string;
+  )["fallback-language"] as string[];
+}
+
+const catalog = createLocaleCatalog({
+  eager: eagerLocaleModules,
+  lazy: lazyLocaleModules,
+  fallback: fallbackLng,
+});
+const modules = catalog.initialResources;
+
+function addBundle(lng: string, ns: string, data: object) {
+  if (i18next.isInitialized) {
+    i18next.addResourceBundle(lng, ns, data, true, true);
+  } else {
+    (modules[lng] ??= {})[ns] = data;
+  }
+}
+
+/**
+ * Make sure `lng` and its fallback chain are in i18next. Resolves at once for
+ * the eager locales. A failed fetch is logged and leaves i18next on the
+ * fallback strings rather than breaking language switching.
+ */
+async function ensureLocale(lng: string): Promise<void> {
+  if (!catalog.needsLoad(lng)) return;
+  try {
+    await catalog.load(lng, addBundle);
+  } catch (e) {
+    console.error(`[i18n] Failed to load locale ${lng}`, e);
+  }
+}
+
+/** Load (if needed) and switch i18next to `lng`. */
+function switchLanguage(lng: string) {
+  return ensureLocale(lng).then(() => i18next.changeLanguage(lng));
+}
+
+/**
+ * Switch this window's chrome strings to `lng`, fetching its locale chunk
+ * first when it is not one of the eager locales.
+ */
+export async function changeLocale(lng: string): Promise<void> {
+  await switchLanguage(lng);
+  if (!disposed) setLang(lng);
 }
 
 // deno-lint-ignore no-explicit-any
@@ -43,27 +89,35 @@ let unregisterProvider: (() => void) | undefined;
 
 export function initI18N(namespace: string[], defaultNamespace: string) {
   if (disposed) return;
-  const initialization = i18nInitializedPromise = i18next.init({
-    lng: I18nUtils.getPrimaryBrowserLocaleMapped(),
-    debug: false,
-    resources: modules,
-    defaultNS: defaultNamespace,
-    ns: namespace,
-    fallbackLng: fallbackLng as unknown as import("i18next").FallbackLng,
-    interpolation: {
-      escapeValue: false,
-      defaultVariables: {
-        productName: "Floorp",
+  const lng: string = I18nUtils.getPrimaryBrowserLocaleMapped();
+  const init = () =>
+    i18next.init({
+      lng,
+      debug: false,
+      resources: modules,
+      defaultNS: defaultNamespace,
+      ns: namespace,
+      fallbackLng: fallbackLng as unknown as import("i18next").FallbackLng,
+      interpolation: {
+        escapeValue: false,
+        defaultVariables: {
+          productName: "Floorp",
+        },
       },
-    },
-  });
+    });
+  // vi-VN / en-US: initialise synchronously, exactly as before. Any other
+  // locale: fetch its chunk (and fallbacks) first so the first paint is
+  // already translated.
+  const initialization = i18nInitializedPromise = catalog.needsLoad(lng)
+    ? ensureLocale(lng).then(init)
+    : init();
 
   initialization.then(() => {
     if (disposed || initialization !== i18nInitializedPromise) return;
     if (pendingLocale) {
-      i18next.changeLanguage(pendingLocale).then(async () => {
+      switchLanguage(pendingLocale).then(async () => {
         if (!isSupportedLocale(pendingLocale!)) {
-          await i18next.changeLanguage(fallbackLng["default"] || "en-US");
+          await i18next.changeLanguage(fallbackLng["default"]?.[0] ?? "en-US");
           setLang(i18next.language);
           return;
         }
@@ -81,7 +135,7 @@ export function initI18N(namespace: string[], defaultNamespace: string) {
         isInitializedPromise: initialization,
         changeLanguage: (lng: string) => {
           try {
-            return i18next.changeLanguage(lng);
+            return switchLanguage(lng);
           } catch (e) {
             // Keep changeLanguage robust: don't allow throwing from provider
             // registration to break initialization. Log and re-throw so
@@ -118,12 +172,13 @@ async function onLocaleChanged(newLocale: string) {
   await i18nInitializedPromise;
   if (disposed) return;
   if (!isSupportedLocale(newLocale)) {
-    await i18next.changeLanguage(fallbackLng["default"] || "en-US");
+    await i18next.changeLanguage(fallbackLng["default"]?.[0] ?? "en-US");
     setLang(i18next.language);
     return;
   }
 
-  await i18next.changeLanguage(newLocale);
+  await switchLanguage(newLocale);
+  if (disposed) return;
   setLang(newLocale);
 }
 
@@ -165,5 +220,5 @@ export function setLanguage(lang: string) {
 }
 
 export function isSupportedLocale(locale: string) {
-  return Object.keys(modules).includes(locale);
+  return catalog.isSupported(locale);
 }
