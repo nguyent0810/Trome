@@ -216,6 +216,13 @@ export class WorkspacesTabContextMenu {
           "data-floorp-context-menu-key",
           "floorp.workspaces.tab.new-work-space",
         );
+        item.setAttribute(
+          "tooltiptext",
+          i18next.t("workspaces.trome.newWorkSpaceTooltip", {
+            defaultValue:
+              "New tabs in this space use a separate Work account, so sites will ask you to sign in again.",
+          }),
+        );
         item.addEventListener("command", () => {
           const id = createWorkSpace(this.ctx);
           this.ctx.tabManagerCtx.moveTabsToWorkspaceFromTabContextMenu(id);

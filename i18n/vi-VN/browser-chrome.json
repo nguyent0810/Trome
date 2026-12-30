@@ -4,7 +4,7 @@
     "split": "Chia đôi",
     "splitTooltip": "Đặt cạnh thẻ đang xem",
     "openAsTab": "Mở thành thẻ",
-    "openAsTabTooltip": "Mở thành thẻ (Ctrl+Enter)",
+    "openAsTabTooltip": "Mở thành thẻ (Ctrl+Enter). Trang sẽ được tải lại.",
     "closeTooltip": "Đóng (Esc)",
     "openedFrom": "· mở từ {{source}}"
   },
@@ -26,7 +26,8 @@
   "workspaces": {
     "trome": {
       "workSpace": "Công việc",
-      "newWorkSpace": "Không gian mới: Công việc"
+      "newWorkSpace": "Không gian mới: Công việc",
+      "newWorkSpaceTooltip": "Thẻ mới trong không gian này dùng tài khoản Công việc riêng, nên các trang sẽ cần đăng nhập lại."
     },
     "modal": {
       "name": "Tên",

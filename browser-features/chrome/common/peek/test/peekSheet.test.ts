@@ -3,7 +3,7 @@
 
 import { closePeek, isPeekOpen, openPeek } from "../api.ts";
 import { PEEK_ENABLED_PREF } from "../policy.ts";
-import { PEEK_HOST_ATTR, PEEK_ROOT_ID } from "../view.ts";
+import { PEEK_HOST_ATTR, PEEK_ROOT_ID, principalForTab } from "../view.ts";
 import {
   assert,
   assertEquals,
@@ -54,8 +54,10 @@ async function testOpenReplaceClose(): Promise<void> {
   const context = first.browsingContext;
   closePeek();
   assertEquals(isPeekOpen(), false, "closed");
-  await wait(200);
-  assertEquals(document.querySelectorAll(".trome-peek").length, 0, "sheet removed");
+  await waitFor(
+    () => document.querySelectorAll(".trome-peek").length === 0,
+    "sheet removed after the close animation",
+  );
   assertEquals(first.isConnected, false, "browser removed");
   assertEquals(first.frameLoader, null, "frame loader destroyed");
   assert(!context || context.isDiscarded, "browsing context discarded");
@@ -97,19 +99,68 @@ function testRefusals(): void {
   }
 }
 
-function testEscapeCloses(): void {
+function key(init: KeyboardEventInit): KeyboardEvent {
+  return new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+}
+
+async function waitFor(check: () => boolean, what: string, ms = 5000): Promise<void> {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > ms) throw new Error(`timed out: ${what}`);
+    await wait(25);
+  }
+}
+
+function peekButton(cls: string): HTMLElement {
+  const el = document.querySelector(`#${PEEK_ROOT_ID} .${cls}`) as HTMLElement | null;
+  assert(el, `${cls} exists`);
+  return el;
+}
+
+function testKeysOnlyWithFocusInPeek(): void {
   closePeek();
   openPeek(URL_A);
-  const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-  window.dispatchEvent(event);
-  assertEquals(isPeekOpen(), false, "Esc closed the sheet");
-  assert(event.defaultPrevented, "Esc consumed");
-  const after = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  // Focus in the main window (urlbar): Esc and Ctrl+Enter are not Peek's.
+  const urlbar = document.getElementById("urlbar-input") ?? document.documentElement;
+  const outsideEsc = key({ key: "Escape" });
+  urlbar.dispatchEvent(outsideEsc);
+  assertEquals(isPeekOpen(), true, "Esc in the urlbar leaves Peek open");
+  assertEquals(outsideEsc.defaultPrevented, false, "urlbar Esc untouched");
+  const outsideEnter = key({ key: "Enter", ctrlKey: true });
+  urlbar.dispatchEvent(outsideEnter);
+  assertEquals(isPeekOpen(), true, "Ctrl+Enter in the urlbar is the urlbar's");
+  assertEquals(outsideEnter.defaultPrevented, false, "urlbar Ctrl+Enter untouched");
+
+  // Focus on Peek's own bar: Esc closes.
+  const inside = key({ key: "Escape" });
+  peekButton("trome-peek-close").dispatchEvent(inside);
+  assertEquals(isPeekOpen(), false, "Esc on the Peek bar closes");
+  assert(inside.defaultPrevented, "Esc consumed");
+  const after = key({ key: "Escape" });
   window.dispatchEvent(after);
   assertEquals(after.defaultPrevented, false, "Esc left alone when closed");
 }
 
-async function testOpenAsTabKeepsPage(): Promise<void> {
+function testTabPrincipal(): void {
+  const oa = { userContextId: 2, privateBrowsingId: 0 };
+  const system = Services.scriptSecurityManager.getSystemPrincipal();
+  const fromSystem = principalForTab(system, oa);
+  assert(!fromSystem.isSystemPrincipal, "never the system principal");
+  assert(fromSystem.isNullPrincipal, "null principal instead");
+  assertEquals(fromSystem.originAttributes.userContextId, 2, "keeps the container");
+  const web = Services.scriptSecurityManager.createContentPrincipal(
+    Services.io.newURI("https://example.com/"),
+    { userContextId: 2 },
+  );
+  assertEquals(principalForTab(web, oa), web, "the page's own principal");
+  const about = Services.scriptSecurityManager.createContentPrincipal(
+    Services.io.newURI("about:neterror"),
+    {},
+  );
+  assert(principalForTab(about, oa).isNullPrincipal, "error page principal not reused");
+}
+
+async function testOpenAsTab(): Promise<void> {
   closePeek();
   const gBrowser = (window as Window & {
     gBrowser: {
@@ -121,23 +172,15 @@ async function testOpenAsTabKeepsPage(): Promise<void> {
   const before = gBrowser.tabs.length;
   const original = gBrowser.selectedTab;
   openPeek(URL_A);
-  await wait(300);
-  const enter = new KeyboardEvent("keydown", {
-    key: "Enter",
-    ctrlKey: true,
-    bubbles: true,
-    cancelable: true,
-  });
-  window.dispatchEvent(enter);
+  const enter = key({ key: "Enter", ctrlKey: true });
+  peekButton("trome-peek-open-tab").dispatchEvent(enter);
   assertEquals(isPeekOpen(), false, "sheet closed");
   assertEquals(gBrowser.tabs.length, before + 1, "one new tab");
   const tab = gBrowser.selectedTab;
   assert(tab !== original, "new tab selected");
-  await wait(300);
   gBrowser.removeTab(tab);
-  assertEquals(gBrowser.tabs.length, before, "new tab closes normally");
+  await waitFor(() => gBrowser.tabs.length === before, "new tab closes normally");
   gBrowser.selectedTab = original;
-  await wait(200);
 }
 
 export async function runAllTests(): Promise<void> {
@@ -145,8 +188,9 @@ export async function runAllTests(): Promise<void> {
     { name: "open, replace and close destroy the browser", fn: testOpenReplaceClose },
     { name: "container and private context", fn: testContainerAndPrivacy },
     { name: "refuses non-web URLs and pref off", fn: testRefusals },
-    { name: "Esc closes only while open", fn: testEscapeCloses },
-    { name: "Ctrl+Enter moves the page to a tab", fn: testOpenAsTabKeepsPage },
+    { name: "keys only with focus in Peek", fn: testKeysOnlyWithFocusInPeek },
+    { name: "tab load never uses the system principal", fn: testTabPrincipal },
+    { name: "Ctrl+Enter opens the page as a tab", fn: testOpenAsTab },
   ];
   try {
     await runTests("peekSheet.test.ts", tests);

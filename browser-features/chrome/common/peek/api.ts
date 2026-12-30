@@ -9,8 +9,8 @@
  * Nothing is created until the first openPeek(); closing removes it all.
  */
 import { createPeekController, type PeekController } from "./controller.ts";
-import { PEEK_ENABLED_PREF } from "./policy.ts";
-import { PeekSheetView } from "./view.ts";
+import { PEEK_ENABLED_PREF, peekKeyDecision } from "./policy.ts";
+import { PEEK_ROOT_ID, PeekSheetView } from "./view.ts";
 import type { PeekApi, PeekOpenOptions, PeekView, PeekViewActions } from "./types.ts";
 import style from "./style.css?inline";
 
@@ -26,8 +26,29 @@ function ensureStyle(doc: Document): void {
 
 function createWindowController(win: Window): PeekController {
   let controller: PeekController;
-  const onKey = (event: KeyboardEvent) => {
-    if (controller.handleKey(event)) {
+  type GeckoKeyEvent = KeyboardEvent & {
+    isReplyEventFromRemoteContent?: boolean;
+    isWaitingReplyFromRemoteContent?: boolean;
+    requestReplyFromRemoteContent?: () => void;
+  };
+  // Bubble phase on the window: only keys whose focus is inside the sheet.
+  const onKey = (event: GeckoKeyEvent) => {
+    const root = win.document.getElementById(PEEK_ROOT_ID);
+    const target = event.target as (Element & { isRemoteBrowser?: boolean }) | null;
+    const decision = peekKeyDecision({
+      inPeek: !!root && !!target && root.contains(target),
+      defaultPrevented: event.defaultPrevented,
+      remoteTarget: target?.isRemoteBrowser === true,
+      isReply: event.isReplyEventFromRemoteContent === true,
+    }, event);
+    if (decision === "wait") {
+      // Let the page in Peek handle the key first; Gecko replies if it didn't.
+      if (!event.isWaitingReplyFromRemoteContent) {
+        event.requestReplyFromRemoteContent?.();
+      }
+      return;
+    }
+    if (decision === "handle" && controller.handleKey(event)) {
       event.preventDefault();
       event.stopPropagation();
     }
@@ -37,13 +58,13 @@ function createWindowController(win: Window): PeekController {
     createView(actions: PeekViewActions): PeekView {
       ensureStyle(win.document);
       const sheet = new PeekSheetView(win, actions);
-      win.addEventListener("keydown", onKey, true);
+      win.addEventListener("keydown", onKey);
       return {
         load: (url, opts) => sheet.load(url, opts),
         openAsTab: () => sheet.openAsTab(),
         splitWithCurrent: () => sheet.splitWithCurrent(),
         destroy: () => {
-          win.removeEventListener("keydown", onKey, true);
+          win.removeEventListener("keydown", onKey);
           sheet.destroy();
         },
       };

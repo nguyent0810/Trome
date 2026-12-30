@@ -3,7 +3,7 @@
 import i18next from "i18next";
 import { splitSelectedWith } from "#features-chrome/common/split-view/utils/split-entry.ts";
 import type { EntryGBrowser, EntryTab } from "#features-chrome/common/split-view/utils/split-entry.ts";
-import { isPeekableUrl } from "./policy.ts";
+import { tabSourceFor } from "./policy.ts";
 import type { PeekOpenOptions, PeekView, PeekViewActions } from "./types.ts";
 
 export const PEEK_ROOT_ID = "trome-peek";
@@ -17,6 +17,8 @@ type PeekBrowser = XULBrowserElement & {
   readonly remoteType: string | null;
   readonly currentURI: nsIURI | null;
   readonly contentTitle: string;
+  readonly contentPrincipal: nsIPrincipal | null;
+  readonly policyContainer: object | null;
   webProgress: {
     addProgressListener(listener: object, mask: number): void;
     removeProgressListener(listener: object): void;
@@ -40,6 +42,24 @@ function t(key: string, fallback: string, vars?: Record<string, string>): string
 
 function prefersReducedMotion(win: Window): boolean {
   return win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+}
+
+/**
+ * Principal for loading a Peek page in a tab: the page's own principal when
+ * it is a web (content) principal, else a null principal with the sheet's
+ * container and privacy. Never the system principal.
+ */
+export function principalForTab(
+  contentPrincipal: nsIPrincipal | null,
+  originAttributes: { userContextId: number; privateBrowsingId: number },
+): nsIPrincipal {
+  const scheme = (contentPrincipal as { scheme?: string } | null)?.scheme;
+  if (
+    contentPrincipal?.isContentPrincipal && (scheme === "https" || scheme === "http")
+  ) {
+    return contentPrincipal;
+  }
+  return Services.scriptSecurityManager.createNullPrincipal(originAttributes);
 }
 
 /** Host, path and "opened from" for the bar. */
@@ -69,6 +89,7 @@ export class PeekSheetView implements PeekView {
   #returnFocus: Element | null = null;
   #progressListener: object | null = null;
   #lastUrl = "";
+  #lastPrincipal: nsIPrincipal | null = null;
 
   constructor(win: Window, readonly actions: PeekViewActions) {
     this.#win = win;
@@ -87,11 +108,10 @@ export class PeekSheetView implements PeekView {
     const root = html("div", "trome-peek");
     root.id = PEEK_ROOT_ID;
     root.setAttribute("role", "dialog");
+    root.setAttribute("aria-modal", "true");
     root.setAttribute("aria-label", t("peek.title", "Peek"));
 
     const bar = html("div", "trome-peek-bar");
-    const shield = html("span", "trome-peek-shield");
-    shield.setAttribute("aria-hidden", "true");
     const where = html("span", "trome-peek-where");
     this.#hostLabel = html("span", "trome-peek-host");
     this.#pathLabel = html("span", "trome-peek-path");
@@ -125,7 +145,7 @@ export class PeekSheetView implements PeekView {
       button(
         "trome-peek-open-tab trome-peek-primary",
         t("peek.openAsTab", "Open as tab"),
-        t("peek.openAsTabTooltip", "Open as tab (Ctrl+Enter)"),
+        t("peek.openAsTabTooltip", "Open as tab (Ctrl+Enter). The page loads again."),
         () => this.actions.openAsTab(),
       ),
       button(
@@ -135,7 +155,7 @@ export class PeekSheetView implements PeekView {
         () => this.actions.close(),
       ),
     );
-    bar.append(shield, where, acts);
+    bar.append(where, acts);
     root.append(bar);
     this.#root = root;
     tabbox.setAttribute(PEEK_HOST_ATTR, "true");
@@ -159,6 +179,13 @@ export class PeekSheetView implements PeekView {
       PrivateBrowsingUtils?: { isWindowPrivate(w: Window): boolean };
     }).PrivateBrowsingUtils;
     return utils?.isWindowPrivate(this.#win) ?? false;
+  }
+
+  #originAttributes(): { userContextId: number; privateBrowsingId: number } {
+    return {
+      userContextId: this.#userContextId,
+      privateBrowsingId: this.#isPrivate() ? 1 : 0,
+    };
   }
 
   #defaultUserContextId(): number {
@@ -214,8 +241,6 @@ export class PeekSheetView implements PeekView {
 
   #showLocation(spec: string): void {
     const { host, path } = describeUrl(spec);
-    // The shield means "secure connection"; plain http gets no icon.
-    this.#root.toggleAttribute("secure", spec.startsWith("https:"));
     this.#hostLabel.textContent = host;
     this.#pathLabel.textContent = path;
   }
@@ -235,28 +260,34 @@ export class PeekSheetView implements PeekView {
       ? t("peek.openedFrom", "· from {{source}}", { source: opts.sourceLabel })
       : "";
     const principal = opts.triggeringPrincipal ??
-      Services.scriptSecurityManager.createNullPrincipal({
-        userContextId,
-        privateBrowsingId: this.#isPrivate() ? 1 : 0,
-      });
+      principalForTab(null, this.#originAttributes());
+    this.#lastPrincipal = principal;
     browser.loadURI(Services.io.newURI(url), { triggeringPrincipal: principal });
     browser.focus();
   }
 
   /**
-   * New tab showing this page. The page is loaded again: moving a docshell
-   * into a tab without reloading needs Tabbrowser's private progress-filter
-   * bookkeeping (a raw swapDocShells leaves the tab unable to close).
+   * New tab showing this page. The URL is loaded again (a GET: a page that
+   * was the result of a form POST is not kept). Moving the docshell into a
+   * tab without reloading needs Tabbrowser's private progress-filter
+   * bookkeeping; a raw swapDocShells left the tab unable to close.
+   * The load runs with the page's own principal and policy container, never
+   * the system principal. Returns null (does nothing) when the page has left
+   * http(s).
    */
   #moveToTab(select: boolean): PeekTab | null {
     const gBrowser = this.#gBrowser();
-    const current = this.#browser?.currentURI?.spec ?? "";
-    const spec = isPeekableUrl(current) ? current : this.#lastUrl;
-    if (!gBrowser || !spec) return null;
-    const tab = gBrowser.addTab(spec, {
+    const browser = this.#browser;
+    const source = tabSourceFor(browser?.currentURI?.spec ?? "", this.#lastUrl);
+    if (!gBrowser || !browser || !source) return null;
+    const oa = this.#originAttributes();
+    const fromPage = source.from === "page";
+    const tab = gBrowser.addTab(source.url, {
       userContextId: this.#userContextId,
-      // The URL was checked to be http(s), like a URL typed in the urlbar.
-      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+      triggeringPrincipal: fromPage
+        ? principalForTab(browser.contentPrincipal, oa)
+        : this.#lastPrincipal ?? principalForTab(null, oa),
+      policyContainer: fromPage ? browser.policyContainer ?? undefined : undefined,
       inBackground: !select,
       skipAnimation: true,
     });

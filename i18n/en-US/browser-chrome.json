@@ -4,7 +4,7 @@
     "split": "Split",
     "splitTooltip": "Show beside the current tab",
     "openAsTab": "Open as tab",
-    "openAsTabTooltip": "Open as tab (Ctrl+Enter)",
+    "openAsTabTooltip": "Open as tab (Ctrl+Enter). The page loads again.",
     "closeTooltip": "Close (Esc)",
     "openedFrom": "· from {{source}}"
   },
@@ -26,7 +26,8 @@
   "workspaces": {
     "trome": {
       "workSpace": "Work",
-      "newWorkSpace": "New space: Work"
+      "newWorkSpace": "New space: Work",
+      "newWorkSpaceTooltip": "New tabs in this space use a separate Work account, so sites will ask you to sign in again."
     },
     "modal": {
       "name": "Name",

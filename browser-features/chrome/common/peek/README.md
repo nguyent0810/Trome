@@ -33,22 +33,42 @@ cannot import the module, such as the `NRPeekLink` actor.
 
 ## Keys and buttons
 
-- **Esc**: close. Esc is only taken while the sheet is open, so callers that
-  close their own layers on Esc should check `isPeekOpen()` first
-  (order: Peek → Hộp Tin → panel).
+Keys belong to Peek only while focus is inside the sheet (its bar or its
+page). Esc and Ctrl+Enter in the urlbar or the main page work as before.
+When the page inside Peek has focus it sees the key first (Gecko reply
+event); if it uses Esc itself (its own dialog, for example), Peek stays open.
+
+- **Esc**: close. Callers that close their own layers on Esc should check
+  `isPeekOpen()` first (order: Peek → Hộp Tin → panel).
 - **Ctrl+Enter** / "Mở thành thẻ": open the page in a new tab (same
-  container) and close the sheet. The page loads again in the tab: moving a
-  docshell into a tab without reloading needs Tabbrowser's private
-  progress-filter bookkeeping; a raw `swapDocShells` left the tab unable to
-  close (tested on runtime 162).
-- "Chia đôi": move the page into a new tab split beside the current tab
-  (Firefox split view). If the current tab is already split, it just opens
-  as a tab.
+  container) and close the sheet. The URL is loaded again with a GET, so a
+  page that was the result of a form POST is not kept. The load uses the
+  page's own principal and policy container (a null principal while nothing
+  has loaded yet), never the system principal. If the page has left http(s)
+  (error page, data: …) nothing happens. Moving the docshell instead of
+  reloading needs Tabbrowser's private progress-filter bookkeeping; a raw
+  `swapDocShells` left the tab unable to close (runtime 162).
+- "Chia đôi": the same, then split beside the current tab (Firefox split
+  view). If the current tab is already split, it just opens as a tab.
 
 ## Alt+Click
 
-`browser-features/modules/actors/NRPeekLink{Child,Parent}.sys.mts` take a
-trusted Alt+left click on an http(s) link in a normal web page and open it
-here. Plain clicks are untouched. The parent re-checks the URL with the
-page's principal and keeps the page's container; a private window's sheet
-is private like the window.
+`browser-features/modules/actors/NRPeekLink{Child,Parent}.sys.mts`, rules in
+`NRPeekLinkPolicy.ts`:
+
+- The child listens in the bubble phase at the window root, after the page's
+  handlers: a page that handles the click keeps it. It takes only a trusted
+  plain Alt+left click on an http(s) link, not `<a download>`, not in a
+  sandboxed frame without `allow-popups`, and only while the pref is on.
+- The parent ignores the message (no fallback) unless it comes from the
+  selected tab's browser or the Peek browser, with a transient user
+  activation, for an http(s) URL the page may load. The page loads with the
+  clicking document's principal and container; a private window's sheet is
+  private like the window.
+
+## Limits
+
+- The sheet has no tab, so tab-modal prompts (alert/confirm, HTTP auth,
+  permission doorhangers) are not supported in it yet. Use "Mở thành thẻ"
+  for pages that need them.
+- `aria-modal` is set, but there is no focus trap yet.

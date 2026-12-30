@@ -2,7 +2,7 @@
 // @colocated-env browser
 
 import { createPeekController } from "../controller.ts";
-import { isPeekableUrl, peekKeyAction } from "../policy.ts";
+import { isPeekableUrl, peekKeyAction, peekKeyDecision, tabSourceFor } from "../policy.ts";
 import type {
   PeekHost,
   PeekOpenOptions,
@@ -168,6 +168,61 @@ function testPolicy(): void {
   );
 }
 
+function testTabSource(): void {
+  assertEquals(
+    tabSourceFor("https://a.example/x", "https://a.example/")?.from,
+    "page",
+    "current page wins",
+  );
+  assertEquals(
+    tabSourceFor("https://a.example/x", "https://a.example/")?.url,
+    "https://a.example/x",
+    "current URL",
+  );
+  assertEquals(
+    tabSourceFor("about:blank", "https://a.example/")?.from,
+    "requested",
+    "still loading: the requested URL",
+  );
+  assertEquals(tabSourceFor("", "https://a.example/")?.url, "https://a.example/", "no page yet");
+  assertEquals(
+    tabSourceFor("about:neterror?e=x", "https://a.example/"),
+    null,
+    "left http(s): no tab, no silent fallback",
+  );
+  assertEquals(tabSourceFor("data:text/html,x", "https://a.example/"), null, "data: refused");
+  assertEquals(tabSourceFor("about:blank", ""), null, "nothing requested");
+}
+
+function testKeyDecision(): void {
+  const esc = { key: "Escape", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
+  const base = { inPeek: true, defaultPrevented: false, remoteTarget: false, isReply: false };
+  assertEquals(peekKeyDecision({ ...base, inPeek: false }, esc), "ignore", "focus outside Peek");
+  assertEquals(
+    peekKeyDecision({ ...base, inPeek: false }, { ...esc, key: "Enter", ctrlKey: true }),
+    "ignore",
+    "Ctrl+Enter in the urlbar stays the urlbar's",
+  );
+  assertEquals(peekKeyDecision(base, esc), "handle", "Esc on the Peek bar");
+  assertEquals(peekKeyDecision({ ...base, defaultPrevented: true }, esc), "ignore", "already handled");
+  assertEquals(
+    peekKeyDecision({ ...base, remoteTarget: true }, esc),
+    "wait",
+    "page in Peek sees the key first",
+  );
+  assertEquals(
+    peekKeyDecision({ ...base, remoteTarget: true, isReply: true }, esc),
+    "handle",
+    "page left it alone",
+  );
+  assertEquals(
+    peekKeyDecision({ ...base, remoteTarget: true, isReply: true, defaultPrevented: true }, esc),
+    "ignore",
+    "page used Esc (e.g. its own dialog)",
+  );
+  assertEquals(peekKeyDecision(base, { ...esc, key: "a" }), "ignore", "other keys");
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
     { name: "open creates a single sheet", fn: testOpenCreatesOneSheet },
@@ -178,6 +233,8 @@ export async function runAllTests(): Promise<void> {
     { name: "open as tab and split close the sheet", fn: testOpenAsTabAndSplitCloseTheSheet },
     { name: "Esc / Ctrl+Enter only while open", fn: testKeyHandlingOnlyWhileOpen },
     { name: "url and key policy", fn: testPolicy },
+    { name: "which URL a tab gets", fn: testTabSource },
+    { name: "key routing: focus and page first", fn: testKeyDecision },
   ];
   await runTests("peekController.test.ts", tests);
 }

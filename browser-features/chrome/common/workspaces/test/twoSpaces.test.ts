@@ -2,7 +2,7 @@
 // @colocated-env browser
 
 import {
-  isSwitcherVisible,
+  isQuietSingleSpace,
   pickWorkContainer,
   shouldOfferWorkSpace,
 } from "../utils/two-spaces.ts";
@@ -13,11 +13,11 @@ import {
 } from "../../../test/utils/test_harness.ts";
 
 function testSwitcherHiddenWithOneSpace(): void {
-  assertEquals(isSwitcherVisible(true, 1), false, "one space: hidden");
-  assertEquals(isSwitcherVisible(true, 0), false, "no data yet: hidden");
-  assertEquals(isSwitcherVisible(true, 2), true, "two spaces: shown");
-  assertEquals(isSwitcherVisible(true, 5), true, "existing users with many keep it");
-  assertEquals(isSwitcherVisible(false, 3), false, "feature off: hidden");
+  assertEquals(isQuietSingleSpace(1, 0), true, "one space, nothing archived: may hide");
+  assertEquals(isQuietSingleSpace(0, 0), true, "no data yet: may hide");
+  assertEquals(isQuietSingleSpace(1, 2), false, "archived spaces: keep Restore reachable");
+  assertEquals(isQuietSingleSpace(2, 0), false, "two spaces: shown");
+  assertEquals(isQuietSingleSpace(5, 0), false, "existing users with many keep it");
 }
 
 function testOfferOnlyWhileOneSpace(): void {
@@ -69,6 +69,17 @@ function testPickWorkContainer(): void {
     9,
     "a container named Work wins over an icon",
   );
+  assertEquals(
+    pickWorkContainer([{ userContextId: 6, icon: "briefcase", name: "Zalo 2" }]),
+    null,
+    "never an app account container, even with a briefcase",
+  );
+  assertEquals(
+    pickWorkContainer([{ userContextId: 6, icon: "briefcase", l10nId: "user-context-shopping" }]),
+    null,
+    "a named Firefox default that is not Work",
+  );
+  assertEquals(pickWorkContainer([]), null, "no containers: caller creates one");
 }
 
 export async function runAllTests(): Promise<void> {

@@ -32,3 +32,45 @@ export function peekKeyAction(event: PeekKeyEventLike): PeekKeyAction {
   }
   return null;
 }
+
+export type TabSource = { url: string; from: "page" | "requested" };
+
+/**
+ * The URL "Open as tab"/"Split" loads. The page's own URL when it is a web
+ * page; the requested URL while nothing has loaded yet (about:blank). If the
+ * page has left http(s) (error page, data:, …) there is no tab: the caller
+ * does nothing rather than silently loading something else.
+ */
+export function tabSourceFor(currentSpec: string, requestedUrl: string): TabSource | null {
+  if (isPeekableUrl(currentSpec)) return { url: currentSpec, from: "page" };
+  if ((currentSpec === "" || currentSpec === "about:blank") && isPeekableUrl(requestedUrl)) {
+    return { url: requestedUrl, from: "requested" };
+  }
+  return null;
+}
+
+export interface PeekKeyContext {
+  /** Focus (the event target) is inside the Peek sheet. */
+  inPeek: boolean;
+  defaultPrevented: boolean;
+  /** Target is the sheet's remote browser (the page has focus). */
+  remoteTarget: boolean;
+  /** This is Gecko's reply after the page saw the key. */
+  isReply: boolean;
+}
+
+/**
+ * Keys belong to Peek only while focus is inside it. When the page in Peek
+ * has focus, it sees the key first ("wait" = ask Gecko for the reply event);
+ * if it used the key, Peek leaves it alone.
+ */
+export function peekKeyDecision(
+  ctx: PeekKeyContext,
+  event: PeekKeyEventLike,
+): "ignore" | "wait" | "handle" {
+  if (!ctx.inPeek || ctx.defaultPrevented || peekKeyAction(event) === null) {
+    return "ignore";
+  }
+  if (ctx.remoteTarget && !ctx.isReply) return "wait";
+  return "handle";
+}

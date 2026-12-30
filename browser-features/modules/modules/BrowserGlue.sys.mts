@@ -588,7 +588,8 @@ export const JS_WINDOW_ACTORS: {
     child: {
       esModuleURI: localPathToResourceURI("../actors/NRPeekLinkChild.sys.mts"),
       events: {
-        click: { capture: true },
+        // Bubble phase: the page handles the click first and can refuse.
+        click: {},
       },
     },
     matches: ["http://*/*", "https://*/*"],

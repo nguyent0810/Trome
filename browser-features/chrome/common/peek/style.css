@@ -65,18 +65,6 @@
   font-size: 12px;
 }
 
-.trome-peek-shield {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  background-color: var(--trome-accent, currentColor);
-  mask: url("chrome://global/skin/icons/security.svg") center / 16px no-repeat;
-}
-
-.trome-peek:not([secure]) .trome-peek-shield {
-  display: none;
-}
-
 .trome-peek-where {
   flex: 1;
   min-width: 0;
