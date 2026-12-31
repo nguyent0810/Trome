@@ -97,7 +97,7 @@ async function testNativeSyncMenuStateTracksSignals(): Promise<void> {
     assert(!item.hasAttribute("checked"), "paused transport is not checked");
     assertEquals(item.disabled, false, "paused transport can be resumed");
     assert(
-      /Resume Workspace Sync|ワークスペース同期を再開/u.test(
+      /Resume Workspace Sync|ワークスペース同期を再開|Tiếp tục đồng bộ không gian/u.test(
         item.getAttribute("label") ?? "",
       ),
       "a selected but paused workspace exposes the resume action",
