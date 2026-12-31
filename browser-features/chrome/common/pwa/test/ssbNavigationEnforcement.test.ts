@@ -7,6 +7,7 @@ import {
   type TestCase,
 } from "../../../test/utils/test_harness.ts";
 import type { Manifest } from "../type.ts";
+import { PWA_ENABLED_PREF } from "#modules/common/feature-load-plan.ts";
 
 const { SsbRunnerUtils, PwaNavigationPolicyTestHooks } = ChromeUtils
   .importESModule(
@@ -346,5 +347,17 @@ export async function runAllTests(): Promise<void> {
       fn: testRealRedirectVetoedByGecko,
     },
   ];
-  await runTests("ssbNavigationEnforcement.test.ts", tests);
+  // Trome ships web apps off (R6) and the loader then skips the PWA module, so
+  // a PWA window never completes its init. Turn them on for the windows these
+  // tests open; the pref is read per window, so no restart is needed.
+  const pref = PWA_ENABLED_PREF;
+  const hadPref = Services.prefs.prefHasUserValue(pref);
+  const prefValue = Services.prefs.getBoolPref(pref, false);
+  Services.prefs.setBoolPref(pref, true);
+  try {
+    await runTests("ssbNavigationEnforcement.test.ts", tests);
+  } finally {
+    if (hadPref) Services.prefs.setBoolPref(pref, prefValue);
+    else Services.prefs.clearUserPref(pref);
+  }
 }

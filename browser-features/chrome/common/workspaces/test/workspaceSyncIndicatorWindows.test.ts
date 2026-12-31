@@ -23,6 +23,7 @@ import {
   WORKSPACE_PENDING_EXIT_PREF_NAME,
   WORKSPACE_TAB_ATTRIBUTION_ID,
 } from "../utils/workspaces-static-names.ts";
+import { SYNC_MANUAL_TEST_PREF } from "../utils/workspace-sync-gate.ts";
 import type { TestWindow } from "./workspace-last-tab-test-types.ts";
 import { waitFor } from "./workspace-last-tab-test-utils.ts";
 
@@ -76,6 +77,10 @@ async function testRealWindowsKeepIndependentIndicators(): Promise<void> {
     WORKSPACE_PENDING_EXIT_PREF_NAME,
     false,
   );
+  // Since R6 a window starts its sync controller (the indicator's owner) only
+  // once Firefox Sync is configured; the owned windows must see Sync as set up.
+  const hadSyncGate = Services.prefs.prefHasUserValue(SYNC_MANUAL_TEST_PREF);
+  const syncGate = Services.prefs.getBoolPref(SYNC_MANUAL_TEST_PREF, false);
   const data = JSON.parse(
     originalPreference,
     (key, value) => key === "data" ? new Map(value) : value,
@@ -159,6 +164,7 @@ async function testRealWindowsKeepIndependentIndicators(): Promise<void> {
     }
   };
   try {
+    Services.prefs.setBoolPref(SYNC_MANUAL_TEST_PREF, true);
     // Only these new IDs use fixture state. Every other native query passes through;
     // this fixture never selects or captures synthetic workspaces in the ledger.
     api.isSelected = (id) =>
@@ -416,6 +422,9 @@ async function testRealWindowsKeepIndependentIndicators(): Promise<void> {
           pendingExit,
         );
       } else Services.prefs.clearUserPref(WORKSPACE_PENDING_EXIT_PREF_NAME);
+      if (hadSyncGate) {
+        Services.prefs.setBoolPref(SYNC_MANUAL_TEST_PREF, syncGate);
+      } else Services.prefs.clearUserPref(SYNC_MANUAL_TEST_PREF);
       window.focus();
     }
   }
