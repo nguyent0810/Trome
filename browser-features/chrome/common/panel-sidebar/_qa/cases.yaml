@@ -118,7 +118,9 @@ items:
     purpose: Alt+1...9 (Ctrl+Option on macOS, none on Linux) opens the n-th web panel of the rail, and pressing it again closes it; a digit past the last panel passes through; existing custom shortcuts are kept.
     modes: [pr, stable]
     targets: [windows-x64, macos-arm64, macos-x64]
-    exclusions: {}
+    exclusions:
+      linux-x64: No default panel shortcuts on Linux, where Firefox keeps Alt+digit for tab switching.
+      linux-arm64: No default panel shortcuts on Linux, where Firefox keeps Alt+digit for tab switching.
     required: true
     automation: auto
     fixture: fresh
@@ -181,4 +183,32 @@ items:
     steps: [startup, sidebar]
     expect: {ready: true, sidebar_toggled: true}
     observation: Right-click a chat app in a container (second account), choose "Pop out into a floating window"; check a phone-sized window opens bottom right above other windows, still logged in, at the open conversation, and the panel is unloaded. Close it with its close button and check a kept app loads back in the sidebar; pop out again, use "put back" and check it becomes a tab and the panel stays asleep. In about:memory, no about:newtab window and no floorpWebPanelId window remains for a panel put to sleep. panelPopOut.test.ts and webPanelLeanWindow.test.ts cover the automated part.
+    cleanup: Quit Floorp and discard the profile.
+
+  - id: sleep-snapshot-and-chat-presets
+    spec: browser-features/chrome/common/panel-sidebar/test/panelSnapshot.test.ts
+    purpose: A sleeping app shows a dimmed picture of itself with "Reopening..." while it loads again, kept in memory only; Messenger opens facebook.com/messages and Gmail stays awake, also on profiles made before.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: Open a public page as a web panel, switch to another app and put it to sleep from its context menu; open it again and check a slightly dimmed picture with "Reopening..." covers it and goes once the page has painted (15 s at most). With trome.panel.sleepSnapshot.enabled false, in a private window or in focus mode no picture shows. No picture file appears in the profile. On a profile whose Messenger panel still opens www.messenger.com and whose Gmail and Slack panels sleep, start once and check Messenger opens facebook.com/messages and Gmail and Slack are kept running; turn Gmail back to sleeping, restart and check it stays so. presetMigration.test.ts and panelSnapshot.test.ts cover the decisions.
+    cleanup: Quit Floorp, reset trome.panel.sleepSnapshot.enabled and the trome.migration prefs, and discard the profile.
+
+  - id: push-wake
+    spec: browser-features/chrome/common/panel-sidebar/test/pushWake.test.ts
+    purpose: Hidden panels drop to background process priority; Telegram sleeps 5 minutes after it is hidden and keeps its notifications through push; live panels count as open tabs for the push quota.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: Open Telegram, hide it and check about:processes shows its process in the background (Windows - Idle priority class). After trome.panel.pushSleepMinutes (default 5) its button turns sleeping; a message sent from a phone still shows the site's notification and puts a dot on the button, and clicking the notification opens the Telegram panel, not a new tab. While Telegram is open in a panel, the browser console shows no push UNSUBSCRIBE_QUOTA_EXCEEDED or "unvisited origin" message. Coverage gap - a real push needs a signed-in account; pushWake.test.ts, pushOpenWindow.test.ts, panelPushQuotaLive.test.ts and webPanelBackground.test.ts cover the logic.
     cleanup: Quit Floorp and discard the profile.

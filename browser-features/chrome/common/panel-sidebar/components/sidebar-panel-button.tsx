@@ -23,6 +23,7 @@ import { isExtensionExist } from "../extension-panels";
 import { getUserContextColor } from "../utils/userContextColor-getter";
 import { setContextPanel } from "./sidebar-contextMenu";
 import { appButtonLabel } from "../utils/app-button-label";
+import { isPanelPoppedOut } from "../utils/popped-out-state";
 
 export function PanelSidebarButton(props: {
   panel: Panel;
@@ -37,7 +38,10 @@ export function PanelSidebarButton(props: {
   /** A web panel in a container shows a small dot in its colour. */
   const hasContainer = () =>
     props.panel.type === "web" && (props.panel.userContextId ?? 0) !== 0;
-  const isLoaded = () => panelLiveState(props.panel.id) !== null;
+  // Running in the sidebar or in a floating window: not asleep.
+  const isLoaded = () =>
+    panelLiveState(props.panel.id) !== null ||
+    isPanelPoppedOut(props.panel.id);
   // Focus mode hides the badges of apps not allowed through; the counts keep
   // updating underneath. A muted app keeps a greyed badge.
   const badgeText = () =>

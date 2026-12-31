@@ -7,18 +7,20 @@
  * instead, so chat panels keep receiving messages; the icon brings it back
  * and its menu quits.
  *
- * Gecko has no tray API on Windows, so this calls Win32 through js-ctypes.
- * TrayWorker.sys.mts owns the icon on its own thread; this side owns the
- * browser windows and the menu's contents.
+ * TrayIcon.sys.mts puts up the icon through Gecko; this side owns the
+ * browser windows and the menu's contents. Hiding and showing windows still
+ * calls Win32 through js-ctypes, only from JS, never as a callback.
  */
 
-import { launchOnlyRestores, shouldHideOnClose } from "./tray-policy.ts";
 import {
-  type TrayWorkerEvent,
-  type TrayWorkerInit,
-  WM_TRAY_CLOSE,
-  WM_TRAY_MENU,
-} from "./types.ts";
+  hidesForLastTab,
+  iconOutlivesClose,
+  launchOnlyRestores,
+  shouldHideOnClose,
+  showsFreshTab,
+} from "./tray-policy.ts";
+import { TrayIcon } from "./TrayIcon.sys.mts";
+import type { TrayMenuItem } from "./types.ts";
 
 const { ctypes } = ChromeUtils.importESModule(
   "resource://gre/modules/ctypes.sys.mjs",
@@ -33,22 +35,41 @@ const { I18nUtils } = ChromeUtils.importESModule(
 export const TRAY_ENABLED_PREF = "floorp.tray.enabled";
 export const CLOSE_TO_TRAY_PREF = "floorp.tray.closeToTray";
 
-const WORKER_URL = "resource://noraneko/modules/tray/TrayWorker.sys.mjs";
-
 const SW_HIDE = 0;
 const SW_RESTORE = 9;
-const MF_STRING = 0x0;
-const MF_CHECKED = 0x8;
-const MF_SEPARATOR = 0x800;
 
 const MENU_OPEN = 1;
 const MENU_CLOSE_TO_TRAY = 2;
 const MENU_QUIT = 3;
 
+type TabbrowserTab = Element & {
+  hidden: boolean;
+  closing?: boolean;
+  linkedBrowser?: { currentURI?: nsIURI; canGoBack?: boolean } | null;
+};
+
+type CloseWindow = (
+  close: boolean,
+  promptFunction?: (() => boolean) | null,
+  source?: string,
+) => boolean;
+
 type BrowserWindow = Window & {
   toolbar: { visible: boolean };
   docShell: nsIDocShell;
+  closeWindow?: CloseWindow;
+  skipNextCanClose?: boolean;
+  BROWSER_NEW_TAB_URL?: string;
+  gBrowser?: {
+    tabs: TabbrowserTab[];
+    selectedTab: TabbrowserTab;
+    addTrustedTab(url: string, options: object): TabbrowserTab;
+    removeTabs(tabs: TabbrowserTab[], options: object): void;
+  };
 };
+
+/** Pages a fresh tab may show. */
+const FRESH_TAB_URLS = ["about:newtab", "about:home", "about:blank"];
 
 // js-ctypes values are untyped.
 // deno-lint-ignore no-explicit-any
@@ -56,24 +77,13 @@ type CType = any;
 
 function openWin32() {
   const user32 = ctypes.open("user32.dll");
-  const {
-    voidptr_t: PTR,
-    int32_t: INT,
-    uint32_t: UINT,
-    uintptr_t: WPARAM,
-    intptr_t: LPARAM,
-  } = ctypes;
-  const WSTR = ctypes.char16_t.ptr;
+  const { voidptr_t: PTR, int32_t: INT } = ctypes;
   const u = (name: string, ...types: CType[]) =>
     user32.declare(name, ctypes.winapi_abi, ...types);
   return {
-    PostMessageW: u("PostMessageW", INT, PTR, UINT, WPARAM, LPARAM),
     ShowWindow: u("ShowWindow", INT, PTR, INT),
     IsWindowVisible: u("IsWindowVisible", INT, PTR),
     SetForegroundWindow: u("SetForegroundWindow", INT, PTR),
-    CreatePopupMenu: u("CreatePopupMenu", PTR),
-    AppendMenuW: u("AppendMenuW", INT, PTR, UINT, WPARAM, WSTR),
-    DestroyMenu: u("DestroyMenu", INT, PTR),
   };
 }
 
@@ -105,123 +115,112 @@ function brandName(): string {
 
 class WindowsTrayService {
   private win32: ReturnType<typeof openWin32> | null = null;
-  private worker: Worker | null = null;
-  /** The worker's window; set while the icon is up. */
-  private trayWindow: CType = null;
-  private menu: CType = null;
+  private icon: TrayIcon | null = null;
+  private iconUp = false;
+  private started = false;
   private quitting = false;
+  private watched = new WeakSet<BrowserWindow>();
 
   /** Windows may only hide while the icon is there to bring them back. */
   get active(): boolean {
-    return this.trayWindow !== null;
+    return this.iconUp;
   }
 
+  /** Call once the first browser window has finished starting up. */
   init(): void {
-    if (this.worker || !Services.prefs.getBoolPref(TRAY_ENABLED_PREF, true)) {
+    if (this.started || !Services.prefs.getBoolPref(TRAY_ENABLED_PREF, true)) {
       return;
     }
+    this.started = true;
     this.win32 = openWin32();
-    this.worker = new ChromeWorker(WORKER_URL, { type: "module" });
-    this.worker.onmessage = (event: MessageEvent<TrayWorkerEvent>) =>
-      this.onWorkerEvent(event.data);
-    this.worker.onerror = (event: ErrorEvent) => {
-      console.error("[WindowsTray] Worker failed:", event.message);
-      this.trayWindow = null;
-    };
-    this.worker.postMessage(
-      {
-        exePath: Services.dirsvc.get("XREExeF", Ci.nsIFile).path,
-        tooltip: brandName(),
-      } satisfies TrayWorkerInit,
-    );
     Services.obs.addObserver(this, "browser-delayed-startup-finished");
+    Services.obs.addObserver(this, "domwindowclosed");
     Services.obs.addObserver(this, "quit-application");
     for (const win of this.browserWindows()) this.watch(win);
+    this.addIcon();
+  }
+
+  /** Again after the icon went with the last browser window. */
+  private addIcon(): void {
+    if (this.icon || this.quitting) return;
+    const icon = this.icon = new TrayIcon({
+      exePath: Services.dirsvc.get("XREExeF", Ci.nsIFile).path,
+      tooltip: brandName(),
+      onActivate: () => this.restore(),
+      menuItems: () => this.menuItems(),
+      onCommand: (id) => this.onCommand(id),
+    });
+    icon.ready.then(
+      () => this.iconUp = this.icon === icon,
+      (error) => {
+        console.error("[WindowsTray] No tray icon:", error);
+        if (this.icon === icon) this.removeIcon();
+      },
+    );
   }
 
   observe(subject: unknown, topic: string): void {
     if (topic === "browser-delayed-startup-finished") {
       this.watch(subject as BrowserWindow);
+      this.addIcon();
+    } else if (topic === "domwindowclosed") {
+      const closed = subject as Window;
+      const isBrowser = closed.document?.documentElement?.getAttribute(
+        "windowtype",
+      ) === "navigator:browser";
+      const othersOpen = this.browserWindows().some((win) =>
+        (win as Window) !== closed
+      );
+      if (!iconOutlivesClose(isBrowser, othersOpen)) this.removeIcon();
     } else if (topic === "quit-application") {
-      Services.obs.removeObserver(this, "browser-delayed-startup-finished");
-      Services.obs.removeObserver(this, "quit-application");
       this.quitting = true;
-      this.closeWorker();
+      Services.obs.removeObserver(this, "browser-delayed-startup-finished");
+      Services.obs.removeObserver(this, "domwindowclosed");
+      Services.obs.removeObserver(this, "quit-application");
+      this.removeIcon();
     }
   }
 
-  /** The worker blocks in its message loop, so it must be told to leave. */
-  private closeWorker(): void {
-    if (this.trayWindow) {
-      this.win32!.PostMessageW(this.trayWindow, WM_TRAY_CLOSE, 0, 0);
-      this.trayWindow = null;
-    }
+  private removeIcon(): void {
+    this.iconUp = false;
+    this.icon?.remove();
+    this.icon = null;
   }
 
-  private onWorkerEvent(event: TrayWorkerEvent): void {
-    switch (event.type) {
-      case "ready":
-        this.trayWindow = toPointer(event.hwnd);
-        if (this.quitting) this.closeWorker();
-        break;
-      case "failed":
-        console.error("[WindowsTray] No tray icon:", event.message);
-        this.trayWindow = null;
-        break;
-      case "activate":
-        this.restore();
-        break;
-      case "menu":
-        this.openMenu();
-        break;
-      case "menu-closed":
-        this.onMenuClosed(event.command);
-        break;
-    }
+  private menuItems(): TrayMenuItem[] {
+    return [
+      {
+        type: "item",
+        id: MENU_OPEN,
+        label: translate("tray.open", "Open Trome"),
+      },
+      {
+        type: "item",
+        id: MENU_CLOSE_TO_TRAY,
+        label: translate("tray.closeToTray", "Keep running when closed"),
+        checked: this.closeToTray,
+      },
+      { type: "separator" },
+      {
+        type: "item",
+        id: MENU_QUIT,
+        label: translate("tray.quit", "Quit Trome"),
+      },
+    ];
   }
 
-  private openMenu(): void {
-    const w = this.win32!;
-    if (!this.trayWindow || this.menu) return;
-    const menu = this.menu = w.CreatePopupMenu();
-    w.AppendMenuW(
-      menu,
-      MF_STRING,
-      MENU_OPEN,
-      translate("tray.open", "Open Trome"),
-    );
-    w.AppendMenuW(
-      menu,
-      MF_STRING | (this.closeToTray ? MF_CHECKED : 0),
-      MENU_CLOSE_TO_TRAY,
-      translate("tray.closeToTray", "Keep running when closed"),
-    );
-    w.AppendMenuW(menu, MF_SEPARATOR, 0, null);
-    w.AppendMenuW(
-      menu,
-      MF_STRING,
-      MENU_QUIT,
-      translate("tray.quit", "Quit Trome"),
-    );
-    w.PostMessageW(
-      this.trayWindow,
-      WM_TRAY_MENU,
-      ctypes.cast(menu, ctypes.uintptr_t),
-      0,
-    );
-  }
-
-  private onMenuClosed(command: number): void {
-    if (this.menu) {
-      this.win32!.DestroyMenu(this.menu);
-      this.menu = null;
-    }
+  private onCommand(command: number): void {
     if (command === MENU_OPEN) {
       this.restore();
     } else if (command === MENU_CLOSE_TO_TRAY) {
       Services.prefs.setBoolPref(CLOSE_TO_TRAY_PREF, !this.closeToTray);
     } else if (command === MENU_QUIT) {
-      Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+      // As File > Exit does: quit prompts and observers may cancel it.
+      const cancel = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
+        Ci.nsISupportsPRBool,
+      );
+      Services.obs.notifyObservers(cancel, "quit-application-requested");
+      if (!cancel.data) Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit!);
     }
   }
 
@@ -246,6 +245,8 @@ class WindowsTrayService {
   }
 
   private watch(win: BrowserWindow): void {
+    if (this.watched.has(win)) return;
+    this.watched.add(win);
     // The titlebar button and Ctrl+Shift+W run a command; Alt+F4 and the
     // taskbar send a close event.
     win.addEventListener("command", (event: Event) => {
@@ -258,21 +259,94 @@ class WindowsTrayService {
         this.onClose(win, event);
       }
     }, true);
+    // Ctrl+W on the last tab: the tabbrowser calls closeWindow() itself.
+    const closeWindow = win.closeWindow;
+    if (typeof closeWindow === "function") {
+      win.closeWindow = (close, promptFunction, source) => {
+        if (this.hideForLastTab(win, close, source)) return false;
+        return closeWindow.call(win, close, promptFunction, source);
+      };
+    }
+  }
+
+  /** Whether closing `win` now would hide it instead. */
+  private wouldHide(win: BrowserWindow): boolean {
+    if (!this.active) return false;
+    const others = this.browserWindows().filter((other) => other !== win);
+    return shouldHideOnClose(
+      this.closeToTray,
+      this.isOrdinary(win),
+      others.some((other) => this.isOrdinary(other)),
+    );
+  }
+
+  /**
+   * The last tab closed: hide the window as closing it would, and leave it
+   * on a fresh tab, so it comes back on a new tab, not on the closed page.
+   * False (the window closes as usual) when it would not hide.
+   */
+  private hideForLastTab(
+    win: BrowserWindow,
+    close: boolean,
+    source: string | undefined,
+  ): boolean {
+    try {
+      if (!hidesForLastTab(source, close, this.wouldHide(win))) return false;
+      // Set when the closing tabs were already asked about leaving; left
+      // set, it would skip that question at the next real close.
+      const askedToLeave = win.skipNextCanClose === true;
+      // Hidden at once when nothing is left to ask; else once the pages
+      // asked (beforeunload, in view) let their tabs go. The flag is
+      // cleared only after hiding worked: if hide() throws, the stock close
+      // goes on and must not ask about leaving a second time.
+      if (askedToLeave) this.hide(win);
+      win.skipNextCanClose = false;
+      // Once the tabbrowser is done with the close it started.
+      Services.tm.dispatchToMainThread(() => {
+        try {
+          const replaced = this.leaveFreshTab(win, askedToLeave);
+          if (!askedToLeave && replaced && !win.closed) this.hide(win);
+        } catch (error) {
+          console.error("[WindowsTray] Failed to reset the window", error);
+        }
+      });
+    } catch (error) {
+      console.error("[WindowsTray] Failed to hide the window", error);
+      return false;
+    }
+    return true;
+  }
+
+  /** Put a fresh tab in place of the closing ones; false if one stayed. */
+  private leaveFreshTab(win: BrowserWindow, askedToLeave: boolean): boolean {
+    const gBrowser = win.gBrowser;
+    if (win.closed || !gBrowser) return false;
+    const newTabUrl = win.BROWSER_NEW_TAB_URL ?? "about:newtab";
+    const visible = () =>
+      gBrowser.tabs.filter((tab) => !tab.hidden && !tab.closing);
+    const leaving = visible();
+    const fresh = showsFreshTab(
+      leaving.map((tab) => ({
+        url: tab.linkedBrowser?.currentURI?.spec ?? "",
+        canGoBack: tab.linkedBrowser?.canGoBack === true,
+      })),
+      [...FRESH_TAB_URLS, newTabUrl],
+    );
+    if (fresh) return true;
+    const tab = gBrowser.addTrustedTab(newTabUrl, { skipAnimation: true });
+    gBrowser.selectedTab = tab;
+    gBrowser.removeTabs(leaving, {
+      animate: false,
+      skipPermitUnload: askedToLeave,
+      closeWindowWithLastTab: false,
+    });
+    return visible().every((other) => other === tab);
   }
 
   private onClose(win: BrowserWindow, event: Event): void {
     if (!this.active) return;
     try {
-      const others = this.browserWindows().filter((other) => other !== win);
-      if (
-        !shouldHideOnClose(
-          this.closeToTray,
-          this.isOrdinary(win),
-          others.some((other) => this.isOrdinary(other)),
-        )
-      ) {
-        return;
-      }
+      if (!this.wouldHide(win)) return;
       this.hide(win);
     } catch (error) {
       // Never trap the user in a window that will not close.

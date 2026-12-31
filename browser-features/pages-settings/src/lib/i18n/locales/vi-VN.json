@@ -1227,6 +1227,10 @@
                 "label": "Giải phóng app khi đóng",
                 "description": "Đóng panel app là trả lại bộ nhớ. App được giữ chạy nền vẫn nhận tin."
             },
+            "pushSleep": {
+                "label": "Cho Telegram ngủ sớm",
+                "description": "Ẩn 5 phút thì Telegram được giải phóng; tin mới vẫn báo qua thông báo của trang và hiện chấm trên nút app."
+            },
             "appRailSettings": {
                 "label": "Cài đặt thanh app",
                 "description": "Vị trí, độ rộng, mở khi rê chuột và thời gian app ẩn được thức."

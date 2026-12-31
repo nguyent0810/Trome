@@ -33,7 +33,13 @@ import { watchInbox } from "./utils/inbox-state.ts";
 import { routeWebPanelLinksToPeek } from "./utils/panel-link-peek.ts";
 import { appName } from "./utils/inbox-model.ts";
 import { getWebPanelContentBrowser } from "./utils/web-panel-browser.ts";
-import { isMiniWindow } from "./utils/popped-out.ts";
+import { isMiniWindow, poppedOutWindow } from "./utils/popped-out.ts";
+import {
+  routeWorkerWindowsToPanels,
+  type WorkerWindowRequest,
+  type WorkerWindowRoute,
+} from "./utils/push-open-window.ts";
+import { panelForOpenWindow } from "./utils/push-wake.ts";
 
 //TODO: refactor needed
 
@@ -79,6 +85,14 @@ export default class PanelSidebar extends NoraComponentBase {
     // Links a chat app opens in a new tab show in Peek ("Ghé xem") when that
     // feature is present and on; otherwise they open as tabs, as before.
     onCleanup(routeWebPanelLinksToPeek(window, webPanelLinkLabel));
+    // A chat app's notification click opens its panel, not a new tab.
+    onCleanup(
+      routeWorkerWindowsToPanels(
+        window,
+        (request) => workerWindowToPanel(ctx, request),
+      ),
+    );
+    installPanelPushQuota();
     installPanelRailApi(
       (panelId) => ctx.openPanel(panelId),
       (panelId) => ctx.changePanel(panelId),
@@ -148,6 +162,56 @@ function afterDelayedStartup(callback: () => void): () => void {
       // Already removed after startup.
     }
   };
+}
+
+/**
+ * Show the web panel a service worker's openWindow() belongs to (see
+ * push-open-window.ts); null keeps the new tab.
+ */
+function workerWindowToPanel(
+  ctx: CPanelSidebar,
+  request: WorkerWindowRequest,
+): WorkerWindowRoute {
+  if (!isPanelSidebarEnabled()) return null;
+  const hasPage = (panelId: string) => {
+    const page = getWebPanelContentBrowser(panelId) as
+      | { browsingContext?: unknown }
+      | null;
+    return !!page?.browsingContext;
+  };
+  const panelId = panelForOpenWindow(
+    panelSidebarData(),
+    request.origin,
+    request.userContextId,
+    hasPage,
+  );
+  // A popped-out app runs in its floating window, as an ordinary tab Gecko
+  // does not know is the panel: a new tab keeps the worker's address.
+  if (!panelId || poppedOutWindow(panelId)) return null;
+  const page = getWebPanelContentBrowser(panelId) as
+    | { browsingContext?: unknown }
+    | null;
+  window.focus();
+  ctx.openPanel(panelId);
+  return page?.browsingContext
+    ? { kind: "context", context: page.browsingContext }
+    : { kind: "shown" };
+}
+
+/**
+ * Live web panels count as open tabs for Firefox's push quota, so a chat
+ * app's subscription is not dropped while it is open (parent module, once
+ * per session).
+ */
+function installPanelPushQuota(): void {
+  try {
+    const { PanelPushQuota } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/push/PanelPushQuota.sys.mjs",
+    ) as unknown as { PanelPushQuota?: { install(): string } };
+    PanelPushQuota?.install();
+  } catch (error) {
+    console.error("[PanelSidebar] push quota", error);
+  }
 }
 
 /**

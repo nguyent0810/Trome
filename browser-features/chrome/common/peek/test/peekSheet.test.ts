@@ -137,6 +137,7 @@ function testKeysOnlyWithFocusInPeek(): void {
   assertEquals(isPeekOpen(), false, "Esc on the Peek bar closes");
   assert(inside.defaultPrevented, "Esc consumed");
   const after = key({ key: "Escape" });
+  // deno-lint-ignore no-window-prefix -- the browser chrome Window, not the test sandbox.
   window.dispatchEvent(after);
   assertEquals(after.defaultPrevented, false, "Esc left alone when closed");
 }

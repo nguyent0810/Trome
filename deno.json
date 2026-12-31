@@ -52,6 +52,7 @@
     "bridge/loader-modules/tsdown.config.ts",
     "bridge/startup/tsdown.config.ts",
     "static/installers/**/*",
+    "static/gecko/branding/*/pref/**/*",
     "logs/**/*",
     "node_modules/**/*"
   ],

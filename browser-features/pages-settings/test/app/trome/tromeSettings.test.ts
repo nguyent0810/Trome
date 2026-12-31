@@ -27,8 +27,10 @@ import {
   visibleItems,
 } from "../../../src/app/trome/groups.ts";
 import {
+  DEFAULT_PUSH_SLEEP_MINUTES,
   MEMORY_INDICATOR_PREF,
   PEEK_PREF,
+  PUSH_SLEEP_MINUTES_PREF,
   TROME_SWITCHES,
   URL_AUTOFILL_PREF,
 } from "../../../src/app/trome/switches.ts";
@@ -204,6 +206,37 @@ function testAutofillSwitchExplainsUnikey(): void {
   );
 }
 
+async function testPushSleepAdapter(): Promise<void> {
+  const had = Services.prefs.prefHasUserValue(PUSH_SLEEP_MINUTES_PREF);
+  const saved = had ? Services.prefs.getIntPref(PUSH_SLEEP_MINUTES_PREF) : 0;
+  try {
+    Services.prefs.clearUserPref(PUSH_SLEEP_MINUTES_PREF);
+    assertEquals(
+      await TROME_SWITCHES.pushSleep.read(),
+      true,
+      "early sleep is on by default",
+    );
+    await TROME_SWITCHES.pushSleep.write(false);
+    assertEquals(Services.prefs.getIntPref(PUSH_SLEEP_MINUTES_PREF), 0);
+    assertEquals(await TROME_SWITCHES.pushSleep.read(), false);
+    await TROME_SWITCHES.pushSleep.write(true);
+    assertEquals(
+      Services.prefs.getIntPref(PUSH_SLEEP_MINUTES_PREF),
+      DEFAULT_PUSH_SLEEP_MINUTES,
+    );
+    Services.prefs.setIntPref(PUSH_SLEEP_MINUTES_PREF, 12);
+    await TROME_SWITCHES.pushSleep.write(true);
+    assertEquals(
+      Services.prefs.getIntPref(PUSH_SLEEP_MINUTES_PREF),
+      12,
+      "a delay chosen in about:config is kept",
+    );
+  } finally {
+    if (had) Services.prefs.setIntPref(PUSH_SLEEP_MINUTES_PREF, saved);
+    else Services.prefs.clearUserPref(PUSH_SLEEP_MINUTES_PREF);
+  }
+}
+
 async function testAutofillAdapter(): Promise<void> {
   await withPrefCleared(URL_AUTOFILL_PREF, async () => {
     assertEquals(
@@ -243,6 +276,7 @@ export async function runAllTests(): Promise<void> {
       fn: testAutofillSwitchExplainsUnikey,
     },
     { name: "autofill adapter", fn: testAutofillAdapter },
+    { name: "push sleep adapter", fn: testPushSleepAdapter },
     {
       name: "shipped switches show while loading",
       fn: testRequiredSwitchesStayWhileLoading,

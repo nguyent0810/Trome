@@ -165,18 +165,22 @@ function enterWhileComposing(): void {
     ran = 0;
 
     const composingEnter = keydown("Enter", true);
+    // deno-lint-ignore no-window-prefix -- the browser chrome Window, not the test sandbox.
     window.dispatchEvent(composingEnter);
     assertEquals(ran, 0, "Enter that commits IME text does not run");
     assert(!composingEnter.defaultPrevented, "the IME keeps its Enter");
 
     const composingEscape = keydown("Escape", true);
+    // deno-lint-ignore no-window-prefix -- the browser chrome Window, not the test sandbox.
     window.dispatchEvent(composingEscape);
     assert(ctrl.state.isVisible(), "Escape that cancels IME text keeps it open");
 
     const processKey = keydown("Process", false);
+    // deno-lint-ignore no-window-prefix -- the browser chrome Window, not the test sandbox.
     window.dispatchEvent(processKey);
     assertEquals(ran, 0, "IME Process key is ignored");
 
+    // deno-lint-ignore no-window-prefix -- the browser chrome Window, not the test sandbox.
     window.dispatchEvent(keydown("Enter", false));
     assertEquals(ran, 1, "plain Enter runs the command");
   } finally {

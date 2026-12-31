@@ -27,6 +27,9 @@
  * Nothing of this runs, and nothing is imported, until the command is used.
  */
 
+import { createEffect, createRoot, on, untrack } from "solid-js";
+import { panelSidebarData } from "../data/data.ts";
+import { isPanelQuiet } from "./focus-mode-state.ts";
 import type { Panel, PanelPopOutResult } from "./type.ts";
 import { applyWebPanelUserAgent } from "./web-panel-user-agent.ts";
 import {
@@ -111,9 +114,12 @@ type PopOutTab = XULElement & {
   linkedBrowser: XULElement & {
     browsingContext?: { customUserAgent: string } | null;
     permanentKey?: object;
+    audioMuted?: boolean;
     loadURI(uri: nsIURI, options: { triggeringPrincipal: nsIPrincipal }): void;
+    reload?(): void;
   };
   closing?: boolean;
+  toggleMuteAudio?(): void;
 };
 
 type PopOutTabBrowser = {
@@ -197,6 +203,93 @@ function openPanelTab(
   if (panel.userAgent) applyWebPanelUserAgent(tab.linkedBrowser, true);
   tab.linkedBrowser.loadURI(Services.io.newURI(url), { triggeringPrincipal });
   return tab;
+}
+
+/**
+ * One step of a floating app following its quiet state (focus mode, "mute
+ * this app"): whether to flip its mute, and whether the app's silence is
+ * then what keeps it muted. A mute the user set is never lifted, and one
+ * they lift by hand stays lifted until the app is silenced again.
+ */
+export function followQuiet(
+  quiet: boolean,
+  muted: boolean,
+  mutedByApp: boolean,
+): { toggle: boolean; mutedByApp: boolean } {
+  if (quiet) {
+    return muted ? { toggle: false, mutedByApp } : {
+      toggle: true,
+      mutedByApp: true,
+    };
+  }
+  return { toggle: mutedByApp && muted, mutedByApp: false };
+}
+
+/** The tab holding the popped app in `win`, or null. */
+function tabWithKey(
+  win: Window,
+  permanentKey: object | undefined,
+): PopOutTab | null {
+  if (permanentKey === undefined) return null;
+  const gBrowser = (win as unknown as Partial<PopOutWindow>).gBrowser;
+  return gBrowser?.tabs.find((tab) =>
+    !tab.closing && tab.linkedBrowser?.permanentKey === permanentKey
+  ) ?? null;
+}
+
+/**
+ * While it floats, the app keeps following the rail's settings for it: its
+ * quiet state (mute) and the mobile site. Put back as a tab, it is handed
+ * back unmuted if only the app's silence had muted it.
+ */
+function followPanelSettings(
+  floating: Window,
+  panelId: string,
+  permanentKey: object | undefined,
+): void {
+  let mutedByApp = false;
+  const tab = () => tabWithKey(floating, permanentKey);
+  const dispose = createRoot((dispose) => {
+    createEffect(() => {
+      const quiet = isPanelQuiet(panelId);
+      untrack(() => {
+        const current = tab();
+        if (!current?.toggleMuteAudio) return;
+        const step = followQuiet(
+          quiet,
+          current.linkedBrowser.audioMuted === true,
+          mutedByApp,
+        );
+        if (step.toggle) current.toggleMuteAudio();
+        mutedByApp = step.mutedByApp;
+      });
+    });
+    createEffect(on(
+      () =>
+        panelSidebarData().find((panel) => panel.id === panelId)?.userAgent ===
+          true,
+      (mobile) => {
+        const browser = tab()?.linkedBrowser;
+        if (browser && applyWebPanelUserAgent(browser, mobile)) {
+          browser.reload?.();
+        }
+      },
+      { defer: true },
+    ));
+    return dispose;
+  });
+  const root = floating.document.documentElement;
+  floating.addEventListener("unload", () => {
+    dispose();
+    if (!mutedByApp || root.getAttribute(POPPED_KEEP_ATTR) !== "tab") return;
+    // Once Mini Window has handed the tab back.
+    Services.tm.dispatchToMainThread(() => {
+      for (const win of Services.wm.getEnumerator("navigator:browser")) {
+        const returned = tabWithKey(win as unknown as Window, permanentKey);
+        if (returned?.linkedBrowser.audioMuted) returned.toggleMuteAudio?.();
+      }
+    });
+  }, { once: true });
 }
 
 /** Size the window like a phone, bottom right, clear of other floaters. */
@@ -308,6 +401,7 @@ export async function popOutPanel(
       () => dropNewTabPreloads(floating as PreloadWindow),
       () => openNewTabsInOrigin(floating as PopOutWindow, win),
       () => endWithWindow(floating, mini!, panel, host, permanentKey),
+      () => followPanelSettings(floating, panel.id, permanentKey),
     ];
     for (const step of steps) {
       try {
@@ -353,7 +447,7 @@ function openNewTabsInOrigin(floating: PopOutWindow, origin: PopOutWindow) {
 function endWithWindow(
   floating: Window,
   mini: MiniWindowLike,
-  panel: Panel,
+  _panel: Panel,
   host: PopOutHost,
   permanentKey: object | undefined,
 ): void {

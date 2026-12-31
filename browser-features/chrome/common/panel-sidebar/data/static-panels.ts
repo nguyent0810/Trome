@@ -13,16 +13,28 @@ export function svgToDataUrl(svgContent: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`;
 }
 
+/** Where the build is served from (tools/src/builder.ts `--base`). */
+const BUILD_ROOT = "chrome://noraneko/content";
+
+/**
+ * The address of a `?url` asset in the build. Vite puts the `--base` in
+ * already ("chrome://noraneko/content/assets/svg/os.svg"), so an absolute
+ * URL is kept as it is; only a bare path is put under the build root.
+ */
+export function builtAssetUrl(emitted: string, root = BUILD_ROOT): string {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(emitted)) return emitted;
+  return `${root}${emitted.startsWith("/") ? "" : "/"}${emitted}`;
+}
+
 /**
  * The Floorp OS icon (126 KB) ships as its own file, not as a string in the
  * bundle: the panel chunk loads in every window, including each embedded web
- * panel window, and most never list this panel. Vite gives a root-relative
- * path ("/assets/svg/os.svg"); the build serves its root at
- * chrome://noraneko/content, the dev server at its own origin.
+ * panel window, and most never list this panel. The dev server gives a path
+ * on its own origin.
  */
 const OS_ICON_URL = import.meta.env.DEV
   ? new URL(osIconPath, import.meta.url).href
-  : `chrome://noraneko/content${osIconPath}`;
+  : builtAssetUrl(osIconPath);
 
 export type StaticPanelConfig = {
   url: string;

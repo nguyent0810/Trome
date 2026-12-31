@@ -10,7 +10,7 @@
  */
 
 import { fuzzyScore } from "../fuzzy.ts";
-import { SERVICE_CATALOG } from "../../panel-sidebar/utils/service-catalog.ts";
+import { catalogServiceForUrl } from "../../panel-sidebar/utils/service-catalog.ts";
 import type { PanelRailEntry } from "../../panel-sidebar/utils/type.ts";
 import type {
   CommandStepChoice,
@@ -97,7 +97,7 @@ function hostOf(url: string): string | null {
 export function appName(entry: PanelRailEntry): string {
   const host = hostOf(entry.url);
   if (!host) return entry.url;
-  const service = SERVICE_CATALOG.find((s) => s.hosts.includes(host));
+  const service = catalogServiceForUrl(entry.url);
   return service?.name ?? host.replace(/^www\./, "");
 }
 

@@ -12,6 +12,7 @@
  */
 
 import type { Panel, Panels, PanelSidebarConfig } from "./type.ts";
+import { isPushWake, minutesToMs, pushSleepMs } from "./push-wake.ts";
 
 /** JSON array of the ids of web panels the user has opened at least once. */
 export const OPENED_PANELS_PREF = "floorp.panelSidebar.openedPanels";
@@ -66,8 +67,7 @@ export function isPanelInView(panelId: string, view: PanelViewState): boolean {
  * loaded, as it always did: its chat panels have no keepAlive flag.
  */
 export function idleUnloadMs(config: PanelSidebarConfig): number {
-  const minutes = config.idleUnloadMinutes ?? 0;
-  return Number.isFinite(minutes) && minutes > 0 ? minutes * 60_000 : 0;
+  return minutesToMs(config.idleUnloadMinutes ?? 0);
 }
 
 /** Whether a hidden panel may be unloaded to free memory. */
@@ -77,6 +77,28 @@ export function mayUnloadInBackground(
 ): boolean {
   return !!panel && panel.type === "web" && panel.id !== selectedPanelId &&
     panel.keepAlive !== true;
+}
+
+/**
+ * How long a hidden panel stays loaded, in ms; 0 keeps it. An app that
+ * notifies through push sleeps after `pushSleepMinutes` even when kept
+ * running; otherwise the ordinary idle delay applies to apps not kept. The
+ * shorter delay wins.
+ */
+export function hiddenUnloadMs(
+  panel: Panel | undefined,
+  selectedPanelId: string | null,
+  config: PanelSidebarConfig,
+  pushSleepMinutes: number,
+): number {
+  if (!panel || panel.type !== "web" || panel.id === selectedPanelId) {
+    return 0;
+  }
+  const delays = [
+    isPushWake(panel) ? pushSleepMs(pushSleepMinutes) : 0,
+    mayUnloadInBackground(panel, selectedPanelId) ? idleUnloadMs(config) : 0,
+  ].filter((ms) => ms > 0);
+  return delays.length ? Math.min(...delays) : 0;
 }
 
 /** Kept panels to load at startup: used before, in sidebar order. */

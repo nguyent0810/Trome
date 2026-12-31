@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+// deno-lint-ignore-file no-window no-window-prefix -- this loader runs in the browser chrome Window and its lifecycle (closed, unload, idle) is the Window's.
 
 // Shared type for modules loaded by the loader.
 // Used as the common contract between loadEnabledModules and initializeModules.

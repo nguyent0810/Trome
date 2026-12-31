@@ -25,6 +25,11 @@ export const zPanel = t.intersection([
   t.partial({
     /** Never unloaded in the background, and loaded at startup once used. */
     keepAlive: t.boolean,
+    /**
+     * Its service worker notifies with no page open, so the app sleeps
+     * early when hidden (see push-wake.ts). Unset: decided by its address.
+     */
+    pushWake: t.boolean,
   }),
 ]);
 
@@ -120,6 +125,16 @@ export type AppButtonLabelState = {
   /** Undefined: not muted; null: muted until unmuted; else epoch ms. */
   mutedUntil: number | null | undefined;
 };
+
+/**
+ * What changes which apps run in a floating window (see popped-out.ts):
+ * one pops out, a pop-out fails, or a window closed (`panelId`: the app
+ * its root records, null for any other window).
+ */
+export type PoppedOutEvent =
+  | { kind: "out"; panelId: string }
+  | { kind: "in"; panelId: string }
+  | { kind: "closed"; panelId: string | null };
 
 /** What `floorpPanelSidebarPopOut` did (see panel-pop-out.ts). */
 export type PanelPopOutResult = {

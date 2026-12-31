@@ -16,6 +16,7 @@ import {
 import { PanelNavigator } from "../panel-navigator.ts";
 import {
   getWebPanelContentBrowser,
+  loadUriInWebPanelBrowser,
   type WebPanelBrowserElement,
 } from "../utils/web-panel-browser.ts";
 import { panelLiveState, panelUnread } from "../utils/panel-live-state.ts";
@@ -41,6 +42,12 @@ type TitledBrowser = WebPanelBrowserElement & {
   contentTitle?: string;
   docShellIsActive?: boolean;
 };
+
+/** The process priority hint of a panel page; null when not remote. */
+const priorityHintOf = (browser: TitledBrowser): boolean | null =>
+  (browser as unknown as {
+    frameLoader?: { remoteTab?: { priorityHint: boolean } | null } | null;
+  }).frameLoader?.remoteTab?.priorityHint ?? null;
 
 async function waitFor(check: () => boolean, label: string): Promise<void> {
   for (let attempt = 0; attempt < 300; attempt++) {
@@ -110,6 +117,11 @@ async function testHiddenPanelRunsInBackground(): Promise<void> {
       "hidden panel runs like a background tab",
     );
     assertEquals(
+      priorityHintOf(browser),
+      false,
+      "hidden panel's process may drop to background priority",
+    );
+    assertEquals(
       getWebPanelContentBrowser(id),
       browser,
       "hiding keeps the page loaded",
@@ -130,6 +142,11 @@ async function testHiddenPanelRunsInBackground(): Promise<void> {
     controller.openPanel(id);
     await waitFor(() => titleOf(id).endsWith(" visible"), "visible again");
     assertEquals(browser.docShellIsActive, true, "reopened panel is active");
+    assertEquals(
+      priorityHintOf(browser),
+      true,
+      "reopened panel asks for foreground priority",
+    );
   });
 }
 
@@ -302,6 +319,14 @@ async function testContainerPanelPreloadsInBackground(): Promise<void> {
     );
     const browser = getWebPanelContentBrowser(container) as TitledBrowser;
     assertEquals(browser.docShellIsActive, false, "inactive docshell");
+    // Its tab switcher raised the hint; the panel must lower it again, or
+    // its process stays at foreground priority (R7 measurement: Normal
+    // instead of Idle).
+    assertEquals(
+      priorityHintOf(browser),
+      false,
+      "container panel's process may drop to background priority",
+    );
     assertEquals(
       (browser.browsingContext as unknown as {
         originAttributes?: { userContextId?: number };
@@ -312,12 +337,109 @@ async function testContainerPanelPreloadsInBackground(): Promise<void> {
   });
 }
 
+type HttpServer = {
+  start(port: number): void;
+  stop(): Promise<void>;
+  identity: { primaryPort: number };
+  registerPathHandler(
+    path: string,
+    handler: (
+      request: unknown,
+      response: {
+        write(html: string): void;
+        setHeader(name: string, value: string, merge: boolean): void;
+      },
+    ) => void,
+  ): void;
+};
+
+type RemoteBrowser = TitledBrowser & {
+  frameLoader?: { remoteTab?: { osPid?: number } | null } | null;
+};
+
+/**
+ * MED2: the priority hint against real Gecko, for a container panel:
+ * hidden lowers it, shown raises it, and a shown panel whose page moves to
+ * another site's process (new remote tab) still asks for the foreground.
+ */
+async function testPriorityHintFollowsContainerPanel(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const { HttpServer } = ChromeUtils.importESModule(
+    "chrome://remote/content/server/httpd.sys.mjs",
+  ) as unknown as { HttpServer: new () => HttpServer };
+  const server = new HttpServer();
+  server.registerPathHandler("/page", (_, response) => {
+    response.setHeader("Content-Type", "text/html; charset=utf-8", false);
+    response.write("<!doctype html><title>page</title>");
+  });
+  server.start(-1);
+  const port = server.identity.primaryPort;
+  const first = `http://127.0.0.1:${port}/page`;
+  const other = `http://localhost:${port}/page`;
+  const shown = "web-panel-hint-shown";
+  const id = "web-panel-hint-container";
+  try {
+    await withPanels([
+      webPanel(shown),
+      webPanel(id, { url: first, userContextId: 2 }),
+    ], async () => {
+      const browserOf = () => getWebPanelContentBrowser(id) as RemoteBrowser;
+      controller.openPanel(id);
+      await waitFor(
+        () => browserOf()?.currentURI?.spec === first,
+        "container panel loaded",
+      );
+      await waitFor(() => priorityHintOf(browserOf()) === true, "shown: on");
+
+      controller.openPanel(shown);
+      await waitFor(
+        () => priorityHintOf(browserOf()) === false,
+        "hidden container panel lowers its hint",
+      );
+
+      controller.openPanel(id);
+      await waitFor(
+        () => priorityHintOf(browserOf()) === true,
+        "shown again: raised",
+      );
+
+      // Cross-site while shown: a new process and remote tab.
+      const pidBefore = browserOf().frameLoader?.remoteTab?.osPid;
+      loadUriInWebPanelBrowser(browserOf(), other);
+      await waitFor(
+        () => browserOf()?.currentURI?.spec === other,
+        "cross-site page loaded",
+      );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const pidAfter = browserOf().frameLoader?.remoteTab?.osPid;
+      assert(
+        pidAfter !== undefined && pidAfter !== pidBefore,
+        `the page moved to another process (${pidBefore} -> ${pidAfter})`,
+      );
+      assertEquals(
+        priorityHintOf(browserOf()),
+        true,
+        "a shown panel keeps the foreground after a process switch",
+      );
+
+      controller.openPanel(shown);
+      await waitFor(
+        () => priorityHintOf(browserOf()) === false,
+        "the new remote tab lowers its hint when hidden",
+      );
+    });
+  } finally {
+    await server.stop();
+  }
+}
+
 async function testMemoryPressureKinds(): Promise<void> {
   const controller = PanelNavigator.gPanelSidebar!;
   const id = "web-panel-memory-pressure-regression";
   await withPanels([webPanel(id, { keepAlive: false })], async () => {
     controller.openPanel(id);
     await waitFor(() => !!getWebPanelContentBrowser(id), "panel loaded");
+    await waitFor(() => panelLiveState(id) !== null, "rail sees it loaded");
     controller.closePanel();
     Services.obs.notifyObservers(
       null as unknown as nsISupports,
@@ -334,6 +456,10 @@ async function testMemoryPressureKinds(): Promise<void> {
       "low-memory",
     );
     assert(!controller.isPanelLoaded(id), "real low memory unloads them");
+    await waitFor(
+      () => panelLiveState(id) === null,
+      "the rail shows the unloaded app asleep",
+    );
   });
 }
 
@@ -362,6 +488,10 @@ export async function runAllTests(): Promise<void> {
     {
       name: "container panel preloads in the background",
       fn: testContainerPanelPreloadsInBackground,
+    },
+    {
+      name: "a container panel's priority hint follows its view",
+      fn: testPriorityHintFollowsContainerPanel,
     },
     {
       name: "only real low memory unloads hidden panels",
