@@ -14,6 +14,8 @@
  * "pop out" again focus the floating window, and preloads skip it.
  */
 
+import type { PoppedOutEvent } from "./type.ts";
+
 /** On the floating window's root: the id of the panel it runs. */
 export const POPPED_PANEL_ATTR = "trome-popped-panel";
 
@@ -46,6 +48,27 @@ export function panelToRestoreOnClose(closed: unknown): string | null {
   const panelId = root?.getAttribute(POPPED_PANEL_ATTR);
   if (!panelId || root?.hasAttribute(POPPED_KEEP_ATTR)) return null;
   return panelId;
+}
+
+/**
+ * The apps running in a floating window after `event`. An app counts from
+ * the moment it pops out (its sidebar copy goes then), until the pop-out
+ * fails or its window closes, put back as a tab included.
+ */
+export function nextPoppedOut(
+  ids: ReadonlySet<string>,
+  event: PoppedOutEvent,
+): ReadonlySet<string> {
+  const { panelId } = event;
+  if (panelId === null) return ids;
+  const has = ids.has(panelId);
+  if (event.kind === "out") {
+    return has ? ids : new Set([...ids, panelId]);
+  }
+  if (!has) return ids;
+  const next = new Set(ids);
+  next.delete(panelId);
+  return next;
 }
 
 /** Whether this runtime can pop apps out (Gecko's Mini Window is on). */

@@ -15,6 +15,7 @@ import {
 } from "../data/data.ts";
 import { PanelNavigator } from "../panel-navigator.ts";
 import {
+  followQuiet,
   POP_OUT_HEIGHT,
   POP_OUT_MAX_WIDTH,
   POP_OUT_MIN_WIDTH,
@@ -24,7 +25,15 @@ import {
   popOutUrl,
 } from "../utils/panel-pop-out.ts";
 import type { Panel, PanelPopOutResult } from "../utils/type.ts";
-import { POPPED_PANEL_ATTR, poppedOutWindow } from "../utils/popped-out.ts";
+import {
+  nextPoppedOut,
+  POPPED_PANEL_ATTR,
+  poppedOutWindow,
+} from "../utils/popped-out.ts";
+import { isPanelPoppedOut } from "../utils/popped-out-state.ts";
+import { rawRailSnapshot } from "../utils/rail-snapshot.ts";
+import { APP_MUTES_PREF } from "../utils/app-mute.ts";
+import { MOBILE_USER_AGENT } from "../utils/web-panel-user-agent.ts";
 
 async function waitFor(check: () => boolean, label: string): Promise<void> {
   for (let attempt = 0; attempt < 300; attempt++) {
@@ -77,6 +86,49 @@ function testSizeAndPosition(): void {
   );
 }
 
+function testFollowQuiet(): void {
+  const s = (quiet: boolean, muted: boolean, byApp: boolean) =>
+    JSON.stringify(followQuiet(quiet, muted, byApp));
+  const step = (toggle: boolean, mutedByApp: boolean) =>
+    JSON.stringify({ toggle, mutedByApp });
+  assertEquals(s(true, false, false), step(true, true), "silenced: mute");
+  assertEquals(s(true, true, true), step(false, true), "already muted by it");
+  assertEquals(s(true, true, false), step(false, false), "the user's mute");
+  assertEquals(s(false, true, true), step(true, false), "unsilenced: unmute");
+  assertEquals(s(false, true, false), step(false, false), "user's mute kept");
+  assertEquals(
+    s(false, false, true),
+    step(false, false),
+    "unmuted by hand meanwhile",
+  );
+}
+
+function testPoppedOutSet(): void {
+  const none = new Set<string>();
+  const out = nextPoppedOut(none, { kind: "out", panelId: "a" });
+  assertEquals([...out].join(), "a", "popping out counts at once");
+  assertEquals(
+    [...nextPoppedOut(out, { kind: "out", panelId: "a" })].join(),
+    "a",
+    "once",
+  );
+  assertEquals(
+    nextPoppedOut(out, { kind: "in", panelId: "a" }).size,
+    0,
+    "a failed pop-out is back in the sidebar",
+  );
+  assertEquals(
+    nextPoppedOut(out, { kind: "closed", panelId: "a" }).size,
+    0,
+    "its floating window closed",
+  );
+  assertEquals(
+    nextPoppedOut(out, { kind: "closed", panelId: null }),
+    out,
+    "another window closed: unchanged",
+  );
+}
+
 type AppWindowLike = { chromeFlags: number };
 type TabLike = XULElement & {
   userContextId?: number;
@@ -84,7 +136,10 @@ type TabLike = XULElement & {
   linkedBrowser: XULElement & {
     permanentKey?: object;
     currentURI?: nsIURI;
+    audioMuted?: boolean;
+    browsingContext?: { customUserAgent: string } | null;
   };
+  toggleMuteAudio?(): void;
 };
 type BrowserWindow = Window & {
   gBrowser: {
@@ -234,6 +289,17 @@ async function testPopOutAndClose(): Promise<void> {
     assert(!controller.isPanelLoaded(id), "the panel itself is unloaded");
     assertEquals(selectedPanelId(), null, "the sidebar closes its panel");
     assertEquals(poppedOutWindow(id), floating, "recorded as popped out");
+    assert(isPanelPoppedOut(id), "the rail knows it runs out there");
+    assertEquals(
+      railButton(id)?.getAttribute("data-loaded"),
+      "true",
+      "the rail does not show it asleep",
+    );
+    assertEquals(
+      rawRailSnapshot().find((entry) => entry.id === id)?.loaded,
+      true,
+      "nor do the Inbox and the palette",
+    );
     assert(
       floating.outerWidth <= 600 && floating.outerHeight >= 320,
       `phone-like size (${floating.outerWidth}x${floating.outerHeight})`,
@@ -253,6 +319,105 @@ async function testPopOutAndClose(): Promise<void> {
     assertEquals(selectedPanelId(), null, "out of view");
     assertEquals(tabsWithKey(key).length, 0, "no tab is left behind");
     assertEquals(poppedOutWindow(id), null, "no longer popped out");
+    assert(!isPanelPoppedOut(id), "the rail knows it is back");
+  });
+}
+
+function railButton(id: string): Element | null {
+  return document.querySelector(
+    `.panel-sidebar-panel[data-panel-id="${CSS.escape(id)}"]`,
+  );
+}
+
+function floatingTab(floating: BrowserWindow): TabLike {
+  return floating.gBrowser.selectedTab;
+}
+
+/**
+ * A silenced app stays silent in the floating window, follows the mute
+ * while it is there, and is handed back as it would be without it.
+ */
+async function testQuietFollowsPopOut(): Promise<void> {
+  const id = "web-panel-pop-out-quiet";
+  const savedMutes = Services.prefs.getStringPref(APP_MUTES_PREF, "{}");
+  const mute = (on: boolean) =>
+    Services.prefs.setStringPref(
+      APP_MUTES_PREF,
+      JSON.stringify(on ? { [id]: null } : {}),
+    );
+  try {
+    await withPanel(id, async () => {
+      mute(true);
+      const { floating, key } = await popOut(id);
+      await waitFor(
+        () => floatingTab(floating).linkedBrowser.audioMuted === true,
+        "silenced in the floating window",
+      );
+      assert(
+        floatingTab(floating).hasAttribute("muted"),
+        "its mute button shows it",
+      );
+      mute(false);
+      await waitFor(
+        () => floatingTab(floating).linkedBrowser.audioMuted === false,
+        "unmuted with the app",
+      );
+      mute(true);
+      await waitFor(
+        () => floatingTab(floating).linkedBrowser.audioMuted === true,
+        "silenced again",
+      );
+      const button = floating.document.getElementById(
+        "mini-window-restore-button",
+      ) as unknown as XULElement & { doCommand(): void };
+      button.doCommand();
+      await waitFor(() => floating.closed, "put back");
+      await waitFor(() => tabsWithKey(key).length === 1, "as a tab");
+      const tab = tabsWithKey(key)[0];
+      await waitFor(
+        () => tab.linkedBrowser.audioMuted === false,
+        "the tab is not left muted by the app's silence",
+      );
+      main().gBrowser.removeTab(tab);
+    });
+  } finally {
+    Services.prefs.setStringPref(APP_MUTES_PREF, savedMutes);
+  }
+}
+
+/** A mute the user set by hand in the floating window is theirs. */
+async function testHandMuteKept(): Promise<void> {
+  const id = "web-panel-pop-out-hand-mute";
+  await withPanel(id, async () => {
+    const { floating } = await popOut(id);
+    floatingTab(floating).toggleMuteAudio!();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assertEquals(
+      floatingTab(floating).linkedBrowser.audioMuted,
+      true,
+      "not unmuted by the app not being silenced",
+    );
+    closeButton(floating);
+    await waitFor(() => floating.closed, "closed");
+  });
+}
+
+/** Mobile site on or off while popped out: the floating app follows. */
+async function testUserAgentFollowsPopOut(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const id = "web-panel-pop-out-agent";
+  await withPanel(id, async () => {
+    const { floating } = await popOut(id);
+    const agent = () =>
+      floatingTab(floating).linkedBrowser.browsingContext?.customUserAgent;
+    assertEquals(agent() ?? "", "", "desktop agent at first");
+    controller.changeUserAgent(id);
+    await waitFor(() => agent() === MOBILE_USER_AGENT, "mobile agent");
+    assert(!controller.isPanelLoaded(id), "no second copy in the sidebar");
+    controller.changeUserAgent(id);
+    await waitFor(() => agent() === "", "desktop agent again");
+    closeButton(floating);
+    await waitFor(() => floating.closed, "closed");
   });
 }
 
@@ -491,6 +656,8 @@ export async function runAllTests(): Promise<void> {
     { name: "pop-out address", fn: testUrl },
     { name: "pop-out size and position", fn: testSizeAndPosition },
     { name: "API for other features", fn: testApi },
+    { name: "popped-out set", fn: testPoppedOutSet },
+    { name: "following the quiet state", fn: testFollowQuiet },
     {
       name: "pop out, then close: the kept app returns to the sidebar",
       fn: testPopOutAndClose,
@@ -514,6 +681,15 @@ export async function runAllTests(): Promise<void> {
     {
       name: "a failed pop-out restores the copies",
       fn: testFailedPopOutRestores,
+    },
+    {
+      name: "a silenced app stays silent popped out",
+      fn: testQuietFollowsPopOut,
+    },
+    { name: "a hand-set mute is kept", fn: testHandMuteKept },
+    {
+      name: "the mobile site follows a popped-out app",
+      fn: testUserAgentFollowsPopOut,
     },
   ]);
 }

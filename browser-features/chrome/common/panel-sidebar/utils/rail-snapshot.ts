@@ -12,14 +12,20 @@ import { panelSidebarData } from "../data/data.ts";
 import { panelLiveState } from "./panel-live-state.ts";
 import { containerLabel } from "./social-containers.ts";
 import { isPanelHushedByFocus } from "./focus-mode-state.ts";
+import { isPanelPoppedOut } from "./popped-out-state.ts";
 import type { Panel, PanelRailEntry, WebPanelLiveState } from "./type.ts";
 
-/** `hideUnread`: focus mode hides this app's count (not allowed through). */
+/**
+ * `hideUnread`: focus mode hides this app's count (not allowed through).
+ * `poppedOut`: it runs in a floating window, so it is not asleep, though
+ * the sidebar has no copy (and so no count) of it.
+ */
 export function toRailEntry(
   panel: Panel,
   live: WebPanelLiveState | null,
   container: string,
   hideUnread = false,
+  poppedOut = false,
 ): PanelRailEntry {
   const showUnread = !hideUnread;
   return {
@@ -27,7 +33,7 @@ export function toRailEntry(
     url: panel.url ?? "",
     title: live?.title ?? "",
     container,
-    loaded: live !== null,
+    loaded: live !== null || poppedOut,
     keepAlive: panel.keepAlive === true,
     unreadCount: showUnread ? live?.unread.count ?? 0 : 0,
     unreadDot: showUnread ? live?.unread.dot ?? false : false,
@@ -44,6 +50,7 @@ function snapshot(respectFocus: boolean): PanelRailEntry[] {
         panelLiveState(panel.id),
         id !== 0 ? containerLabel(id) : "",
         respectFocus && isPanelHushedByFocus(panel.id),
+        isPanelPoppedOut(panel.id),
       );
     });
 }
