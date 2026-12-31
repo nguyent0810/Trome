@@ -182,3 +182,17 @@ items:
     expect: {ready: true, sidebar_toggled: true}
     observation: Right-click a chat app in a container (second account), choose "Pop out into a floating window"; check a phone-sized window opens bottom right above other windows, still logged in, at the open conversation, and the panel is unloaded. Close it with its close button and check a kept app loads back in the sidebar; pop out again, use "put back" and check it becomes a tab and the panel stays asleep. In about:memory, no about:newtab window and no floorpWebPanelId window remains for a panel put to sleep. panelPopOut.test.ts and webPanelLeanWindow.test.ts cover the automated part.
     cleanup: Quit Floorp and discard the profile.
+
+  - id: sleep-snapshot-and-chat-presets
+    spec: browser-features/chrome/common/panel-sidebar/test/panelSnapshot.test.ts
+    purpose: A sleeping app shows a dimmed picture of itself with "Reopening..." while it loads again, kept in memory only; Messenger opens facebook.com/messages and Gmail stays awake, also on profiles made before.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: Open a public page as a web panel, switch to another app and put it to sleep from its context menu; open it again and check a slightly dimmed picture with "Reopening..." covers it and goes once the page has painted (15 s at most). With trome.panel.sleepSnapshot.enabled false, in a private window or in focus mode no picture shows. No picture file appears in the profile. On a profile whose Messenger panel still opens www.messenger.com and whose Gmail and Slack panels sleep, start once and check Messenger opens facebook.com/messages and Gmail and Slack are kept running; turn Gmail back to sleeping, restart and check it stays so. presetMigration.test.ts and panelSnapshot.test.ts cover the decisions.
+    cleanup: Quit Floorp, reset trome.panel.sleepSnapshot.enabled and the trome.migration prefs, and discard the profile.

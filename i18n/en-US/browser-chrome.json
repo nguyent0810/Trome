@@ -469,6 +469,9 @@
       "activity": "new activity waiting",
       "show": "Show now",
       "end": "End"
+    },
+    "wakeSnapshot": {
+      "reopening": "Reopening…"
     }
   },
   "chrome_css": {

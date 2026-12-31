@@ -65,9 +65,16 @@ export const SERVICE_CATALOG: readonly CatalogService[] = Object.freeze([
   entry({
     key: "messenger",
     name: "Messenger",
-    url: "https://www.messenger.com/",
+    url: "https://www.facebook.com/messages/",
     group: facebook,
-    hosts: ["www.messenger.com", "messenger.com"],
+    // Its path tells it from Facebook (see catalogServiceForUrl).
+    hosts: [
+      "www.facebook.com",
+      "facebook.com",
+      "m.facebook.com",
+      "www.messenger.com",
+      "messenger.com",
+    ],
     color: "#0866FF",
     keepAlive: true,
   }),
@@ -152,6 +159,7 @@ export const SERVICE_CATALOG: readonly CatalogService[] = Object.freeze([
     group: google,
     hosts: ["mail.google.com"],
     color: "#EA4335",
+    keepAlive: true,
   }),
   entry({
     key: "outlook",
@@ -240,27 +248,55 @@ export function catalogPanelId(service: CatalogService): string {
   return `${SOCIAL_PANEL_ID_PREFIX}${service.key}`;
 }
 
-function hostOf(url: string | null | undefined): string | null {
+/** Each service's own URL path without its trailing slash ("" for "/"). */
+let servicePaths: Map<CatalogService, string> | null = null;
+
+function servicePath(service: CatalogService): string {
+  servicePaths ??= new Map(
+    SERVICE_CATALOG.map((s) => [s, new URL(s.url).pathname.replace(/\/$/, "")]),
+  );
+  return servicePaths.get(service) ?? "";
+}
+
+/**
+ * The catalog service a URL opens. Services sharing a host (Messenger and
+ * Facebook) are told apart by path: the one whose own URL path the URL is
+ * at or below ("/messages", "/messages/t/1"), the longest such path
+ * winning; else the first by host.
+ */
+export function catalogServiceForUrl(
+  url: string | null | undefined,
+): CatalogService | undefined {
+  let parsed: URL;
   try {
-    return new URL(url ?? "").hostname || null;
+    parsed = new URL(url ?? "");
   } catch {
-    return null;
+    return undefined;
   }
+  const pathname = parsed.pathname;
+  let best: CatalogService | undefined;
+  let bestScore = -1;
+  for (const service of SERVICE_CATALOG) {
+    if (!service.hosts.includes(parsed.hostname)) continue;
+    const path = servicePath(service);
+    const under = pathname === path || pathname.startsWith(`${path}/`);
+    // A match at "/" scores 1, so any host match (0) ranks below it.
+    const score = under ? path.length + 1 : 0;
+    if (score > bestScore) {
+      best = service;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 /** Keys of the catalog services some web panel on the rail already opens. */
 export function addedCatalogKeys(panels: readonly Panel[]): Set<string> {
-  const hosts = new Set<string>();
+  const added = new Set<string>();
   for (const panel of panels) {
     if (panel.type !== "web") continue;
-    const host = hostOf(panel.url);
-    if (host) hosts.add(host);
-  }
-  const added = new Set<string>();
-  for (const service of SERVICE_CATALOG) {
-    if (service.hosts.some((host) => hosts.has(host))) {
-      added.add(service.key);
-    }
+    const service = catalogServiceForUrl(panel.url);
+    if (service) added.add(service.key);
   }
   return added;
 }

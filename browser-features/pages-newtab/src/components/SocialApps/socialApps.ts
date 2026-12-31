@@ -9,8 +9,13 @@ import type {
 
 const UNAVAILABLE: SocialAppsReply = { available: false, apps: [] };
 
-/** Host (without "www.") → brand name, for services people pin most. */
-const KNOWN_SERVICES: [host: string, name: string][] = [
+/**
+ * Host (without "www.") → brand name, for services people pin most. A path
+ * tells apart services sharing a host: Messenger lives at facebook.com/
+ * messages since messenger.com closed. Entries with a path come first.
+ */
+const KNOWN_SERVICES: [host: string, name: string, path?: string][] = [
+  ["facebook.com", "Messenger", "/messages"],
   ["messenger.com", "Messenger"],
   ["facebook.com", "Facebook"],
   ["zalo.me", "Zalo"],
@@ -86,20 +91,28 @@ export function parseSocialAppsReply(raw: string): SocialAppsReply {
   return { available: true, apps };
 }
 
-function hostOf(url: string): string | null {
+function parse(url: string): URL | null {
   try {
-    return new URL(url).hostname.replace(/^www\./, "");
+    return new URL(url);
   } catch {
     return null;
   }
 }
 
+/** `pathname` is `prefix` or below it ("/messages", "/messages/t/1"). */
+function underPath(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
 /** Brand name for known services, else the page title, else the host. */
 export function appName(entry: SocialAppEntry): string {
-  const host = hostOf(entry.url);
-  if (host) {
-    for (const [known, name] of KNOWN_SERVICES) {
-      if (host === known || host.endsWith(`.${known}`)) return name;
+  const parsed = parse(entry.url);
+  const host = parsed?.hostname.replace(/^www\./, "") ?? null;
+  if (parsed && host) {
+    for (const [known, name, path] of KNOWN_SERVICES) {
+      if (host !== known && !host.endsWith(`.${known}`)) continue;
+      if (path && !underPath(parsed.pathname, path)) continue;
+      return name;
     }
   }
   const title = entry.title.replace(UNREAD_PREFIX, "").trim();
