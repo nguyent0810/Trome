@@ -5,7 +5,11 @@ import {
   assert,
   runTests,
 } from "../../../../chrome/test/utils/test_harness.ts";
-import { launchOnlyRestores, shouldHideOnClose } from "../tray-policy.ts";
+import {
+  iconOutlivesClose,
+  launchOnlyRestores,
+  shouldHideOnClose,
+} from "../tray-policy.ts";
 
 export async function runAllTests(): Promise<void> {
   await runTests("trayPolicy.test.mts", [
@@ -25,6 +29,17 @@ export async function runAllTests(): Promise<void> {
         assert(!launchOnlyRestores(true, true, 1), "a link still opens");
         assert(!launchOnlyRestores(false, true, 0), "nothing hidden");
         assert(!launchOnlyRestores(true, false, 0), "first launch");
+      },
+    },
+    {
+      name: "the icon goes with the last browser window",
+      fn() {
+        assert(!iconOutlivesClose(true, false), "last browser window closed");
+        assert(
+          iconOutlivesClose(true, true),
+          "a window, maybe hidden, is left",
+        );
+        assert(iconOutlivesClose(false, false), "a dialog closed");
       },
     },
   ]);

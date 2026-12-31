@@ -11,6 +11,7 @@ noraneko.jar:
   nora-skin/fluerial/icons/more_vert_FILL0_wght700_GRAD200_opsz48.svg (fluerial/icons/more_vert_FILL0_wght700_GRAD200_opsz48.svg)
   nora-skin/fluerial/icons/refresh_FILL0_wght700_GRAD200_opsz48.svg (fluerial/icons/refresh_FILL0_wght700_GRAD200_opsz48.svg)
   nora-skin/trome/css/trome.css (trome/css/trome.css)
+  nora-skin/trome/tray/tray-host.xhtml (trome/tray/tray-host.xhtml)
   nora-skin/lepton/css/leptonChrome.css (lepton/css/leptonChrome.css)
   nora-skin/lepton/css/leptonContent.css (lepton/css/leptonContent.css)
   nora-skin/lepton/icons/add-device.svg (lepton/icons/add-device.svg)
