@@ -20,6 +20,9 @@ import {
   MIN_RECLAIM_INTERVAL_SEC,
   USER_IDLE_SERVICE_CONTRACT_ID,
 } from "./types.ts";
+import { isMediaActive } from "./media-activity.ts";
+import { isWebPanelChildWindow } from "../panel-sidebar/utils/web-panel-context.ts";
+import { isMiniWindow } from "../panel-sidebar/utils/popped-out.ts";
 
 /**
  * Notification topic other components and tests can use to request a reclaim
@@ -194,8 +197,14 @@ export function isIdleEnough(
  * pages mapped, so resident memory stays high after long uptime. This performs
  * the same work as the "Minimize memory usage" button in about:memory
  * (nsIMemoryReporterManager.minimizeMemoryUsage) automatically when opted in
- * and input has been idle. Playback and calls do not reset input inactivity;
- * an already started reclaim can also delay input when the user returns.
+ * and input has been idle. Playback and calls do not reset input inactivity,
+ * so automatic reclaims also wait while any tab or web panel plays sound or
+ * uses WebRTC (see media-activity.ts); an already started reclaim can still
+ * delay input when the user returns.
+ *
+ * Runs in ordinary browser windows only. Each web panel is a browser.xhtml
+ * embedded in the sidebar; one more idle observer, poll timer and process
+ * snapshot per panel would only repeat the main window's work.
  */
 @noraComponent(import.meta.hot)
 export default class IdleMemoryReclaim extends NoraComponentBase {
@@ -213,6 +222,7 @@ export default class IdleMemoryReclaim extends NoraComponentBase {
 
   init(): void {
     if (this.prefObserver || this.disposed) return;
+    if (this.isEmbeddedWindow()) return;
     this.registeredIdleSec = null;
     this.idleObserver = null;
     this.prefObserver = null;
@@ -224,6 +234,26 @@ export default class IdleMemoryReclaim extends NoraComponentBase {
     this.setupPrefObserver();
     this.setupIdleObserver();
     this.setupPollTimer();
+  }
+
+  /** An embedded web panel window, which leaves reclaims to its host. */
+  private isEmbeddedWindow(): boolean {
+    try {
+      return isWebPanelChildWindow() || isMiniWindow(window);
+    } catch {
+      return false;
+    }
+  }
+
+  /** Audio or a call anywhere in the browser. */
+  private isMediaActive(): boolean {
+    try {
+      return isMediaActive();
+    } catch (error) {
+      console.error("[IdleMemoryReclaim] Failed to read media state:", error);
+      // Unknown: do not risk interrupting a call.
+      return true;
+    }
   }
 
   /** Loads settings from the pref, falling back to defaults on failure. */
@@ -508,7 +538,8 @@ export default class IdleMemoryReclaim extends NoraComponentBase {
    * throttle check.
    *
    * @param verifyIdle re-check that the user is still away once the snapshot
-   *   has been gathered. Automatic triggers set this; an explicit request over
+   *   has been gathered, and skip while audio or WebRTC is live. Automatic
+   *   triggers set this; an explicit request over
    *   RECLAIM_REQUEST_TOPIC deliberately does not, since the caller asked for
    *   the reclaim regardless of idle state.
    */
@@ -532,6 +563,11 @@ export default class IdleMemoryReclaim extends NoraComponentBase {
 
   /** The body of a reclaim attempt; the caller owns the `reclaiming` flag. */
   private async runReclaimAttempt(verifyIdle: boolean): Promise<void> {
+    // Music, a film or a call: the user is away from the keyboard, not from
+    // the browser. Checked before the snapshot, which polls every process.
+    if (verifyIdle && this.isMediaActive()) {
+      return;
+    }
     const snapshot = await this.takeSnapshot();
     if (!snapshot || this.disposed) {
       return;
@@ -540,7 +576,7 @@ export default class IdleMemoryReclaim extends NoraComponentBase {
     // Gathering the snapshot is asynchronous, so the user may have returned in
     // the meantime. Reclaiming now would stall the browser for a second or more
     // right as they resume, which is exactly what this feature exists to avoid.
-    if (verifyIdle && !this.isStillIdle()) {
+    if (verifyIdle && (!this.isStillIdle() || this.isMediaActive())) {
       return;
     }
 

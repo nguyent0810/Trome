@@ -20,7 +20,7 @@ import {
   setPanelSidebarData,
   setSelectedPanelId,
 } from "../data/data.ts";
-import type { Panel } from "../utils/type.ts";
+import type { Panel, PanelPopOutResult } from "../utils/type.ts";
 import { createEffect, createSignal, on, onCleanup } from "solid-js";
 import { getExtensionSidebarAction } from "../extension-panels.ts";
 import { WebsitePanel } from "../website-panel-window-parent.ts";
@@ -39,6 +39,13 @@ import {
   unloadsOnMemoryPressure,
 } from "../utils/panel-lifecycle.ts";
 import { markPanelHostActive } from "../utils/web-panel-activity.ts";
+import {
+  focusPoppedOut,
+  panelToRestoreOnClose,
+  POPPED_IN_TOPIC,
+  POPPED_OUT_TOPIC,
+  poppedOutWindow,
+} from "../utils/popped-out.ts";
 import { getWebPanelContentBrowser } from "../utils/web-panel-browser.ts";
 import { applyWebPanelUserAgent } from "../utils/web-panel-user-agent.ts";
 import { announcePanelLiveStateChange } from "../utils/web-panel-live-events.ts";
@@ -152,8 +159,45 @@ export class CPanelSidebar {
         },
       };
       Services.obs.addObserver(memoryPressure, "memory-pressure");
+      // An app popped out from any window runs there only: drop this copy.
+      // When it stops running there, the copies this window dropped come
+      // back, kept apps only, out of view.
+      const droppedForPopOut = new Set<string>();
+      const restore = (panelId: string) => {
+        if (!droppedForPopOut.delete(panelId) || window.closed) return;
+        const panel = this.getPanelData(panelId);
+        if (panel?.keepAlive === true && panelId !== selectedPanelId()) {
+          this.preloadPanel(panel);
+        }
+      };
+      const poppedOut = {
+        observe: (subject: unknown, topic: string, panelId: string) => {
+          if (topic === "domwindowclosed") {
+            const closedPanel = panelToRestoreOnClose(subject);
+            if (closedPanel) {
+              // Once the floating window no longer counts as open.
+              setTimeout(() => restore(closedPanel), 0);
+            }
+            return;
+          }
+          if (topic === POPPED_IN_TOPIC) {
+            restore(panelId);
+            return;
+          }
+          if (!this.isPanelLoaded(panelId)) return;
+          droppedForPopOut.add(panelId);
+          if (panelId === selectedPanelId()) this.unloadPanel(panelId);
+          else this.unloadBackgroundPanel(panelId);
+        },
+      };
+      Services.obs.addObserver(poppedOut, POPPED_OUT_TOPIC);
+      Services.obs.addObserver(poppedOut, POPPED_IN_TOPIC);
+      Services.obs.addObserver(poppedOut, "domwindowclosed");
       onCleanup(() => {
         Services.obs.removeObserver(memoryPressure, "memory-pressure");
+        Services.obs.removeObserver(poppedOut, POPPED_OUT_TOPIC);
+        Services.obs.removeObserver(poppedOut, POPPED_IN_TOPIC);
+        Services.obs.removeObserver(poppedOut, "domwindowclosed");
         document?.removeEventListener("visibilitychange", onWindowVisibility);
         window.removeEventListener("sizemodechange", onWindowVisibility);
         window.removeEventListener("occlusionstatechange", onWindowVisibility);
@@ -327,6 +371,11 @@ export class CPanelSidebar {
       throw new Error(`Panel not found: ${panelId}`);
     }
 
+    // A popped-out app runs in its floating window: show that one.
+    if (panel.type === "web" && focusPoppedOut(panelId)) {
+      return;
+    }
+
     setSelectedPanelId(panelId);
     this.setSidebarWidth(panel);
     this.resetBrowsersFlex();
@@ -402,7 +451,10 @@ export class CPanelSidebar {
 
   /** Load a panel out of view, so it receives messages before it is opened. */
   public preloadPanel(panel: Panel): void {
-    if (this.isPanelLoaded(panel.id) || !this.parentElement) {
+    if (
+      this.isPanelLoaded(panel.id) || !this.parentElement ||
+      poppedOutWindow(panel.id)
+    ) {
       return;
     }
     this.renderBrowserComponent(panel);
@@ -529,6 +581,24 @@ export class CPanelSidebar {
       triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
       inBackground: false,
       userContextId: userContextId,
+    });
+  }
+
+  /**
+   * Open a web app in a small always-on-top window, in its container, and
+   * unload its panel (see panel-pop-out.ts). Loaded on first use.
+   */
+  public async popOutPanel(panelId: string): Promise<PanelPopOutResult | null> {
+    const panel = this.getPanelData(panelId);
+    if (!panel || panel.type !== "web") return null;
+    const { popOutPanel } = await import("../utils/panel-pop-out.ts");
+    return popOutPanel(panel, {
+      window: window as unknown as Parameters<
+        typeof popOutPanel
+      >[1]["window"],
+      currentUrl: (id) =>
+        (getWebPanelContentBrowser(id) as { currentURI?: nsIURI } | null)
+          ?.currentURI?.spec ?? null,
     });
   }
 

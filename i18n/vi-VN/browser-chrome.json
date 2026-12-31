@@ -395,7 +395,15 @@
       "muteFor": "Tắt âm và số đếm của app này",
       "unmuteApp": "Bật lại âm và số đếm",
       "unmuteAppUntil": "Bật lại âm và số đếm (đang tắt đến {{time}})",
-      "allowInFocus": "Cho xuyên qua khi Tĩnh"
+      "allowInFocus": "Cho xuyên qua khi Tĩnh",
+      "popOut": "Tách ra cửa sổ nổi"
+    },
+    "appButton": {
+      "unread": "{{count}} tin chưa đọc",
+      "activity": "có tin mới",
+      "sleeping": "đang ngủ",
+      "muted": "đã tắt tiếng",
+      "mutedUntil": "đã tắt tiếng đến {{time}}"
     },
     "catalog": {
       "title": "Thêm app",

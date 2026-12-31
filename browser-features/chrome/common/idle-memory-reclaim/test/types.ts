@@ -17,6 +17,7 @@ export interface ReclaimTestInstance {
   registeredIdleSec: number | null;
   takeSnapshot: () => Promise<MemorySnapshot | null>;
   isStillIdle: () => boolean;
+  isMediaActive: () => boolean;
   loadStats: () => IdleMemoryReclaimStats;
   saveStats: (stats: IdleMemoryReclaimStats) => void;
   runMinimizeMemoryUsage: () => Promise<void>;

@@ -97,3 +97,12 @@ export const MIN_POLL_INTERVAL_SEC = 15;
 export const MAX_POLL_INTERVAL_SEC = Math.floor(0x7fffffff / 1000);
 
 export const BYTES_PER_MB = 1024 * 1024;
+
+/**
+ * The parts of a browser window media-activity.ts reads: its tabs, and the
+ * embedded web panel windows in its document.
+ */
+export interface MediaActivityWindow {
+  gBrowser?: { tabs?: Iterable<Element> } | null;
+  document?: Pick<Document, "querySelectorAll"> | null;
+}

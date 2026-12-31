@@ -33,6 +33,7 @@ import { watchInbox } from "./utils/inbox-state.ts";
 import { routeWebPanelLinksToPeek } from "./utils/panel-link-peek.ts";
 import { appName } from "./utils/inbox-model.ts";
 import { getWebPanelContentBrowser } from "./utils/web-panel-browser.ts";
+import { isMiniWindow } from "./utils/popped-out.ts";
 
 //TODO: refactor needed
 
@@ -41,6 +42,10 @@ export default class PanelSidebar extends NoraComponentBase {
   init(): void {
     const webPanelChild = WebsitePanelWindowChild.getInstance();
     if (webPanelChild.isBmsWindow) {
+      return;
+    }
+    // A floating app window (Mini Window) shows one page: no rail, no apps.
+    if (isMiniWindow(window)) {
       return;
     }
 
@@ -78,6 +83,7 @@ export default class PanelSidebar extends NoraComponentBase {
       (panelId) => ctx.openPanel(panelId),
       (panelId) => ctx.changePanel(panelId),
       (panelId) => ctx.unloadBackgroundPanel(panelId),
+      (panelId) => ctx.popOutPanel(panelId),
     );
 
     // Kept chat panels load in one ordinary window per session: more windows

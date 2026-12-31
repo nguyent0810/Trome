@@ -4,6 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { launchDevPorts } from "#modules/common/dev-port-offset.ts";
+import osIconPath from "../icons/os.svg?url";
 
 /** Launch-local dev port resolver. */
 const launchDevPort = launchDevPorts();
@@ -12,21 +13,16 @@ export function svgToDataUrl(svgContent: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgContent)}`;
 }
 
-const osIconRaw = import.meta.glob("../icons/os.svg", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-}) as { [key: string]: string };
-
 /**
- * The Floorp OS icon (126 KB) is encoded only when its panel is listed, and
- * once; most windows (and every embedded web panel window) never need it.
+ * The Floorp OS icon (126 KB) ships as its own file, not as a string in the
+ * bundle: the panel chunk loads in every window, including each embedded web
+ * panel window, and most never list this panel. Vite gives a root-relative
+ * path ("/assets/svg/os.svg"); the build serves its root at
+ * chrome://noraneko/content, the dev server at its own origin.
  */
-let osIconUrl: string | null = null;
-function osIcon(): string {
-  osIconUrl ??= svgToDataUrl(Object.values(osIconRaw)[0] ?? "");
-  return osIconUrl;
-}
+const OS_ICON_URL = import.meta.env.DEV
+  ? new URL(osIconPath, import.meta.url).href
+  : `chrome://noraneko/content${osIconPath}`;
 
 export type StaticPanelConfig = {
   url: string;
@@ -106,9 +102,7 @@ function getConditionalPanels(): StaticPanelData {
     if (floorpOSEnabled) {
       conditionalPanels["floorp//floorp-os"] = {
         url: `http://localhost:8081`,
-        get icon() {
-          return osIcon();
-        },
+        icon: OS_ICON_URL,
         l10n: "floorp-os-sidebar",
         defaultWidth: 600,
       };

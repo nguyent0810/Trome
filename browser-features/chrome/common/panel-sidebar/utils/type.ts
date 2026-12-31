@@ -109,6 +109,25 @@ export type UnreadState = {
   dot: boolean;
 };
 
+/** What an app button's accessible name says (see app-button-label.ts). */
+export type AppButtonLabelState = {
+  /** Page title or address, with the container name. */
+  name: string;
+  /** The badge's state; null while Focus hides the badge. */
+  unread: UnreadState | null;
+  /** A web app that is not loaded gets no messages. */
+  sleeping: boolean;
+  /** Undefined: not muted; null: muted until unmuted; else epoch ms. */
+  mutedUntil: number | null | undefined;
+};
+
+/** What `floorpPanelSidebarPopOut` did (see panel-pop-out.ts). */
+export type PanelPopOutResult = {
+  /** "mini-window": Gecko's Mini Window; "popup": a small always-on-top window. */
+  kind: "mini-window" | "popup";
+  window: Window;
+};
+
 /** What the rail shows for a loaded web panel. */
 export type WebPanelLiveState = {
   unread: UnreadState;

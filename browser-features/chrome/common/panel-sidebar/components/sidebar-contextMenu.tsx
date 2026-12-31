@@ -22,6 +22,7 @@ import {
 import { formatClock } from "../utils/inbox-format.ts";
 import { morningMuteIsToday } from "../utils/app-mute.ts";
 import type { MuteDuration } from "../utils/type.ts";
+import { canPopOut } from "../utils/popped-out.ts";
 
 const translationKeys = {
   unload: "panelSidebar.contextMenu.unload",
@@ -40,6 +41,7 @@ const translationKeys = {
   muteForever: "panelSidebar.inbox.muteForever",
   allowInFocus: "panelSidebar.contextMenu.allowInFocus",
   delete: "panelSidebar.contextMenu.delete",
+  popOut: "panelSidebar.contextMenu.popOut",
 };
 
 const getTranslations = () => ({
@@ -59,6 +61,7 @@ const getTranslations = () => ({
   muteForever: i18next.t(translationKeys.muteForever),
   allowInFocus: i18next.t(translationKeys.allowInFocus),
   delete: i18next.t(translationKeys.delete),
+  popOut: i18next.t(translationKeys.popOut),
 });
 
 export const [contextPanel, setContextPanel] = createSignal<Panel | null>(null);
@@ -230,6 +233,17 @@ export class SidebarContextMenuElem {
     }
   }
 
+  private handlePopOutCommand() {
+    const panelId = contextPanel()?.id;
+    if (panelId) {
+      this.safeExecuteCommand(() => {
+        this.ctx.popOutPanel(panelId).catch((error) =>
+          console.error("Pop-out failed:", error)
+        );
+      });
+    }
+  }
+
   private withContextPanel(callback: (panelId: string) => void) {
     const panelId = contextPanel()?.id;
     if (panelId) this.safeExecuteCommand(() => callback(panelId));
@@ -262,6 +276,15 @@ export class SidebarContextMenuElem {
             onCommand={() => this.handleUnloadCommand()}
           />
           <Show when={contextPanel()?.type === "web"}>
+            <Show when={canPopOut()}>
+              <xul:menuitem
+                id="popOutWebpanelMenu"
+                data-floorp-context-menu-key="floorp.webpanel.pop-out"
+                label={texts().popOut}
+                accesskey="P"
+                onCommand={() => this.handlePopOutCommand()}
+              />
+            </Show>
             <xul:menuseparator
               data-floorp-context-menu-key="floorp.webpanel.separator-media"
               class="context-webpanel-separator"
