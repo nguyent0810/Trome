@@ -3,21 +3,24 @@
 /**
  * Pure logic of the Home "bring your data over" card and sheet: reading the
  * browser's replies, what starts checked, and the sheet's state machine
- * (pick → running → done). The browser checks every request again; nothing
- * here is trusted for safety.
+ * (pick → running → done). The run itself lives in the browser; the sheet
+ * follows it. The browser checks every request again; nothing here is
+ * trusted for safety.
  */
 
 import type {
+  CsvImportResult,
   ImportCardState,
+  ImportJob,
+  ImportJobEntry,
   ImportOutcome,
   ImportProfile,
-  ImportRunReply,
   ImportSheetAction,
   ImportSheetState,
+  ImportStartReply,
   ImportStatus,
   ImportType,
   ImportTypeResult,
-  ProfileRun,
 } from "./types.ts";
 
 /** Sheet order. */
@@ -42,14 +45,18 @@ export const DEFAULT_ON: ReadonlySet<ImportType> = new Set<ImportType>([
 export const AUTO_SELECT_LIMIT = 3;
 
 const CARD_STATES: readonly ImportCardState[] = ["", "done", "dismissed"];
-const OUTCOMES: readonly ImportOutcome[] = [
+const OUTCOMES: readonly (ImportOutcome | "error")[] = [
   "ok",
   "partial",
   "failed",
   "close-browser",
+  "error",
 ];
-
-export const NO_IMPORT: ImportStatus = { state: "", busy: false, profiles: [] };
+const PHASES: readonly ImportJobEntry["phase"][] = [
+  "waiting",
+  "running",
+  "finished",
+];
 
 function isImportType(value: unknown): value is ImportType {
   return typeof value === "string" &&
@@ -66,11 +73,16 @@ function parseJSON(raw: unknown): Record<string, unknown> | null {
   }
 }
 
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object"
+    ? value as Record<string, unknown>
+    : null;
+}
+
 function parseProfile(value: unknown): ImportProfile | null {
-  if (!value || typeof value !== "object") return null;
-  const p = value as Record<string, unknown>;
+  const p = record(value);
   if (
-    typeof p.source !== "string" || typeof p.profileId !== "string" ||
+    !p || typeof p.source !== "string" || typeof p.profileId !== "string" ||
     typeof p.browser !== "string" || !Array.isArray(p.types)
   ) {
     return null;
@@ -87,6 +99,52 @@ function parseProfile(value: unknown): ImportProfile | null {
   };
 }
 
+function parseResult(value: unknown): ImportTypeResult | null {
+  const r = record(value);
+  if (!r || !isImportType(r.type)) return null;
+  const count = typeof r.count === "number" && Number.isFinite(r.count) &&
+      r.count >= 0
+    ? Math.floor(r.count)
+    : null;
+  const result: ImportTypeResult = { type: r.type, ok: r.ok === true, count };
+  if (r.reason === "locked" || r.reason === "undecryptable") {
+    result.reason = r.reason;
+  }
+  return result;
+}
+
+function parseEntry(value: unknown): ImportJobEntry | null {
+  const e = record(value);
+  if (
+    !e || typeof e.source !== "string" || typeof e.profileId !== "string" ||
+    !PHASES.includes(e.phase as ImportJobEntry["phase"])
+  ) {
+    return null;
+  }
+  const entry: ImportJobEntry = {
+    source: e.source,
+    profileId: e.profileId,
+    phase: e.phase as ImportJobEntry["phase"],
+    results: Array.isArray(e.results)
+      ? e.results.map(parseResult).filter((r): r is ImportTypeResult => !!r)
+      : [],
+  };
+  if (OUTCOMES.includes(e.outcome as ImportOutcome)) {
+    entry.outcome = e.outcome as ImportOutcome;
+  }
+  return entry;
+}
+
+export function parseJob(value: unknown): ImportJob | null {
+  const j = record(value);
+  if (!j || typeof j.id !== "number" || !Array.isArray(j.entries)) return null;
+  return {
+    id: j.id,
+    done: j.done === true,
+    entries: j.entries.map(parseEntry).filter((e): e is ImportJobEntry => !!e),
+  };
+}
+
 /** The browser's `NRImportStatus` reply; `null` when it is unusable. */
 export function parseImportStatus(raw: unknown): ImportStatus | null {
   const data = parseJSON(raw);
@@ -97,41 +155,47 @@ export function parseImportStatus(raw: unknown): ImportStatus | null {
   const profiles = Array.isArray(data.profiles)
     ? data.profiles.map(parseProfile).filter((p): p is ImportProfile => !!p)
     : [];
-  return { state, busy: data.busy === true, profiles };
+  return { state, busy: data.busy === true, profiles, job: parseJob(data.job) };
 }
 
-function parseResult(value: unknown): ImportTypeResult | null {
-  if (!value || typeof value !== "object") return null;
-  const r = value as Record<string, unknown>;
-  if (!isImportType(r.type)) return null;
-  const count = typeof r.count === "number" && Number.isFinite(r.count) &&
-      r.count >= 0
-    ? Math.floor(r.count)
-    : null;
-  return { type: r.type, ok: r.ok === true, count };
-}
-
-/** The browser's `NRImportRun` reply; `null` when it is unusable. */
-export function parseRunReply(raw: unknown): ImportRunReply | null {
+/** `NRImportStart` reply. */
+export function parseStartReply(raw: unknown): ImportStartReply | null {
   const data = parseJSON(raw);
   if (!data) return null;
   const status = data.status;
+  if (status !== "started" && status !== "busy" && status !== "invalid") {
+    return null;
+  }
+  return { status, job: parseJob(data.job) };
+}
+
+/** `NRImportJob` reply: the job, or null. */
+export function parseJobReply(raw: unknown): ImportJob | null {
+  return parseJob(parseJSON(raw)?.job);
+}
+
+function count(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? Math.floor(value)
+    : 0;
+}
+
+/** `NRImportPasswordsCsv` reply. */
+export function parseCsvReply(raw: unknown): CsvImportResult | null {
+  const data = parseJSON(raw);
+  const status = data?.status;
   if (
-    status !== "done" && status !== "busy" && status !== "invalid" &&
-    status !== "error"
+    status !== "done" && status !== "cancelled" && status !== "error" &&
+    status !== "busy"
   ) {
     return null;
   }
-  const reply: ImportRunReply = { status };
-  if (OUTCOMES.includes(data.outcome as ImportOutcome)) {
-    reply.outcome = data.outcome as ImportOutcome;
-  }
-  if (Array.isArray(data.results)) {
-    reply.results = data.results.map(parseResult).filter(
-      (r): r is ImportTypeResult => !!r,
-    );
-  }
-  return reply;
+  return {
+    status,
+    added: count(data!.added),
+    modified: count(data!.modified),
+    failed: count(data!.failed),
+  };
 }
 
 export function profileKey(p: Pick<ImportProfile, "source" | "profileId">) {
@@ -158,15 +222,24 @@ export function defaultSelection(profiles: readonly ImportProfile[]): string[] {
   return profiles.length <= AUTO_SELECT_LIMIT ? profiles.map(profileKey) : [];
 }
 
+function phaseOf(job: ImportJob | null): ImportSheetState["phase"] {
+  if (!job) return "pick";
+  return job.done ? "done" : "running";
+}
+
+/** The sheet as it opens: a run in progress (or unseen) wins over picking. */
 export function initialSheet(
   profiles: readonly ImportProfile[],
+  job: ImportJob | null = null,
 ): ImportSheetState {
   return {
-    phase: "pick",
+    phase: phaseOf(job),
     profiles: [...profiles],
     selected: defaultSelection(profiles),
     types: offeredTypes(profiles).filter((t) => DEFAULT_ON.has(t)),
-    runs: {},
+    job,
+    refused: null,
+    csv: { phase: "idle" },
   };
 }
 
@@ -192,35 +265,66 @@ export function canStart(state: ImportSheetState): boolean {
     selectedProfiles(state).some((p) => typesFor(p, state.types).length > 0);
 }
 
+/** What to send to `NRImportStart`. */
+export function startRequest(state: ImportSheetState, otherLabel: string) {
+  return {
+    profiles: selectedProfiles(state)
+      .filter((p) => typesFor(p, state.types).length > 0)
+      .map(({ source, profileId }) => ({ source, profileId })),
+    types: [...state.types],
+    otherFolderLabel: otherLabel,
+  };
+}
+
+/** The listed profile of a job entry, if it is still listed. */
+export function profileOf(
+  state: ImportSheetState,
+  entry: Pick<ImportJobEntry, "source" | "profileId">,
+): ImportProfile | null {
+  const key = profileKey(entry);
+  return state.profiles.find((p) => profileKey(p) === key) ?? null;
+}
+
+function results(job: ImportJob | null): ImportTypeResult[] {
+  return job?.entries.flatMap((e) => e.results) ?? [];
+}
+
 /** A finished run that brought anything over. */
-export function anyImported(state: ImportSheetState): boolean {
-  return Object.values(state.runs).some((run) =>
-    run.phase === "finished" && run.results.some((r) => r.ok)
+export function anyImported(job: ImportJob | null): boolean {
+  return results(job).some((r) => r.ok);
+}
+
+/** Some profile's passwords did not come across. */
+export function passwordsMissing(job: ImportJob | null): boolean {
+  return results(job).some((r) => r.type === "passwords" && !r.ok);
+}
+
+/** Passwords Firefox could not decrypt: offer the CSV route. */
+export function passwordsUndecryptable(job: ImportJob | null): boolean {
+  return results(job).some((r) =>
+    r.type === "passwords" && r.reason === "undecryptable"
   );
 }
 
-function failedKeys(state: ImportSheetState): string[] {
-  return Object.entries(state.runs)
-    .filter(([, run]) => run.phase === "finished" && run.outcome !== "ok")
-    .map(([key]) => key);
+/** The Home card can go: something came over and passwords did too. */
+export function cardFinished(
+  job: ImportJob | null,
+  csv: ImportSheetState["csv"],
+): boolean {
+  const csvOk = csv.phase === "finished" &&
+    csv.result.added + csv.result.modified > 0;
+  return !!job?.done && anyImported(job) &&
+    (!passwordsMissing(job) || csvOk);
+}
+
+function failedKeys(job: ImportJob | null): string[] {
+  return (job?.entries ?? [])
+    .filter((e) => e.phase === "finished" && e.outcome !== "ok")
+    .map(profileKey);
 }
 
 export function hasFailures(state: ImportSheetState): boolean {
-  return failedKeys(state).length > 0;
-}
-
-function finishedRun(reply: ImportRunReply | null): ProfileRun {
-  if (!reply || reply.status === "invalid" || reply.status === "error") {
-    return { phase: "finished", outcome: "error", results: [] };
-  }
-  if (reply.status === "busy") {
-    return { phase: "finished", outcome: "busy", results: [] };
-  }
-  return {
-    phase: "finished",
-    outcome: reply.outcome ?? "failed",
-    results: reply.results ?? [],
-  };
+  return state.phase === "done" && failedKeys(state.job).length > 0;
 }
 
 function toggle<T>(list: readonly T[], item: T): T[] {
@@ -237,12 +341,17 @@ export function importSheetReducer(
       if (!state.profiles.some((p) => profileKey(p) === action.key)) {
         return state;
       }
-      return { ...state, selected: toggle(state.selected, action.key) };
+      return {
+        ...state,
+        selected: toggle(state.selected, action.key),
+        refused: null,
+      };
     case "selectAll":
       if (state.phase !== "pick") return state;
       return {
         ...state,
         selected: action.on ? state.profiles.map(profileKey) : [],
+        refused: null,
       };
     case "toggleType":
       if (state.phase !== "pick") return state;
@@ -251,39 +360,53 @@ export function importSheetReducer(
         types: IMPORT_TYPES.filter((t) =>
           t === action.type ? !state.types.includes(t) : state.types.includes(t)
         ),
+        refused: null,
       };
-    case "start": {
-      if (!canStart(state)) return state;
-      const runs: Record<string, ProfileRun> = {};
-      for (const p of selectedProfiles(state)) {
-        if (typesFor(p, state.types).length) {
-          runs[profileKey(p)] = { phase: "waiting" };
-        }
+    case "started": {
+      if (state.phase !== "pick") return state;
+      const reply = action.reply;
+      if (reply?.status === "started" && reply.job) {
+        return {
+          ...state,
+          phase: phaseOf(reply.job),
+          job: reply.job,
+          refused: null,
+          csv: { phase: "idle" },
+        };
       }
-      return { ...state, phase: "running", runs };
+      if (reply?.status === "busy" && reply.job && !reply.job.done) {
+        // Another page started a run: follow that one.
+        return { ...state, phase: "running", job: reply.job, refused: null };
+      }
+      return {
+        ...state,
+        refused: reply?.status === "busy" ? "busy" : "invalid",
+      };
     }
-    case "profileStarted":
-      if (state.phase !== "running" || !state.runs[action.key]) return state;
-      return {
-        ...state,
-        runs: { ...state.runs, [action.key]: { phase: "running" } },
-      };
-    case "profileFinished":
-      if (state.phase !== "running" || !state.runs[action.key]) return state;
-      return {
-        ...state,
-        runs: { ...state.runs, [action.key]: finishedRun(action.reply) },
-      };
-    case "finish":
-      if (state.phase !== "running") return state;
-      return { ...state, phase: "done" };
+    case "job":
+      if (state.phase === "pick" || !action.job) return state;
+      if (state.job && action.job.id !== state.job.id) return state;
+      return { ...state, job: action.job, phase: phaseOf(action.job) };
     case "retryFailed": {
       if (state.phase !== "done") return state;
-      const failed = failedKeys(state);
+      const failed = failedKeys(state.job).filter((key) =>
+        state.profiles.some((p) => profileKey(p) === key)
+      );
       if (!failed.length) return state;
-      const runs = { ...state.runs };
-      for (const key of failed) delete runs[key];
-      return { ...state, phase: "pick", selected: failed, runs };
+      return { ...state, phase: "pick", selected: failed, job: null };
     }
+    case "csvStarted":
+      if (state.phase !== "done" || state.csv.phase === "running") return state;
+      return { ...state, csv: { phase: "running" } };
+    case "csvFinished":
+      if (state.csv.phase !== "running") return state;
+      return {
+        ...state,
+        csv: {
+          phase: "finished",
+          result: action.result ??
+            { status: "error", added: 0, modified: 0, failed: 0 },
+        },
+      };
   }
 }

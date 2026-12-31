@@ -9,7 +9,7 @@ import {
   saveImportCardState,
 } from "./importBridge.ts";
 import { shouldShowCard, singleBrowser } from "./importData.ts";
-import type { ImportProfile } from "./types.ts";
+import type { ImportJob, ImportProfile } from "./types.ts";
 
 /** The sheet (and its styles) load only when it opens. */
 const ImportSheet = lazy(() => import("./ImportSheet.tsx"));
@@ -17,7 +17,7 @@ const ImportSheet = lazy(() => import("./ImportSheet.tsx"));
 /** `about:home#import` (command palette, Settings) opens the sheet. */
 export const IMPORT_HASH = "#import";
 
-type Sheet = { profiles: ImportProfile[] } | null;
+type Sheet = { profiles: ImportProfile[]; job: ImportJob | null } | null;
 
 function whenIdle(run: () => void): () => void {
   const w = globalThis as typeof globalThis & {
@@ -44,7 +44,7 @@ export function ImportCard() {
 
   const openSheet = useCallback(async () => {
     const status = await fetchImportStatus(true);
-    setSheet({ profiles: status?.profiles ?? [] });
+    setSheet({ profiles: status?.profiles ?? [], job: status?.job ?? null });
   }, []);
 
   useEffect(() => {
@@ -61,15 +61,31 @@ export function ImportCard() {
       return true;
     };
     globalThis.addEventListener("hashchange", fromHash);
-    const cancel = fromHash() ? () => {} : whenIdle(async () => {
-      const status = await fetchImportStatus(false);
-      if (!disposed && shouldShowCard(status)) {
-        setProfiles(status!.profiles);
-      }
-    });
+    let cancelIdle = () => {};
+    const check = () =>
+      whenIdle(async () => {
+        const status = await fetchImportStatus(false);
+        if (disposed) return;
+        if (shouldShowCard(status)) setProfiles(status!.profiles);
+        // A run finished while no Home was open: show its result.
+        if (status?.job?.done) {
+          setSheet({ profiles: status.profiles, job: status.job });
+        }
+      });
+    // A preloaded, hidden new tab does nothing until it is shown.
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", onVisible);
+      cancelIdle = check();
+    };
+    if (!fromHash()) {
+      if (document.visibilityState === "visible") cancelIdle = check();
+      else document.addEventListener("visibilitychange", onVisible);
+    }
     return () => {
       disposed = true;
-      cancel();
+      cancelIdle();
+      document.removeEventListener("visibilitychange", onVisible);
       globalThis.removeEventListener("hashchange", fromHash);
     };
   }, [openSheet]);
@@ -79,9 +95,9 @@ export function ImportCard() {
     void saveImportCardState("dismissed");
   };
 
-  const closeSheet = (imported: boolean) => {
+  const closeSheet = (finished: boolean) => {
     setSheet(null);
-    if (imported) setProfiles(null);
+    if (finished) setProfiles(null);
   };
 
   const browser = profiles ? singleBrowser(profiles) : null;
@@ -118,7 +134,7 @@ export function ImportCard() {
             <button
               type="button"
               className="trome-import-primary"
-              onClick={() => setSheet({ profiles })}
+              onClick={() => void openSheet()}
             >
               {t("home.import.card.open")}
             </button>
@@ -136,7 +152,11 @@ export function ImportCard() {
       )}
       {sheet && (
         <Suspense fallback={null}>
-          <ImportSheet profiles={sheet.profiles} onClose={closeSheet} />
+          <ImportSheet
+            profiles={sheet.profiles}
+            job={sheet.job}
+            onClose={closeSheet}
+          />
         </Suspense>
       )}
     </>

@@ -105,12 +105,19 @@ export type ImportRequest = {
   otherFolderLabel: string;
 };
 
+/** A checked request to import several profiles, one after another. */
+export type StartRequest = {
+  profiles: ImportRequest[];
+};
+
 export type RequestCheck =
-  | { ok: true; request: ImportRequest }
+  | { ok: true; request: StartRequest }
   | { ok: false; reason: string };
 
 const MAX_LABEL = 60;
 const DEFAULT_OTHER_LABEL = "Other bookmarks";
+/** More than any real machine has; bounds the work one request can ask for. */
+export const MAX_PROFILES_PER_RUN = 20;
 
 /** Printable text only, trimmed and cut to `max` characters. */
 export function cleanLabel(value: unknown, max: number): string {
@@ -123,11 +130,13 @@ export function cleanLabel(value: unknown, max: number): string {
 }
 
 /**
- * Check a run request from the page against what the migrators returned:
- * only a known browser, only one of its listed profiles, only allowed types
- * that profile offers.
+ * Check a start request from the page against what the migrators returned:
+ * only known browsers, only their listed profiles (each once), only allowed
+ * types; each profile gets the chosen types it offers.
+ *
+ * `{ profiles: [{ source, profileId }], types, otherFolderLabel }`
  */
-export function checkImportRequest(
+export function checkStartRequest(
   raw: unknown,
   listed: readonly ImportProfile[],
 ): RequestCheck {
@@ -135,16 +144,6 @@ export function checkImportRequest(
     return { ok: false, reason: "malformed" };
   }
   const data = raw as Record<string, unknown>;
-  if (!isSupportedBrowser(data.source)) {
-    return { ok: false, reason: "unknown-source" };
-  }
-  if (typeof data.profileId !== "string") {
-    return { ok: false, reason: "unknown-profile" };
-  }
-  const profile = listed.find((p) =>
-    p.source === data.source && p.profileId === data.profileId
-  );
-  if (!profile) return { ok: false, reason: "unknown-profile" };
   if (!Array.isArray(data.types)) return { ok: false, reason: "no-types" };
   const asked = new Set<string>();
   for (const type of data.types) {
@@ -156,20 +155,45 @@ export function checkImportRequest(
     }
     asked.add(type);
   }
-  const types = IMPORT_TYPES.filter((type) =>
-    asked.has(type) && profile.types.includes(type)
-  );
-  if (types.length === 0) return { ok: false, reason: "no-types" };
-  return {
-    ok: true,
-    request: {
-      source: profile.source,
-      profileId: profile.profileId,
-      types,
-      otherFolderLabel: cleanLabel(data.otherFolderLabel, MAX_LABEL) ||
-        DEFAULT_OTHER_LABEL,
-    },
-  };
+  if (
+    !Array.isArray(data.profiles) || data.profiles.length === 0 ||
+    data.profiles.length > MAX_PROFILES_PER_RUN
+  ) {
+    return { ok: false, reason: "no-profiles" };
+  }
+  const otherFolderLabel = cleanLabel(data.otherFolderLabel, MAX_LABEL) ||
+    DEFAULT_OTHER_LABEL;
+  const profiles: ImportRequest[] = [];
+  const seen = new Set<ImportProfile>();
+  for (const entry of data.profiles) {
+    const e = (entry && typeof entry === "object" ? entry : {}) as Record<
+      string,
+      unknown
+    >;
+    if (!isSupportedBrowser(e.source)) {
+      return { ok: false, reason: "unknown-source" };
+    }
+    const profile = listed.find((p) =>
+      p.source === e.source && p.profileId === e.profileId
+    );
+    if (!profile || seen.has(profile)) {
+      return { ok: false, reason: "unknown-profile" };
+    }
+    seen.add(profile);
+    const types = IMPORT_TYPES.filter((type) =>
+      asked.has(type) && profile.types.includes(type)
+    );
+    if (types.length) {
+      profiles.push({
+        source: profile.source,
+        profileId: profile.profileId,
+        types,
+        otherFolderLabel,
+      });
+    }
+  }
+  if (profiles.length === 0) return { ok: false, reason: "no-types" };
+  return { ok: true, request: { profiles } };
 }
 
 const MAX_FOLDER = 80;
@@ -182,34 +206,123 @@ export function bookmarkFolderName(browser: string, profile: string): string {
   return [...`${b} — ${p}`].slice(0, MAX_FOLDER).join("");
 }
 
+/** Why a type failed, when it is known. */
+export type FailReason =
+  /** The source browser is open and holds the file this type reads. */
+  | "locked"
+  /** Rows were there but none could be decrypted (Chrome's newer encryption). */
+  | "undecryptable";
+
 /** What happened to one data type of one profile. */
 export type TypeResult = {
   type: ImportType;
   ok: boolean;
   /** Items added, when Firefox counted them. */
   count: number | null;
+  reason?: FailReason;
 };
+
+/** Types read from SQLite files that the running browser keeps locked. */
+export const LOCKABLE_TYPES: ReadonlySet<ImportType> = new Set<ImportType>([
+  "history",
+  "passwords",
+  "formdata",
+  "payments",
+]);
+
+/** Types whose values Chrome encrypts. */
+const ENCRYPTED_TYPES: ReadonlySet<ImportType> = new Set<ImportType>([
+  "passwords",
+  "payments",
+]);
+
+/**
+ * Judge one type from what Firefox reported: `success` from the progress
+ * callback, `count` from MigrationUtils, `available` (4th callback argument)
+ * when the migrator knew how many rows there were.
+ */
+export function judgeType(
+  type: ImportType,
+  success: boolean,
+  count: number | null,
+  available: number | null,
+  running: boolean,
+): TypeResult {
+  if (!success) {
+    return running && LOCKABLE_TYPES.has(type)
+      ? { type, ok: false, count: null, reason: "locked" }
+      : { type, ok: false, count: null };
+  }
+  // MigratorBase calls an import a success even when every password failed
+  // to decrypt; nothing added out of some available means it did not work.
+  if (
+    ENCRYPTED_TYPES.has(type) && count === 0 && available !== null &&
+    available > 0
+  ) {
+    return { type, ok: false, count: 0, reason: "undecryptable" };
+  }
+  return { type, ok: true, count };
+}
 
 export type ProfileOutcome = "ok" | "partial" | "failed" | "close-browser";
 
 /**
- * One profile's verdict. A failure while the source browser is open is most
- * likely its locked files, so the page says "close it and try again".
+ * One profile's verdict. Only a failure of a type the open browser locks
+ * says "close it and try again".
  */
-export function profileOutcome(
-  results: readonly TypeResult[],
-  running: boolean,
-): ProfileOutcome {
-  const failed = results.filter((r) => !r.ok).length;
+export function profileOutcome(results: readonly TypeResult[]): ProfileOutcome {
+  const failed = results.filter((r) => !r.ok);
   if (results.length === 0) return "failed";
-  if (failed === 0) return "ok";
-  if (running) return "close-browser";
-  return failed === results.length ? "failed" : "partial";
+  if (failed.length === 0) return "ok";
+  if (failed.some((r) => r.reason === "locked")) return "close-browser";
+  return failed.length === results.length ? "failed" : "partial";
 }
 
-/** Reply to a run request. */
-export type ImportRunReply = {
-  status: "done" | "busy" | "invalid" | "error";
-  outcome?: ProfileOutcome;
-  results?: TypeResult[];
+/** One profile of a run, as the page sees it. */
+export type JobEntry = {
+  source: string;
+  profileId: string;
+  phase: "waiting" | "running" | "finished";
+  outcome?: ProfileOutcome | "error";
+  results: TypeResult[];
 };
+
+/** The current (or last) run, kept in the parent for the session. */
+export type ImportJob = {
+  id: number;
+  done: boolean;
+  entries: JobEntry[];
+};
+
+/**
+ * The Home card is finished once a run brought something over and no
+ * profile is left with passwords that did not come across.
+ */
+export function shouldMarkDone(job: ImportJob): boolean {
+  if (!job.done) return false;
+  const results = job.entries.flatMap((e) => e.results);
+  return results.some((r) => r.ok) &&
+    !results.some((r) => r.type === "passwords" && !r.ok);
+}
+
+/** Summary of a CSV password import; counts only. */
+export type CsvImportReply = {
+  status: "done" | "cancelled" | "error" | "busy";
+  added?: number;
+  modified?: number;
+  failed?: number;
+};
+
+/** Count rows of a `LoginCSVImport.importFromCSV` report. */
+export function summarizeCsvReport(
+  report: readonly { result?: unknown }[],
+): Required<Pick<CsvImportReply, "added" | "modified" | "failed">> {
+  let added = 0, modified = 0, failed = 0;
+  for (const row of report) {
+    const result = String(row?.result ?? "");
+    if (result === "added") added++;
+    else if (result === "modified") modified++;
+    else if (result.startsWith("error")) failed++;
+  }
+  return { added, modified, failed };
+}

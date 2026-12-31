@@ -51,8 +51,14 @@ export class NRStartPageChild extends JSWindowActorChild {
       Cu.exportFunction(this.ImportStatus.bind(this), window, {
         defineAs: "NRImportStatus",
       });
-      Cu.exportFunction(this.ImportRun.bind(this), window, {
-        defineAs: "NRImportRun",
+      Cu.exportFunction(this.ImportStart.bind(this), window, {
+        defineAs: "NRImportStart",
+      });
+      Cu.exportFunction(this.ImportJob.bind(this), window, {
+        defineAs: "NRImportJob",
+      });
+      Cu.exportFunction(this.ImportPasswordsCsv.bind(this), window, {
+        defineAs: "NRImportPasswordsCsv",
       });
       Cu.exportFunction(this.ImportSetState.bind(this), window, {
         defineAs: "NRImportSetState",
@@ -96,18 +102,37 @@ export class NRStartPageChild extends JSWindowActorChild {
   }
 
   /**
-   * Import one profile. `requestJson` is `{ source, profileId, types,
-   * otherFolderLabel }`; the parent checks every field. Replies JSON
-   * `{ status, outcome?, results? }` with counts only.
+   * Start importing profiles one after another. `requestJson` is
+   * `{ profiles: [{ source, profileId }], types, otherFolderLabel }`; the
+   * parent checks every field. Replies JSON `{ status, job? }`.
    */
-  ImportRun(requestJson: string, callback: (data: string) => void = () => {}) {
+  ImportStart(
+    requestJson: string,
+    callback: (data: string) => void = () => {},
+  ) {
     let request: unknown = null;
     try {
       request = JSON.parse(String(requestJson));
     } catch {
       // The parent refuses a null request.
     }
-    this.request("NRStartPage:ImportRun", { request }, callback);
+    this.request("NRStartPage:ImportStart", { request }, callback);
+  }
+
+  /**
+   * The running (or last) import as JSON `{ job }`, counts and statuses
+   * only. `ack` once a finished job was shown.
+   */
+  ImportJob(ack: boolean, callback: (data: string) => void = () => {}) {
+    this.request("NRStartPage:ImportJob", { ack: ack === true }, callback);
+  }
+
+  /**
+   * Let the user pick a password CSV exported from Chrome and import it.
+   * Replies JSON `{ status, added?, modified?, failed? }`.
+   */
+  ImportPasswordsCsv(callback: (data: string) => void = () => {}) {
+    this.request("NRStartPage:ImportPasswordsCsv", {}, callback);
   }
 
   /** Home card state: "", "done" or "dismissed". Replies JSON `{ saved }`. */
@@ -207,7 +232,9 @@ export class NRStartPageChild extends JSWindowActorChild {
       case "NRStartPage:GetSocialApps":
       case "NRStartPage:OpenSocialApp":
       case "NRStartPage:ImportStatus":
-      case "NRStartPage:ImportRun":
+      case "NRStartPage:ImportStart":
+      case "NRStartPage:ImportJob":
+      case "NRStartPage:ImportPasswordsCsv":
       case "NRStartPage:ImportSetState": {
         this.settle(message.data);
         break;

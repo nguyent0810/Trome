@@ -63,63 +63,115 @@ const PROFILES: ImportProfile[] = [
   },
 ];
 
+type Job = {
+  id: number;
+  done: boolean;
+  entries: {
+    source: string;
+    profileId: string;
+    phase: string;
+    outcome?: string;
+    results: {
+      type: string;
+      ok: boolean;
+      count: number | null;
+      reason?: string;
+    }[];
+  }[];
+};
+
 type Stub = {
   state: string;
   statusCalls: boolean[];
-  runs: Record<string, unknown>[];
+  starts: Record<string, unknown>[];
+  acks: number;
+  csvPicks: number;
   saved: string[];
   syncOpened: number;
+  job: Job | null;
+  /** The job as the status reply offers it (running or unseen). */
+  pending: Job | null;
 };
 
 const API = [
   "NRImportStatus",
-  "NRImportRun",
+  "NRImportStart",
+  "NRImportJob",
+  "NRImportPasswordsCsv",
   "NRImportSetState",
   "NROpenSync",
 ] as const;
 
+function resultsFor(profileId: string, types: string[]) {
+  return profileId === "Profile 1"
+    ? [
+      { type: "bookmarks", ok: true, count: 4 },
+      { type: "passwords", ok: false, count: 0, reason: "undecryptable" },
+      { type: "history", ok: true, count: null },
+    ]
+    : types.map((type) => ({
+      type,
+      ok: true,
+      count: type === "history" ? null : 12,
+    }));
+}
+
+/** Each poll moves the stub's run one step on. */
+function advance(job: Job, types: string[]): void {
+  const running = job.entries.find((e) => e.phase === "running");
+  if (running) {
+    running.phase = "finished";
+    running.results = resultsFor(running.profileId, types);
+    running.outcome = running.results.every((r) => r.ok) ? "ok" : "partial";
+    return;
+  }
+  const next = job.entries.find((e) => e.phase === "waiting");
+  if (next) next.phase = "running";
+  else job.done = true;
+}
+
 function installStub(stub: Stub): () => void {
   const g = globalThis as unknown as Record<string, unknown>;
   const before = API.map((name) => [name, g[name]] as const);
+  const reply = (cb: (d: string) => void, data: unknown) =>
+    setTimeout(() => cb(JSON.stringify(data)), 0);
+  let types: string[] = [];
   g.NRImportStatus = (force: boolean, cb: (d: string) => void) => {
     stub.statusCalls.push(force);
     const hidden = stub.state !== "" && !force;
-    setTimeout(() =>
-      cb(JSON.stringify({
-        state: stub.state,
-        busy: false,
-        profiles: hidden ? [] : PROFILES,
-      })), 0);
+    reply(cb, {
+      state: stub.state,
+      busy: false,
+      profiles: hidden ? [] : PROFILES,
+      job: stub.pending,
+    });
   };
-  g.NRImportRun = (json: string, cb: (d: string) => void) => {
+  g.NRImportStart = (json: string, cb: (d: string) => void) => {
     const request = JSON.parse(json);
-    stub.runs.push(request);
-    const work = request.profileId === "Profile 1";
-    setTimeout(() =>
-      cb(JSON.stringify(
-        work
-          ? {
-            status: "done",
-            outcome: "close-browser",
-            results: [
-              { type: "bookmarks", ok: true, count: 4 },
-              { type: "passwords", ok: false, count: null },
-            ],
-          }
-          : {
-            status: "done",
-            outcome: "ok",
-            results: request.types.map((type: string) => ({
-              type,
-              ok: true,
-              count: type === "history" ? null : 12,
-            })),
-          },
-      )), 0);
+    stub.starts.push(request);
+    types = request.types;
+    stub.job = {
+      id: 5,
+      done: false,
+      entries: request.profiles.map((
+        p: { source: string; profileId: string },
+      ) => ({ ...p, phase: "waiting", results: [] })),
+    };
+    reply(cb, { status: "started", job: stub.job });
+  };
+  g.NRImportJob = (ack: boolean, cb: (d: string) => void) => {
+    const job = stub.job ?? stub.pending;
+    if (ack) stub.acks++;
+    else if (job && !job.done) advance(job, types);
+    reply(cb, { job });
+  };
+  g.NRImportPasswordsCsv = (cb: (d: string) => void) => {
+    stub.csvPicks++;
+    reply(cb, { status: "done", added: 41, modified: 0, failed: 0 });
   };
   g.NRImportSetState = (state: string, cb: (d: string) => void) => {
     stub.saved.push(state);
-    setTimeout(() => cb(JSON.stringify({ saved: true })), 0);
+    reply(cb, { saved: true });
   };
   g.NROpenSync = () => {
     stub.syncOpened++;
@@ -166,8 +218,18 @@ async function click(button: HTMLButtonElement | undefined): Promise<void> {
   });
 }
 
-function newStub(state = ""): Stub {
-  return { state, statusCalls: [], runs: [], saved: [], syncOpened: 0 };
+function newStub(state = "", pending: Job | null = null): Stub {
+  return {
+    state,
+    statusCalls: [],
+    starts: [],
+    acks: 0,
+    csvPicks: 0,
+    saved: [],
+    syncOpened: 0,
+    job: null,
+    pending,
+  };
 }
 
 const card = () =>
@@ -234,33 +296,45 @@ const tests: TestCase[] = [
         );
 
         await click(buttonNamed(s, "Nhập 2 hồ sơ"));
+        assert(
+          (sheet()!.textContent ?? "").includes("Trome vẫn nhập tiếp"),
+          "says the run goes on without the sheet",
+        );
         await waitFor(
           () => !!buttonNamed(sheet()!, "Xong"),
           "the run to finish",
         );
         same(
-          stub.runs.map((r) => [r.profileId, r.types, r.otherFolderLabel]),
-          [
-            [
-              "Default",
-              ["bookmarks", "passwords", "history", "formdata"],
-              "Dấu trang khác",
+          stub.starts,
+          [{
+            profiles: [
+              { source: "chrome", profileId: "Default" },
+              { source: "chrome", profileId: "Profile 1" },
             ],
-            [
-              "Profile 1",
-              ["bookmarks", "passwords", "history"],
-              "Dấu trang khác",
-            ],
-          ],
-          "one request per profile, in order, only offered types",
+            types: ["bookmarks", "passwords", "history", "formdata"],
+            otherFolderLabel: "Dấu trang khác",
+          }],
+          "one request for both profiles",
         );
         const done = sheet()!.textContent ?? "";
         assert(done.includes("Dấu trang: 12"), "count shown");
         assert(done.includes("Lịch sử: xong"), "done without count");
-        assert(done.includes("Mật khẩu: lỗi"), "failed type shown");
-        assert(done.includes("Đóng Chrome rồi thử lại"), "close Chrome hint");
-        same(stub.saved, ["done"], "card marked done");
+        assert(
+          done.includes("Mật khẩu: không giải mã được"),
+          "undecryptable passwords shown",
+        );
+        assert(done.includes("Xong một phần"), "partial profile");
+        assert(done.includes("Xuất mật khẩu"), "CSV route explained");
+        await waitFor(() => stub.acks > 0, "the result to be acknowledged");
+        same(stub.saved, [], "the page never marks the card itself");
         assert(!!buttonNamed(sheet()!, "Thử lại hồ sơ lỗi"), "retry offered");
+
+        await click(buttonNamed(sheet()!, "Chọn file CSV"));
+        await waitFor(
+          () => (sheet()!.textContent ?? "").includes("Đã thêm 41"),
+          "the CSV result",
+        );
+        assertEquals(stub.csvPicks, 1, "one pick");
 
         await click(buttonNamed(sheet()!, "Xong"));
         await waitFor(() => !sheet() && !card(), "sheet and card to go");
@@ -311,7 +385,39 @@ const tests: TestCase[] = [
         assert(!card(), "card still hidden");
         await click(buttonNamed(sheet()!, "Cancel"));
         await waitFor(() => !sheet(), "sheet closed");
-        same(stub.runs, [], "nothing imported");
+        same(stub.starts, [], "nothing imported");
+      } finally {
+        unmount(mounted);
+        restore();
+      }
+    },
+  },
+  {
+    name: "a run that finished while Home was closed shows its result",
+    fn: async () => {
+      const pending: Job = {
+        id: 9,
+        done: true,
+        entries: [{
+          source: "chrome",
+          profileId: "Default",
+          phase: "finished",
+          outcome: "ok",
+          results: [{ type: "bookmarks", ok: true, count: 3 }],
+        }],
+      };
+      const stub = newStub("", pending);
+      const restore = installStub(stub);
+      const mounted = await mount("vi-VN");
+      try {
+        await waitFor(() => !!sheet()?.open, "the result sheet");
+        assert(
+          (sheet()!.textContent ?? "").includes("Dấu trang: 3"),
+          "result shown",
+        );
+        await waitFor(() => stub.acks > 0, "acknowledged");
+        await click(buttonNamed(sheet()!, "Xong"));
+        await waitFor(() => !sheet(), "closed");
       } finally {
         unmount(mounted);
         restore();

@@ -4,19 +4,25 @@
 import {
   anyImported,
   canStart,
+  cardFinished,
   defaultSelection,
   hasFailures,
   importSheetReducer,
   initialSheet,
   offeredTypes,
+  parseCsvReply,
   parseImportStatus,
-  parseRunReply,
+  parseJobReply,
+  parseStartReply,
+  passwordsUndecryptable,
   profileKey,
   shouldShowCard,
   singleBrowser,
+  startRequest,
   typesFor,
 } from "../../src/components/TromeHome/importData.ts";
 import type {
+  ImportJob,
   ImportProfile,
   ImportSheetAction,
   ImportSheetState,
@@ -61,6 +67,18 @@ function run(
   return actions.reduce(importSheetReducer, state);
 }
 
+function job(done: boolean, ...entries: ImportJob["entries"]): ImportJob {
+  return { id: 7, done, entries };
+}
+
+const ok = { type: "bookmarks" as const, ok: true, count: 5 };
+const pwBad = {
+  type: "passwords" as const,
+  ok: false,
+  count: 0,
+  reason: "undecryptable" as const,
+};
+
 const tests: TestCase[] = [
   {
     name: "status reply is parsed defensively",
@@ -73,59 +91,83 @@ const tests: TestCase[] = [
           { source: "chrome" },
           { ...p2, types: ["cookies"] },
         ],
+        job: { id: 3, done: false, entries: [{ source: "chrome" }] },
       }));
       assert(status, "parsed");
       assertEquals(status.state, "", "unknown state reads as new");
       assertEquals(status.busy, true, "busy");
       assertEquals(status.profiles.length, 1, "bad profiles dropped");
       same(status.profiles[0].types, ["bookmarks"], "unknown type dropped");
+      same(status.job, { id: 3, done: false, entries: [] }, "bad entry");
       assertEquals(parseImportStatus("nope"), null, "not JSON");
-      assertEquals(parseImportStatus(""), null, "empty");
     },
   },
   {
-    name: "run reply is parsed defensively",
+    name: "job, start and CSV replies are parsed defensively",
     fn: () => {
-      const reply = parseRunReply(JSON.stringify({
-        status: "done",
-        outcome: "close-browser",
-        results: [
-          { type: "bookmarks", ok: true, count: 12.7 },
-          { type: "passwords", ok: false, count: -1 },
-          { type: "cookies", ok: true, count: 3 },
-        ],
+      const j = parseJobReply(JSON.stringify({
+        job: {
+          id: 1,
+          done: true,
+          entries: [{
+            source: "chrome",
+            profileId: "Default",
+            phase: "finished",
+            outcome: "close-browser",
+            results: [
+              { type: "bookmarks", ok: true, count: 12.7 },
+              {
+                type: "passwords",
+                ok: false,
+                count: -1,
+                reason: "undecryptable",
+              },
+              { type: "cookies", ok: true, count: 3 },
+            ],
+          }],
+        },
       }));
-      assert(reply, "parsed");
-      assertEquals(reply.outcome, "close-browser", "outcome");
+      assert(j, "parsed");
       same(
-        reply.results,
+        j.entries[0].results,
         [
           { type: "bookmarks", ok: true, count: 12 },
-          { type: "passwords", ok: false, count: null },
+          {
+            type: "passwords",
+            ok: false,
+            count: null,
+            reason: "undecryptable",
+          },
         ],
         "results",
       );
-      assertEquals(parseRunReply('{"status":"maybe"}'), null, "bad status");
+      assertEquals(parseJobReply('{"job":null}'), null, "no job");
+      same(
+        parseStartReply('{"status":"busy","job":null}'),
+        { status: "busy", job: null },
+        "busy",
+      );
+      assertEquals(parseStartReply('{"status":"maybe"}'), null, "bad");
+      same(
+        parseCsvReply('{"status":"done","added":3,"modified":-2}'),
+        { status: "done", added: 3, modified: 0, failed: 0 },
+        "csv",
+      );
     },
   },
   {
     name: "card shows only with profiles and while not done or hidden",
     fn: () => {
+      const base = { busy: false, job: null };
       assert(!shouldShowCard(null), "no answer");
+      assert(!shouldShowCard({ ...base, state: "", profiles: [] }), "none");
+      assert(shouldShowCard({ ...base, state: "", profiles: [p1] }), "new");
       assert(
-        !shouldShowCard({ state: "", busy: false, profiles: [] }),
-        "nothing",
-      );
-      assert(
-        shouldShowCard({ state: "", busy: false, profiles: [p1] }),
-        "new",
-      );
-      assert(
-        !shouldShowCard({ state: "dismissed", busy: false, profiles: [p1] }),
+        !shouldShowCard({ ...base, state: "dismissed", profiles: [p1] }),
         "dismissed",
       );
       assert(
-        !shouldShowCard({ state: "done", busy: false, profiles: [p1] }),
+        !shouldShowCard({ ...base, state: "done", profiles: [p1] }),
         "done",
       );
     },
@@ -171,22 +213,24 @@ const tests: TestCase[] = [
         ["bookmarks", "passwords", "history", "formdata"],
         "on by default",
       );
-      same(
-        offeredTypes([p3]),
-        ["bookmarks"],
-        "only what the profile has",
-      );
+      same(offeredTypes([p3]), ["bookmarks"], "only what the profile has");
     },
   },
   {
-    name: "types asked per profile are chosen and offered",
+    name: "the start request names checked profiles that have work",
     fn: () => {
+      let state = initialSheet([p1, p3]);
+      state = run(state, { kind: "toggleType", type: "bookmarks" });
       same(
-        typesFor(p3, ["bookmarks", "passwords"]),
-        ["bookmarks"],
-        "edge has bookmarks only",
+        startRequest(state, "Dấu trang khác"),
+        {
+          profiles: [{ source: "chrome", profileId: "Default" }],
+          types: ["passwords", "history", "formdata"],
+          otherFolderLabel: "Dấu trang khác",
+        },
+        "edge has nothing left to do",
       );
-      same(typesFor(p1, []), [], "nothing chosen");
+      same(typesFor(p3, ["bookmarks", "passwords"]), ["bookmarks"], "edge");
     },
   },
   {
@@ -200,7 +244,6 @@ const tests: TestCase[] = [
       state = run(state, { kind: "selectAll", on: true });
       assertEquals(state.selected.length, 2, "all");
       state = run(state, { kind: "toggleType", type: "payments" });
-      assert(state.types.includes("payments"), "payments on");
       same(
         state.types,
         ["bookmarks", "passwords", "history", "formdata", "payments"],
@@ -211,77 +254,114 @@ const tests: TestCase[] = [
     },
   },
   {
-    name: "cannot start when no checked profile offers a chosen type",
-    fn: () => {
-      let state = initialSheet([p3]);
-      state = run(state, { kind: "toggleType", type: "bookmarks" });
-      assert(!canStart(state), "edge without bookmarks");
-      const started = run(state, { kind: "start" });
-      assertEquals(started.phase, "pick", "start refused");
-    },
-  },
-  {
-    name: "a run goes pick → running → done with per-profile results",
+    name: "a run follows the browser's job: pick → running → done",
     fn: () => {
       const k1 = profileKey(p1);
       const k2 = profileKey(p2);
-      let state = run(initialSheet([p1, p2]), { kind: "start" });
+      const waiting = job(
+        false,
+        { ...p1, phase: "running", results: [] },
+        { ...p2, phase: "waiting", results: [] },
+      );
+      let state = run(initialSheet([p1, p2]), {
+        kind: "started",
+        reply: { status: "started", job: waiting },
+      });
       assertEquals(state.phase, "running", "running");
-      same(state.runs[k1], { phase: "waiting" }, "queued");
       state = run(state, { kind: "toggleProfile", key: k1 });
       assertEquals(state.selected.length, 2, "locked while running");
-      state = run(
-        state,
-        { kind: "profileStarted", key: k1 },
+      state = run(state, {
+        kind: "job",
+        job: { ...waiting, id: 99, done: true },
+      });
+      assertEquals(state.phase, "running", "another job is ignored");
+      const finished = job(
+        true,
+        { ...p1, phase: "finished", outcome: "ok", results: [ok] },
         {
-          kind: "profileFinished",
-          key: k1,
-          reply: {
-            status: "done",
-            outcome: "ok",
-            results: [{ type: "bookmarks", ok: true, count: 5 }],
-          },
+          ...p2,
+          phase: "finished",
+          outcome: "close-browser",
+          results: [{
+            type: "history",
+            ok: false,
+            count: null,
+            reason: "locked",
+          }],
         },
-        { kind: "profileStarted", key: k2 },
-        {
-          kind: "profileFinished",
-          key: k2,
-          reply: {
-            status: "done",
-            outcome: "close-browser",
-            results: [{ type: "history", ok: false, count: null }],
-          },
-        },
-        { kind: "finish" },
       );
+      state = run(state, { kind: "job", job: finished });
       assertEquals(state.phase, "done", "done");
-      assert(anyImported(state), "something came over");
+      assert(anyImported(state.job), "something came over");
       assert(hasFailures(state), "one profile failed");
       const retry = run(state, { kind: "retryFailed" });
       assertEquals(retry.phase, "pick", "back to picking");
       same(retry.selected, [k2], "only the failed profile");
-      assert(!(k2 in retry.runs), "its old result cleared");
+      assertEquals(retry.job, null, "old result cleared");
     },
   },
   {
-    name: "no answer or a refusal counts as an error, not a success",
+    name: "a refusal is shown, a run started elsewhere is followed",
     fn: () => {
-      const k1 = profileKey(p1);
-      let state = run(initialSheet([p1]), { kind: "start" });
-      state = run(
-        state,
-        { kind: "profileFinished", key: k1, reply: null },
-        { kind: "finish" },
+      const refused = run(initialSheet([p1]), {
+        kind: "started",
+        reply: { status: "busy", job: null },
+      });
+      assertEquals(refused.phase, "pick", "still picking");
+      assertEquals(refused.refused, "busy", "busy shown");
+      const lost = run(initialSheet([p1]), { kind: "started", reply: null });
+      assertEquals(lost.refused, "invalid", "no answer");
+      const other = job(false, { ...p1, phase: "running", results: [] });
+      const follow = run(initialSheet([p1]), {
+        kind: "started",
+        reply: { status: "busy", job: other },
+      });
+      assertEquals(follow.phase, "running", "follows the other run");
+    },
+  },
+  {
+    name: "an unseen finished job opens the sheet on its result",
+    fn: () => {
+      const done = job(true, {
+        ...p1,
+        phase: "finished",
+        outcome: "ok",
+        results: [ok],
+      });
+      assertEquals(initialSheet([p1], done).phase, "done", "result shown");
+    },
+  },
+  {
+    name: "undecryptable passwords keep the card until a CSV brings them",
+    fn: () => {
+      const done = job(true, {
+        ...p1,
+        phase: "finished",
+        outcome: "partial",
+        results: [ok, pwBad],
+      });
+      let state = initialSheet([p1], done);
+      assert(passwordsUndecryptable(state.job), "CSV offered");
+      assert(!cardFinished(state.job, state.csv), "card stays");
+      state = run(state, { kind: "csvStarted" }, {
+        kind: "csvFinished",
+        result: { status: "cancelled", added: 0, modified: 0, failed: 0 },
+      });
+      assert(!cardFinished(state.job, state.csv), "cancelled: still stays");
+      state = run(state, { kind: "csvStarted" }, {
+        kind: "csvFinished",
+        result: { status: "done", added: 41, modified: 0, failed: 0 },
+      });
+      assert(cardFinished(state.job, state.csv), "now done");
+      const noAnswer = run(initialSheet([p1], done), { kind: "csvStarted" }, {
+        kind: "csvFinished",
+        result: null,
+      });
+      assert(
+        noAnswer.csv.phase === "finished" &&
+          noAnswer.csv.result.status === "error",
+        "no answer is an error",
       );
-      const result = state.runs[k1];
-      assert(result.phase === "finished", "finished");
-      assertEquals(result.outcome, "error", "error");
-      assert(!anyImported(state), "nothing imported");
-      const busy = run(
-        run(initialSheet([p1]), { kind: "start" }),
-        { kind: "profileFinished", key: k1, reply: { status: "busy" } },
-      ).runs[k1];
-      assert(busy.phase === "finished" && busy.outcome === "busy", "busy");
     },
   },
 ];

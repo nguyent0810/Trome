@@ -85,35 +85,51 @@ export type ImportProfile = {
 
 export type ImportCardState = "" | "done" | "dismissed";
 
-export type ImportStatus = {
-  state: ImportCardState;
-  busy: boolean;
-  profiles: ImportProfile[];
-};
-
 export type ImportTypeResult = {
   type: ImportType;
   ok: boolean;
   count: number | null;
+  /** "locked": the open browser holds the file; "undecryptable": Chrome's
+   * newer password encryption. */
+  reason?: "locked" | "undecryptable";
 };
 
 export type ImportOutcome = "ok" | "partial" | "failed" | "close-browser";
 
-export type ImportRunReply = {
-  status: "done" | "busy" | "invalid" | "error";
-  outcome?: ImportOutcome;
-  results?: ImportTypeResult[];
+/** One profile of a run kept by the browser. */
+export type ImportJobEntry = {
+  source: string;
+  profileId: string;
+  phase: "waiting" | "running" | "finished";
+  outcome?: ImportOutcome | "error";
+  results: ImportTypeResult[];
 };
 
-/** Where one checked profile stands during and after a run. */
-export type ProfileRun =
-  | { phase: "waiting" }
-  | { phase: "running" }
-  | {
-    phase: "finished";
-    outcome: ImportOutcome | "error" | "busy";
-    results: ImportTypeResult[];
-  };
+/** The run in progress (or the last one not shown yet). */
+export type ImportJob = {
+  id: number;
+  done: boolean;
+  entries: ImportJobEntry[];
+};
+
+export type ImportStatus = {
+  state: ImportCardState;
+  busy: boolean;
+  profiles: ImportProfile[];
+  job: ImportJob | null;
+};
+
+export type ImportStartReply = {
+  status: "started" | "busy" | "invalid";
+  job: ImportJob | null;
+};
+
+export type CsvImportResult = {
+  status: "done" | "cancelled" | "error" | "busy";
+  added: number;
+  modified: number;
+  failed: number;
+};
 
 export type ImportSheetState = {
   phase: "pick" | "running" | "done";
@@ -121,15 +137,20 @@ export type ImportSheetState = {
   /** Keys (see `profileKey`) of the checked profiles. */
   selected: string[];
   types: ImportType[];
-  runs: Record<string, ProfileRun>;
+  job: ImportJob | null;
+  /** Set when starting was refused (busy or invalid). */
+  refused: "busy" | "invalid" | null;
+  csv:
+    | { phase: "idle" | "running" }
+    | { phase: "finished"; result: CsvImportResult };
 };
 
 export type ImportSheetAction =
   | { kind: "toggleProfile"; key: string }
   | { kind: "selectAll"; on: boolean }
   | { kind: "toggleType"; type: ImportType }
-  | { kind: "start" }
-  | { kind: "profileStarted"; key: string }
-  | { kind: "profileFinished"; key: string; reply: ImportRunReply | null }
-  | { kind: "finish" }
-  | { kind: "retryFailed" };
+  | { kind: "started"; reply: ImportStartReply | null }
+  | { kind: "job"; job: ImportJob | null }
+  | { kind: "retryFailed" }
+  | { kind: "csvStarted" }
+  | { kind: "csvFinished"; result: CsvImportResult | null };

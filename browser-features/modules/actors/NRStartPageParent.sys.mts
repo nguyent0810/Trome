@@ -6,8 +6,10 @@
 import { launchDevPorts } from "../common/dev-port-offset.ts";
 import { isTrustedStartPage } from "./NRStartPageGate.ts";
 import {
+  importPasswordsCsv,
   importStatus,
-  runImport,
+  jobStatus,
+  startImport,
   writeCardState,
 } from "./NRStartPageImport.sys.mts";
 
@@ -205,9 +207,29 @@ export class NRStartPageParent extends JSWindowActorParent {
         break;
       }
 
-      case "NRStartPage:ImportRun": {
-        const reply = await runImport(message.data?.request ?? null);
-        this.replyTo("NRStartPage:ImportRun", message.data, reply);
+      case "NRStartPage:ImportStart": {
+        const reply = await startImport(message.data?.request ?? null);
+        this.replyTo("NRStartPage:ImportStart", message.data, reply);
+        break;
+      }
+
+      case "NRStartPage:ImportJob": {
+        const reply = jobStatus(message.data?.ack === true);
+        this.replyTo("NRStartPage:ImportJob", message.data, reply);
+        break;
+      }
+
+      case "NRStartPage:ImportPasswordsCsv": {
+        let reply: unknown = { status: "error" };
+        try {
+          const path = await this.pickCsvFile();
+          reply = path ? await importPasswordsCsv(path) : {
+            status: "cancelled",
+          };
+        } catch (e) {
+          console.error("[NRStartPageParent] CSV import failed:", e);
+        }
+        this.replyTo("NRStartPage:ImportPasswordsCsv", message.data, reply);
         break;
       }
 
@@ -369,6 +391,23 @@ export class NRStartPageParent extends JSWindowActorParent {
         break;
       }
     }
+  }
+
+  /** The CSV (or TSV) file the user picks, or null when cancelled. */
+  private async pickCsvFile(): Promise<string | null> {
+    const picker = Cc["@mozilla.org/filepicker;1"].createInstance(
+      Ci.nsIFilePicker,
+    );
+    picker.init(
+      this.browsingContext as BrowsingContext,
+      "Trome",
+      Ci.nsIFilePicker.modeOpen as number,
+    );
+    picker.appendFilter("CSV", "*.csv; *.tsv");
+    const result = await new Promise((resolve) => picker.open(resolve));
+    if (result !== picker.returnOK || !picker.file) return null;
+    const path = picker.file.path;
+    return /\.(csv|tsv)$/i.test(path) ? path : null;
   }
 
   fileToDataURL(file: nsIFile): string | null {

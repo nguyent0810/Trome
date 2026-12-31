@@ -4,12 +4,16 @@
 import {
   bitsFromTypes,
   bookmarkFolderName,
-  checkImportRequest,
+  checkStartRequest,
   cleanLabel,
+  type ImportJob,
   type ImportProfile,
   isCardState,
   isSupportedBrowser,
+  judgeType,
   profileOutcome,
+  shouldMarkDone,
+  summarizeCsvReport,
   typesFromBits,
 } from "../NRStartPageImport.ts";
 import {
@@ -44,8 +48,11 @@ function same(actual: unknown, expected: unknown, message: string): void {
 }
 
 function check(raw: unknown) {
-  return checkImportRequest(raw, listed);
+  return checkStartRequest(raw, listed);
 }
+
+const CHROME = { source: "chrome", profileId: "Default" };
+const EDGE = { source: "chromium-edge", profileId: "Profile 1" };
 
 const tests: TestCase[] = [
   {
@@ -62,8 +69,7 @@ const tests: TestCase[] = [
   {
     name: "bits and types round-trip in sheet order",
     fn: () => {
-      const bits = bitsFromTypes(["history", "bookmarks"]);
-      assertEquals(bits, 0x0024, "bits");
+      assertEquals(bitsFromTypes(["history", "bookmarks"]), 0x0024, "bits");
       same(
         typesFromBits(0x0020 | 0x0010 | 0x0004 | 0x0002),
         ["bookmarks", "passwords", "history"],
@@ -82,56 +88,102 @@ const tests: TestCase[] = [
     },
   },
   {
-    name: "a valid request keeps only offered types",
+    name: "a valid request gives each profile the chosen types it offers",
     fn: () => {
       const result = check({
-        source: "chrome",
-        profileId: "Default",
+        profiles: [CHROME, EDGE],
         types: ["passwords", "bookmarks", "formdata", "bookmarks"],
         otherFolderLabel: "Dấu trang khác",
       });
       assert(result.ok, "accepted");
       if (!result.ok) return;
-      same(result.request.types, ["bookmarks", "passwords"], "types");
-      assertEquals(result.request.otherFolderLabel, "Dấu trang khác", "label");
+      same(
+        result.request.profiles.map((p) => [p.profileId, p.types]),
+        [["Default", ["bookmarks", "passwords"]], ["Profile 1", [
+          "bookmarks",
+        ]]],
+        "types per profile",
+      );
+      assertEquals(
+        result.request.profiles[0].otherFolderLabel,
+        "Dấu trang khác",
+        "label",
+      );
     },
   },
   {
-    name: "unknown browser, profile or type is refused",
+    name: "a profile offering none of the types is skipped, not refused",
+    fn: () => {
+      const result = check({ profiles: [CHROME, EDGE], types: ["history"] });
+      assert(result.ok, "accepted");
+      if (result.ok) {
+        same(
+          result.request.profiles.map((p) => p.profileId),
+          ["Default"],
+          "edge skipped",
+        );
+      }
+      same(
+        check({ profiles: [EDGE], types: ["passwords"] }),
+        { ok: false, reason: "no-types" },
+        "nothing to do",
+      );
+    },
+  },
+  {
+    name: "unknown browser, profile, duplicate or type is refused",
     fn: () => {
       same(
-        check({ source: "firefox", profileId: "Default", types: ["history"] }),
+        check({
+          profiles: [{ source: "firefox", profileId: "Default" }],
+          types: ["history"],
+        }),
         { ok: false, reason: "unknown-source" },
         "firefox",
       );
       same(
-        check({ source: "chrome", profileId: "Profile 9", types: ["history"] }),
+        check({
+          profiles: [{ source: "chrome", profileId: "Profile 9" }],
+          types: ["history"],
+        }),
         { ok: false, reason: "unknown-profile" },
         "profile not listed",
       );
       same(
-        check({ source: "chrome", profileId: "Profile 1", types: ["history"] }),
+        check({
+          profiles: [{ source: "chrome", profileId: "Profile 1" }],
+          types: ["history"],
+        }),
         { ok: false, reason: "unknown-profile" },
         "profile of another browser",
       );
       same(
-        check({ source: "chrome", profileId: "Default", types: ["cookies"] }),
+        check({ profiles: [CHROME, CHROME], types: ["history"] }),
+        { ok: false, reason: "unknown-profile" },
+        "same profile twice",
+      );
+      same(
+        check({ profiles: [CHROME], types: ["cookies"] }),
         { ok: false, reason: "unknown-type" },
         "cookies",
       );
       same(
-        check({ source: "chrome", profileId: "Default", types: "history" }),
+        check({ profiles: [CHROME], types: "history" }),
         { ok: false, reason: "no-types" },
         "types not an array",
       );
       same(
+        check({ profiles: [], types: ["history"] }),
+        { ok: false, reason: "no-profiles" },
+        "no profiles",
+      );
+      same(
         check({
-          source: "chromium-edge",
-          profileId: "Profile 1",
-          types: ["passwords"],
+          profiles: Array.from({ length: 21 }, () => CHROME),
+          types: ["history"],
         }),
-        { ok: false, reason: "no-types" },
-        "nothing the profile offers",
+        { ok: false, reason: "no-profiles" },
+        "too many",
       );
       same(check(null), { ok: false, reason: "malformed" }, "null");
     },
@@ -140,14 +192,17 @@ const tests: TestCase[] = [
     name: "folder label falls back and is cleaned",
     fn: () => {
       const result = check({
-        source: "chrome",
-        profileId: "Default",
+        profiles: [CHROME],
         types: ["bookmarks"],
         otherFolderLabel: "\u0000\n  ",
       });
       assert(result.ok, "accepted");
       if (result.ok) {
-        assertEquals(result.request.otherFolderLabel, "Other bookmarks", "fb");
+        assertEquals(
+          result.request.profiles[0].otherFolderLabel,
+          "Other bookmarks",
+          "fallback",
+        );
       }
       assertEquals(cleanLabel("a\tb\n c", 10), "a b c", "whitespace");
       assertEquals(cleanLabel("x".repeat(90), 60).length, 60, "cut");
@@ -171,20 +226,99 @@ const tests: TestCase[] = [
     },
   },
   {
+    name: "judging a type: locks, undecryptable passwords, counts",
+    fn: () => {
+      same(
+        judgeType("history", false, null, null, true),
+        { type: "history", ok: false, count: null, reason: "locked" },
+        "history fails while open: locked",
+      );
+      same(
+        judgeType("bookmarks", false, null, null, true),
+        { type: "bookmarks", ok: false, count: null },
+        "bookmarks are not locked by an open browser",
+      );
+      same(
+        judgeType("history", false, null, null, false),
+        { type: "history", ok: false, count: null },
+        "closed browser: plain failure",
+      );
+      same(
+        judgeType("passwords", true, 0, 41, false),
+        { type: "passwords", ok: false, count: 0, reason: "undecryptable" },
+        "0 of 41 passwords is a failure",
+      );
+      same(
+        judgeType("passwords", true, 0, 0, false),
+        { type: "passwords", ok: true, count: 0 },
+        "nothing to import is fine",
+      );
+      same(
+        judgeType("passwords", true, 0, null, false),
+        { type: "passwords", ok: true, count: 0 },
+        "unknown availability stays a success",
+      );
+      same(
+        judgeType("history", true, 0, 50, false),
+        { type: "history", ok: true, count: 0 },
+        "history is not encrypted",
+      );
+    },
+  },
+  {
     name: "profile outcome",
     fn: () => {
       const ok = { type: "bookmarks" as const, ok: true, count: 3 };
       const bad = { type: "passwords" as const, ok: false, count: null };
-      assertEquals(profileOutcome([ok], false), "ok", "all ok");
-      assertEquals(profileOutcome([ok], true), "ok", "ok while open");
-      assertEquals(profileOutcome([ok, bad], false), "partial", "partial");
-      assertEquals(profileOutcome([bad], false), "failed", "failed");
-      assertEquals(
-        profileOutcome([ok, bad], true),
-        "close-browser",
-        "failure while open",
+      const locked = { ...bad, reason: "locked" as const };
+      assertEquals(profileOutcome([ok]), "ok", "all ok");
+      assertEquals(profileOutcome([ok, bad]), "partial", "partial");
+      assertEquals(profileOutcome([bad]), "failed", "failed");
+      assertEquals(profileOutcome([ok, locked]), "close-browser", "locked");
+      assertEquals(profileOutcome([]), "failed", "nothing ran");
+    },
+  },
+  {
+    name: "the card is done only when passwords came across too",
+    fn: () => {
+      const job = (results: ImportJob["entries"][0]["results"], done = true) =>
+        ({
+          id: 1,
+          done,
+          entries: [{ ...CHROME, phase: "finished", results }],
+        }) as ImportJob;
+      const ok = { type: "bookmarks" as const, ok: true, count: 3 };
+      const pw = { type: "passwords" as const, ok: true, count: 4 };
+      const pwBad = {
+        type: "passwords" as const,
+        ok: false,
+        count: 0,
+        reason: "undecryptable" as const,
+      };
+      assert(shouldMarkDone(job([ok, pw])), "all good");
+      assert(!shouldMarkDone(job([ok, pwBad])), "passwords failed");
+      assert(!shouldMarkDone(job([ok], false)), "still running");
+      assert(
+        !shouldMarkDone(job([{ ...ok, ok: false }])),
+        "nothing came over",
       );
-      assertEquals(profileOutcome([], false), "failed", "nothing ran");
+    },
+  },
+  {
+    name: "CSV report is reduced to counts",
+    fn: () => {
+      same(
+        summarizeCsvReport([
+          { result: "added" },
+          { result: "added" },
+          { result: "modified" },
+          { result: "no_change" },
+          { result: "error_missing_field" },
+          {},
+        ]),
+        { added: 2, modified: 1, failed: 1 },
+        "counts",
+      );
     },
   },
 ];

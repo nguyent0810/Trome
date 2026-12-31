@@ -4,37 +4,52 @@ import { useEffect, useReducer, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CheckIcon,
+  FileUpIcon,
   InfoIcon,
   LoaderCircleIcon,
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
 import {
-  anyImported,
   canStart,
+  cardFinished,
   hasFailures,
   importSheetReducer,
   initialSheet,
   offeredTypes,
+  passwordsUndecryptable,
   profileKey,
+  profileOf,
   selectedProfiles,
-  typesFor,
+  startRequest,
 } from "./importData.ts";
 import {
+  fetchImportJob,
+  importPasswordsCsv,
   openSyncSettings,
-  runProfileImport,
-  saveImportCardState,
+  startImport,
 } from "./importBridge.ts";
-import type { ImportProfile, ImportTypeResult, ProfileRun } from "./types.ts";
+import type {
+  ImportJob,
+  ImportJobEntry,
+  ImportProfile,
+  ImportSheetState,
+  ImportTypeResult,
+} from "./types.ts";
 import "./importSheet.css";
 
 type Props = {
   profiles: ImportProfile[];
-  /** `imported`: something came over, so the Home card can go. */
-  onClose: (imported: boolean) => void;
+  /** A run in progress, or a finished one not shown yet. */
+  job: ImportJob | null;
+  /** `finished`: the Home card can go. */
+  onClose: (finished: boolean) => void;
 };
 
-function profileTitle(p: ImportProfile): string {
+/** How often the sheet asks the browser how the run is going. */
+const POLL_MS = 700;
+
+function profileTitle(p: Pick<ImportProfile, "browser" | "profile">): string {
   return p.profile && p.profile !== p.browser
     ? `${p.browser} — ${p.profile}`
     : p.browser;
@@ -47,7 +62,9 @@ function Results({ results }: { results: ImportTypeResult[] }) {
     <p className="trome-import-results">
       {results.map((r) => {
         const type = t(`home.import.types.${r.type}`);
-        const text = !r.ok
+        const text = r.reason === "undecryptable"
+          ? t("home.import.result.undecryptable", { type })
+          : !r.ok
           ? t("home.import.result.failed", { type })
           : r.count === null
           ? t("home.import.result.done", { type })
@@ -63,18 +80,18 @@ function Results({ results }: { results: ImportTypeResult[] }) {
 }
 
 function RunStatus(
-  { run, browser }: { run: ProfileRun | undefined; browser: string },
+  { entry, browser }: { entry: ImportJobEntry | undefined; browser: string },
 ) {
   const { t } = useTranslation();
-  if (!run) return null;
-  if (run.phase === "waiting") {
+  if (!entry) return null;
+  if (entry.phase === "waiting") {
     return (
       <span className="trome-import-status trome-muted">
         {t("home.import.status.waiting")}
       </span>
     );
   }
-  if (run.phase === "running") {
+  if (entry.phase === "running") {
     return (
       <span className="trome-import-status trome-accent-text">
         <LoaderCircleIcon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -82,7 +99,8 @@ function RunStatus(
       </span>
     );
   }
-  const good = run.outcome === "ok";
+  const outcome = entry.outcome ?? "error";
+  const good = outcome === "ok";
   return (
     <span
       className={`trome-import-status ${
@@ -92,22 +110,97 @@ function RunStatus(
       {good
         ? <CheckIcon className="w-3.5 h-3.5" aria-hidden="true" />
         : <TriangleAlertIcon className="w-3.5 h-3.5" aria-hidden="true" />}
-      {t(`home.import.status.${run.outcome}`, { browser })}
+      {t(`home.import.status.${outcome}`, { browser })}
     </span>
   );
 }
 
-/** Choose profiles and data types, then import them one after another. */
-export default function ImportSheet({ profiles, onClose }: Props) {
+/** Follow the browser's run while it is going; acknowledge it once done. */
+function useFollowJob(
+  state: ImportSheetState,
+  dispatch: (job: ImportJob | null) => void,
+) {
+  const jobId = state.job?.id ?? null;
+  const running = state.phase === "running";
+  const done = state.phase === "done";
+  useEffect(() => {
+    if (jobId === null || !(running || done)) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const tick = async () => {
+      const job = await fetchImportJob(done);
+      if (stopped) return;
+      if (job && job.id === jobId) dispatch(job);
+      if (!done && job?.id === jobId && !job.done) {
+        timer = setTimeout(tick, POLL_MS);
+      }
+    };
+    if (done) void tick();
+    else timer = setTimeout(tick, POLL_MS);
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [jobId, running, done]);
+}
+
+function CsvFallback(
+  { state, onPick }: { state: ImportSheetState; onPick: () => void },
+) {
+  const { t } = useTranslation();
+  const csv = state.csv;
+  return (
+    <div className="trome-import-note trome-import-warn">
+      <TriangleAlertIcon className="w-4 h-4 flex-none" aria-hidden="true" />
+      <div className="flex flex-col gap-2 min-w-0">
+        <span>{t("home.import.csv.text")}</span>
+        <span className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="trome-import-secondary"
+            disabled={csv.phase === "running"}
+            onClick={onPick}
+          >
+            <FileUpIcon
+              className="w-4 h-4 inline mr-1 align-[-3px]"
+              aria-hidden="true"
+            />
+            {csv.phase === "running"
+              ? t("home.import.csv.running")
+              : t("home.import.csv.button")}
+          </button>
+          {csv.phase === "finished" && (
+            <span
+              className={csv.result.status === "done"
+                ? "trome-accent-text"
+                : ""}
+            >
+              {t(`home.import.csv.${csv.result.status}`, {
+                added: csv.result.added,
+                modified: csv.result.modified,
+                failed: csv.result.failed,
+              })}
+            </span>
+          )}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Choose profiles and data types; the browser imports them one by one. */
+export default function ImportSheet({ profiles, job, onClose }: Props) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, dispatch] = useReducer(
     importSheetReducer,
-    profiles,
-    initialSheet,
+    undefined,
+    () => initialSheet(profiles, job),
   );
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  useFollowJob(state, (next) => dispatch({ kind: "job", job: next }));
 
   useEffect(() => {
     const el = dialog.current;
@@ -117,35 +210,24 @@ export default function ImportSheet({ profiles, onClose }: Props) {
       ?.focus();
   }, []);
 
+  /** Closing never stops a run: the browser carries on with it. */
   const close = () => {
-    if (stateRef.current.phase === "running") return;
     dialog.current?.close();
-    onClose(anyImported(stateRef.current));
+    onClose(cardFinished(stateRef.current.job, stateRef.current.csv));
   };
 
   const start = async () => {
     const current = stateRef.current;
     if (!canStart(current)) return;
-    const plan = selectedProfiles(current)
-      .map((p) => ({ p, types: typesFor(p, current.types) }))
-      .filter(({ types }) => types.length > 0);
-    const otherFolderLabel = t("home.import.otherFolder");
-    dispatch({ kind: "start" });
-    let imported = false;
-    for (const { p, types } of plan) {
-      const key = profileKey(p);
-      dispatch({ kind: "profileStarted", key });
-      const reply = await runProfileImport({
-        source: p.source,
-        profileId: p.profileId,
-        types,
-        otherFolderLabel,
-      });
-      if (reply?.results?.some((r) => r.ok)) imported = true;
-      dispatch({ kind: "profileFinished", key, reply });
-    }
-    dispatch({ kind: "finish" });
-    if (imported) void saveImportCardState("done");
+    const reply = await startImport(
+      startRequest(current, t("home.import.otherFolder")),
+    );
+    dispatch({ kind: "started", reply });
+  };
+
+  const pickCsv = async () => {
+    dispatch({ kind: "csvStarted" });
+    dispatch({ kind: "csvFinished", result: await importPasswordsCsv() });
   };
 
   const picking = state.phase === "pick";
@@ -157,6 +239,31 @@ export default function ImportSheet({ profiles, onClose }: Props) {
     ),
   ];
   const chosenCount = selectedProfiles(state).length;
+  const entries = new Map(
+    (state.job?.entries ?? []).map((e) => [profileKey(e), e]),
+  );
+  const rows: {
+    key: string;
+    title: string;
+    browser: string;
+    p?: ImportProfile;
+  }[] = picking
+    ? state.profiles.map((p) => ({
+      key: profileKey(p),
+      title: profileTitle(p),
+      browser: p.browser,
+      p,
+    }))
+    : (state.job?.entries ?? []).map((e) => {
+      const p = profileOf(state, e);
+      return {
+        key: profileKey(e),
+        title: p ? profileTitle(p) : e.profileId,
+        browser: p?.browser ?? e.source,
+        p: p ?? undefined,
+      };
+    });
+  const empty = picking && state.profiles.length === 0;
 
   return (
     <dialog
@@ -175,7 +282,6 @@ export default function ImportSheet({ profiles, onClose }: Props) {
           type="button"
           className="trome-import-dismiss"
           aria-label={t("home.import.sheet.close")}
-          disabled={state.phase === "running"}
           onClick={close}
         >
           <XIcon className="w-4 h-4" aria-hidden="true" />
@@ -183,7 +289,7 @@ export default function ImportSheet({ profiles, onClose }: Props) {
       </header>
 
       <div className="trome-import-body">
-        {state.profiles.length === 0
+        {empty
           ? <p className="trome-muted">{t("home.import.sheet.empty")}</p>
           : (
             <>
@@ -206,10 +312,8 @@ export default function ImportSheet({ profiles, onClose }: Props) {
                     </button>
                   )}
                 </legend>
-                {state.profiles.map((p) => {
-                  const key = profileKey(p);
-                  const run = state.runs[key];
-                  if (!picking && !run) return null;
+                {rows.map(({ key, title, browser, p }) => {
+                  const entry = entries.get(key);
                   return (
                     <div key={key} className="trome-import-profile">
                       <label className="trome-import-check">
@@ -223,21 +327,21 @@ export default function ImportSheet({ profiles, onClose }: Props) {
                         )}
                         <span className="min-w-0">
                           <span className="block truncate font-medium">
-                            {profileTitle(p)}
+                            {title}
                           </span>
-                          {picking && p.running && (
+                          {picking && p?.running && (
                             <span className="block text-[11.5px] trome-import-warn">
-                              {t("home.import.sheet.isOpen", {
-                                browser: p.browser,
-                              })}
+                              {t("home.import.sheet.isOpen", { browser })}
                             </span>
                           )}
-                          {run?.phase === "finished" && (
-                            <Results results={run.results} />
+                          {entry?.phase === "finished" && (
+                            <Results results={entry.results} />
                           )}
                         </span>
                       </label>
-                      <RunStatus run={run} browser={p.browser} />
+                      {!picking && (
+                        <RunStatus entry={entry} browser={browser} />
+                      )}
                     </div>
                   );
                 })}
@@ -276,6 +380,23 @@ export default function ImportSheet({ profiles, onClose }: Props) {
                 </p>
               )}
 
+              {state.refused && (
+                <p className="trome-import-note trome-import-warn" role="alert">
+                  {t(`home.import.sheet.refused.${state.refused}`)}
+                </p>
+              )}
+
+              {state.phase === "done" && passwordsUndecryptable(state.job) && (
+                <CsvFallback state={state} onPick={() => void pickCsv()} />
+              )}
+
+              {state.phase === "running" && (
+                <p className="trome-import-note">
+                  <InfoIcon className="w-4 h-4 flex-none" aria-hidden="true" />
+                  {t("home.import.sheet.keepsRunning")}
+                </p>
+              )}
+
               <p className="trome-import-note">
                 <InfoIcon className="w-4 h-4 flex-none" aria-hidden="true" />
                 <span>
@@ -295,7 +416,7 @@ export default function ImportSheet({ profiles, onClose }: Props) {
         >
           {t("home.import.card.sync")}
         </button>
-        {state.phase === "done" && hasFailures(state) && (
+        {hasFailures(state) && (
           <button
             type="button"
             className="trome-import-secondary"

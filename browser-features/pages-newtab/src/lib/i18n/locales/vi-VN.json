@@ -125,7 +125,12 @@
                 "start": "Nhập",
                 "startCount_other": "Nhập {{count}} hồ sơ",
                 "retry": "Thử lại hồ sơ lỗi",
-                "done": "Xong"
+                "done": "Xong",
+                "refused": {
+                    "busy": "Đang có lần nhập khác chạy, đợi xong rồi thử lại.",
+                    "invalid": "Danh sách hồ sơ đã thay đổi. Đóng rồi mở lại để xem danh sách mới."
+                },
+                "keepsRunning": "Có thể đóng bảng này hoặc tab này: Trome vẫn nhập tiếp và báo kết quả khi bạn mở lại Home."
             },
             "types": {
                 "bookmarks": "Dấu trang",
@@ -148,9 +153,19 @@
             "result": {
                 "count": "{{type}}: {{count}}",
                 "done": "{{type}}: xong",
-                "failed": "{{type}}: lỗi"
+                "failed": "{{type}}: lỗi",
+                "undecryptable": "{{type}}: không giải mã được"
             },
-            "otherFolder": "Dấu trang khác"
+            "otherFolder": "Dấu trang khác",
+            "csv": {
+                "text": "Chrome mã hoá mật khẩu kiểu mới nên Trome không đọc trực tiếp được. Mở chrome://password-manager/settings trong Chrome → Xuất mật khẩu, rồi bấm “Chọn file CSV”. Nhập xong nhớ xoá file đó.",
+                "button": "Chọn file CSV",
+                "running": "Đang nhập…",
+                "done": "Đã thêm {{added}}, cập nhật {{modified}} mật khẩu",
+                "cancelled": "Chưa chọn file",
+                "error": "Không đọc được file này. Hãy chọn file CSV xuất từ Chrome.",
+                "busy": "Đang có lần nhập khác, thử lại sau"
+            }
         }
     }
 }
