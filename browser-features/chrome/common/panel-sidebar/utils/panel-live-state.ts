@@ -37,6 +37,7 @@ import {
   isPanelQuiet,
 } from "./focus-mode-state.ts";
 import { PANEL_LIVE_STATE_EVENT } from "./web-panel-live-events.ts";
+import { hasPushDot } from "./push-wake-state.ts";
 
 const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs",
@@ -58,8 +59,12 @@ export function panelLiveState(panelId: string): WebPanelLiveState | null {
   return panelLiveStates().get(panelId) ?? null;
 }
 
+/** A sleeping app a push arrived for shows a dot (see push-wake-state.ts). */
+const PUSH_DOT: UnreadState = { count: 0, dot: true };
+
 export function panelUnread(panelId: string): UnreadState {
-  return panelLiveState(panelId)?.unread ?? NO_UNREAD;
+  return panelLiveState(panelId)?.unread ??
+    (hasPushDot(panelId) ? PUSH_DOT : NO_UNREAD);
 }
 
 function readTitle(panel: Panel): string | null {

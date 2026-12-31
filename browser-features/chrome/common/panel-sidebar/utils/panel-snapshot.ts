@@ -16,7 +16,7 @@
  * in panel-snapshot-gecko.ts.
  */
 
-import { idleUnloadMs, mayUnloadInBackground } from "./panel-lifecycle.ts";
+import { hiddenUnloadMs } from "./panel-lifecycle.ts";
 import type { Panel, PanelSidebarConfig } from "./type.ts";
 
 /** Off: no picture is taken or shown. */
@@ -72,17 +72,17 @@ export function sleepSnapshotSkipReason(
 
 /**
  * Whether a panel leaving view may go to sleep later, so is worth a picture:
- * hidden panels unload after a delay and this one is not kept running.
- * Pure; the one rule for "may sleep" that snapshots follow. Sleep policies
- * that put more panels to sleep (push-woken apps) extend it here.
+ * the same rule as the sleep schedule (hiddenUnloadMs): an app not kept
+ * running once idle unload is on, and an app woken by push
+ * (`pushSleepMinutes`, see push-wake.ts) even when kept running.
  */
 export function panelMaySleep(
   panel: Panel | undefined,
   config: PanelSidebarConfig,
   selectedPanelId: string | null,
+  pushSleepMinutes = 0,
 ): boolean {
-  return idleUnloadMs(config) > 0 &&
-    mayUnloadInBackground(panel, selectedPanelId);
+  return hiddenUnloadMs(panel, selectedPanelId, config, pushSleepMinutes) > 0;
 }
 
 /**

@@ -28,6 +28,9 @@ import {
   peekSleepSnapshot,
   sleepSnapshotBytes,
 } from "../utils/panel-snapshot-gecko.ts";
+import { getWebPanelContentBrowser } from "../utils/web-panel-browser.ts";
+import { isPanelHushedByFocus } from "../utils/focus-mode-state.ts";
+import { poppedOutWindow } from "../utils/popped-out.ts";
 
 const ok = {
   enabled: true,
@@ -82,6 +85,22 @@ function testMaySleep(): void {
   );
   assert(!panelMaySleep(panel(), config, "p"), "still shown");
   assert(!panelMaySleep(undefined, config, null), "no panel");
+  const telegram = panel({
+    url: "https://web.telegram.org/a/",
+    keepAlive: true,
+  });
+  assert(
+    panelMaySleep(telegram, config, null, 5),
+    "an app woken by push sleeps even when kept running",
+  );
+  assert(
+    panelMaySleep(telegram, { ...config, idleUnloadMinutes: 0 }, null, 5),
+    "whatever the idle setting",
+  );
+  assert(
+    !panelMaySleep(telegram, config, null, 0),
+    "unless early sleep is off",
+  );
 }
 
 function testTag(): void {
@@ -226,13 +245,40 @@ async function testPictureShownOnWake(): Promise<void> {
       extensionId: undefined,
       keepAlive: false,
     }]);
+    const page = () =>
+      getWebPanelContentBrowser(id) as
+        | { contentTitle?: string; currentURI?: nsIURI }
+        | null;
     controller.openPanel(id);
-    const before = sleepSnapshotBytes();
-    await wait(2500);
-    controller.closePanel();
+    // Pictures of other panels (earlier tests leave view too) share the
+    // 1 MB budget and may be evicted: follow this panel's picture, not the
+    // store's total.
     assert(
-      await waitFor(() => sleepSnapshotBytes() > before, 3000),
-      "a panel that may sleep is pictured as it leaves view",
+      await waitFor(() => page()?.contentTitle === "snapshot", 15_000),
+      "the panel page loaded",
+    );
+    await wait(300); // One paint after load.
+    const before = sleepSnapshotBytes();
+    controller.closePanel();
+    const pictured = await waitFor(
+      () => peekSleepSnapshot(id) !== undefined,
+      5_000,
+    );
+    assert(
+      pictured,
+      `a panel that may sleep is pictured as it leaves view (${
+        JSON.stringify({
+          before,
+          now: sleepSnapshotBytes(),
+          url: page()?.currentURI?.spec.slice(0, 30),
+          hushed: isPanelHushedByFocus(id),
+          poppedOut: poppedOutWindow(id) !== null,
+          enabled: Services.prefs.getBoolPref(
+            "trome.panel.sleepSnapshot.enabled",
+            true,
+          ),
+        })
+      })`,
     );
     const picture = peekSleepSnapshot(id);
     assert(picture, "the picture is kept for the panel");
@@ -280,8 +326,8 @@ async function testPictureShownOnWake(): Promise<void> {
       "the picture sits over the panel's page",
     );
     assertEquals(
-      sleepSnapshotBytes(),
-      before,
+      peekSleepSnapshot(id),
+      undefined,
       "a picture is shown once, then forgotten",
     );
     // Well before SLEEP_SNAPSHOT_MAX_SHOW_MS: the load signal removes it.
@@ -295,8 +341,8 @@ async function testPictureShownOnWake(): Promise<void> {
     controller.closePanel();
     await wait(500);
     assertEquals(
-      sleepSnapshotBytes(),
-      before,
+      peekSleepSnapshot(id),
+      undefined,
       "nothing is pictured while idle unload is off",
     );
   } finally {

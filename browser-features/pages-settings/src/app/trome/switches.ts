@@ -38,6 +38,13 @@ export const PEEK_PREF = "trome.peek.enabled";
  */
 export const COMPACT_MODE_PREF = "floorp.zenmode.enabled";
 export const URL_AUTOFILL_PREF = "browser.urlbar.autoFill";
+/**
+ * Minutes a hidden app that notifies through push (Telegram) stays loaded;
+ * 0 keeps it running like other chat apps. Read by the app bar
+ * (panel-sidebar/utils/push-wake.ts), which defaults to 5.
+ */
+export const PUSH_SLEEP_MINUTES_PREF = "trome.panel.pushSleepMinutes";
+export const DEFAULT_PUSH_SLEEP_MINUTES = 5;
 
 /** A plain boolean pref. `fallback` is used when the pref has no value. */
 function boolPref(
@@ -67,6 +74,21 @@ export const TROME_SWITCHES: Record<TromeSwitchId, TromeSwitchAdapter> = {
       const current = await getPanelSidebarSettings();
       if (!current) throw new Error("app bar settings are not available");
       await savePanelSidebarSettings({ ...current, autoUnload });
+    },
+  },
+  pushSleep: {
+    read: async () =>
+      ((await rpc.getIntPref(PUSH_SLEEP_MINUTES_PREF)) ??
+        DEFAULT_PUSH_SLEEP_MINUTES) > 0,
+    write: async (on) => {
+      const current = (await rpc.getIntPref(PUSH_SLEEP_MINUTES_PREF)) ??
+        DEFAULT_PUSH_SLEEP_MINUTES;
+      // Turning it back on keeps a delay the user chose before.
+      if (on && current > 0) return;
+      await rpc.setIntPref(
+        PUSH_SLEEP_MINUTES_PREF,
+        on ? DEFAULT_PUSH_SLEEP_MINUTES : 0,
+      );
     },
   },
   peek: boolPref(PEEK_PREF, null),

@@ -26,9 +26,8 @@ import { getExtensionSidebarAction } from "../extension-panels.ts";
 import { WebsitePanel } from "../website-panel-window-parent.ts";
 import { addAccountPanel } from "../utils/social-containers.ts";
 import {
-  idleUnloadMs,
+  hiddenUnloadMs,
   isPanelInView,
-  mayUnloadInBackground,
   OPENED_PANELS_PREF,
   panelsToPreload,
   parseOpenedPanels,
@@ -39,6 +38,13 @@ import {
   unloadsOnMemoryPressure,
 } from "../utils/panel-lifecycle.ts";
 import { markPanelHostActive } from "../utils/web-panel-activity.ts";
+import {
+  DEFAULT_PUSH_SLEEP_MINUTES,
+  isPushWake,
+  mayFreeOnLowMemory,
+  PUSH_SLEEP_MINUTES_PREF,
+} from "../utils/push-wake.ts";
+import { clearPushDot, watchPushDots } from "../utils/push-wake-state.ts";
 import {
   focusPoppedOut,
   panelToRestoreOnClose,
@@ -147,6 +153,21 @@ export class CPanelSidebar {
         }, { defer: true }),
       );
 
+      // Apps that notify through push sleep after their own delay: changing
+      // it re-arms those apps only, not other panels' countdowns.
+      const pushSleepObserver = {
+        observe: () => {
+          for (const panel of panelSidebarData()) {
+            if (panel.id !== selectedPanelId() && isPushWake(panel)) {
+              this.scheduleIdleUnload(panel.id);
+            }
+          }
+        },
+      };
+      Services.prefs.addObserver(PUSH_SLEEP_MINUTES_PREF, pushSleepObserver);
+      // A push for a sleeping app dots its button.
+      const stopPushDots = watchPushDots(() => panelSidebarData());
+
       // Panels out of view run like background tabs. A minimized or covered
       // window hides its panels as well.
       const [, setWindowHidden] = this.windowHidden;
@@ -206,6 +227,11 @@ export class CPanelSidebar {
         Services.obs.removeObserver(poppedOut, POPPED_OUT_TOPIC);
         Services.obs.removeObserver(poppedOut, POPPED_IN_TOPIC);
         Services.obs.removeObserver(poppedOut, "domwindowclosed");
+        Services.prefs.removeObserver(
+          PUSH_SLEEP_MINUTES_PREF,
+          pushSleepObserver,
+        );
+        stopPushDots();
         document?.removeEventListener("visibilitychange", onWindowVisibility);
         window.removeEventListener("sizemodechange", onWindowVisibility);
         window.removeEventListener("occlusionstatechange", onWindowVisibility);
@@ -314,6 +340,8 @@ export class CPanelSidebar {
     if (this.owner) runWithOwner(this.owner, exec);
     else createRoot(exec);
 
+    // A loaded page reports its own unread count.
+    clearPushDot(panel.id);
     // Before the embedded window sets up its page, so a preloaded panel
     // starts in the background.
     this.syncPanelActivity();
@@ -418,23 +446,30 @@ export class CPanelSidebar {
     );
   }
 
+  /** How long this hidden panel stays loaded; 0 keeps it. */
+  private hiddenUnloadDelay(panelId: string): number {
+    return hiddenUnloadMs(
+      this.getPanelData(panelId),
+      selectedPanelId(),
+      panelSidebarConfig(),
+      Services.prefs.getIntPref(
+        PUSH_SLEEP_MINUTES_PREF,
+        DEFAULT_PUSH_SLEEP_MINUTES,
+      ),
+    );
+  }
+
   private scheduleIdleUnload(panelId: string): void {
     this.cancelIdleUnload(panelId);
-    const delay = idleUnloadMs(panelSidebarConfig());
-    if (
-      delay === 0 || !this.isPanelLoaded(panelId) ||
-      !mayUnloadInBackground(this.getPanelData(panelId), selectedPanelId())
-    ) {
+    const delay = this.hiddenUnloadDelay(panelId);
+    if (delay === 0 || !this.isPanelLoaded(panelId)) {
       return;
     }
     this.idleTimers.set(
       panelId,
       setTimeout(() => {
         this.idleTimers.delete(panelId);
-        if (
-          idleUnloadMs(panelSidebarConfig()) > 0 &&
-          mayUnloadInBackground(this.getPanelData(panelId), selectedPanelId())
-        ) {
+        if (this.hiddenUnloadDelay(panelId) > 0) {
           this.unloadBackgroundPanel(panelId);
         }
       }, delay),
@@ -450,7 +485,15 @@ export class CPanelSidebar {
     const panel = this.getPanelData(panelId);
     if (
       panel && this.isPanelLoaded(panelId) &&
-      panelMaySleep(panel, panelSidebarConfig(), selectedPanelId())
+      panelMaySleep(
+        panel,
+        panelSidebarConfig(),
+        selectedPanelId(),
+        Services.prefs.getIntPref(
+          PUSH_SLEEP_MINUTES_PREF,
+          DEFAULT_PUSH_SLEEP_MINUTES,
+        ),
+      )
     ) {
       captureSleepSnapshot(panel, window, () => panelId !== selectedPanelId());
     }
@@ -469,7 +512,7 @@ export class CPanelSidebar {
     for (const panel of panelSidebarData()) {
       if (
         this.isPanelLoaded(panel.id) &&
-        mayUnloadInBackground(panel, selectedPanelId())
+        mayFreeOnLowMemory(panel, selectedPanelId())
       ) {
         this.unloadBackgroundPanel(panel.id);
       }
@@ -487,6 +530,8 @@ export class CPanelSidebar {
     this.renderBrowserComponent(panel);
     if (panel.id !== selectedPanelId()) {
       this.getBrowserElement(panel.id)?.removeAttribute("flex");
+      // An app that notifies through push sleeps again after its delay.
+      this.scheduleIdleUnload(panel.id);
     }
   }
 
@@ -555,10 +600,11 @@ export class CPanelSidebar {
     setPanelSidebarData((prev) =>
       prev.map((p) => p.id === panelId ? { ...p, keepAlive } : p)
     );
-    if (keepAlive) {
-      this.cancelIdleUnload(panelId);
-    } else if (panelId !== selectedPanelId()) {
+    // Kept apps with push still sleep after their own delay.
+    if (panelId !== selectedPanelId()) {
       this.scheduleIdleUnload(panelId);
+    } else {
+      this.cancelIdleUnload(panelId);
     }
   }
 
@@ -634,6 +680,7 @@ export class CPanelSidebar {
   public deletePanel(panelId: string) {
     this.unloadPanel(panelId);
     dropSleepSnapshot(panelId);
+    clearPushDot(panelId);
     forgetQuietSettings(panelId);
     setPanelSidebarData((prev) => prev.filter((p) => p.id !== panelId));
   }
@@ -647,6 +694,8 @@ export class CPanelSidebar {
   public unloadBackgroundPanel(panelId: string) {
     this.cancelIdleUnload(panelId);
     hideWakeSnapshot(panelId);
+    // Before disposing: the Solid root removes the element with it.
+    const browser = this.getBrowserElement(panelId);
     // Cleanup Solid root for this panel if present
     const dispose = this.panelDisposers.get(panelId);
     if (dispose) {
@@ -658,11 +707,11 @@ export class CPanelSidebar {
       this.panelDisposers.delete(panelId);
     }
 
-    const browser = this.getBrowserElement(panelId);
     if (browser) {
       // Focus mode can no longer unmute a browser that is gone.
       forgetFocusMute(panelId);
       browser.remove();
+      // The rail shows it asleep (its stale title and badge go away).
       if (document) announcePanelLiveStateChange(document);
     }
   }

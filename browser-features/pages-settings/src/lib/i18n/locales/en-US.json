@@ -1231,6 +1231,10 @@
                 "label": "Unload apps when closed",
                 "description": "Closing an app panel frees its memory. Apps set to keep running still get messages."
             },
+            "pushSleep": {
+                "label": "Let Telegram sleep early",
+                "description": "Telegram unloads after 5 minutes out of view; new messages still arrive as its notifications and a dot on its button."
+            },
             "appRailSettings": {
                 "label": "App bar settings",
                 "description": "Position, width, hover and how long hidden apps stay awake."
