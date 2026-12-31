@@ -12,7 +12,7 @@
  */
 
 import type { Panel, Panels, PanelSidebarConfig } from "./type.ts";
-import { isPushWake, pushSleepMs } from "./push-wake.ts";
+import { isPushWake, minutesToMs, pushSleepMs } from "./push-wake.ts";
 
 /** JSON array of the ids of web panels the user has opened at least once. */
 export const OPENED_PANELS_PREF = "floorp.panelSidebar.openedPanels";
@@ -67,8 +67,7 @@ export function isPanelInView(panelId: string, view: PanelViewState): boolean {
  * loaded, as it always did: its chat panels have no keepAlive flag.
  */
 export function idleUnloadMs(config: PanelSidebarConfig): number {
-  const minutes = config.idleUnloadMinutes ?? 0;
-  return Number.isFinite(minutes) && minutes > 0 ? minutes * 60_000 : 0;
+  return minutesToMs(config.idleUnloadMinutes ?? 0);
 }
 
 /** Whether a hidden panel may be unloaded to free memory. */

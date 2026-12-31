@@ -128,6 +128,16 @@ async function testLivePanelCountsAsOpenTab(): Promise<void> {
             ?.currentURI?.spec === url,
         "panel page loaded",
       );
+      // The patch reads the private state of the panel's page; Gecko must
+      // still expose it (else a panel would never count).
+      const top = (getWebPanelContentBrowser(id) as {
+        browsingContext?: {
+          usePrivateBrowsing?: unknown;
+          originAttributes?: { privateBrowsingId?: unknown };
+        };
+      } | null)?.browsingContext;
+      assertEquals(typeof top?.usePrivateBrowsing, "boolean", "private flag");
+      assertEquals(top?.originAttributes?.privateBrowsingId, 0, "attributes");
       assert(
         pushRecordFor(scope).isTabOpen(),
         "a live panel counts as an open tab",

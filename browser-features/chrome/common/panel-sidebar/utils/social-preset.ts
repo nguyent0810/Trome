@@ -38,13 +38,14 @@ export const SOCIAL_CONTAINER_GROUPS: readonly SocialContainerGroup[] = [
 
 /**
  * Sidebar order: chat first, then feeds and mail. WhatsApp clips its page
- * below about 520px and Zalo below about 600px, so they get their own width. Chat apps keep
- * running in the background so their messages and badges arrive.
+ * below about 520px and Zalo below about 600px, so they get their own width. Chat apps and
+ * Gmail keep running in the background so their messages and badges arrive.
  */
 export const SOCIAL_SERVICES: readonly SocialService[] = [
   {
     key: "messenger",
-    url: "https://www.messenger.com/",
+    // messenger.com closed in April 2026; Messenger lives on facebook.com.
+    url: "https://www.facebook.com/messages/",
     group: "facebook",
     mobileUserAgent: false,
     width: 0,
@@ -80,7 +81,8 @@ export const SOCIAL_SERVICES: readonly SocialService[] = [
     group: "google",
     mobileUserAgent: false,
     width: 0,
-    keepAlive: false,
+    // Gmail's service worker has no push handler: asleep, mail is missed.
+    keepAlive: true,
   },
   {
     key: "slack",

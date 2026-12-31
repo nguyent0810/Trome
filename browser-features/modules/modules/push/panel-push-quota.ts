@@ -31,6 +31,25 @@ type PatchedFunction = ((this: PushRecordLike) => boolean) & {
 
 export type IsTabOpenPatchResult = "installed" | "already" | "skipped";
 
+/** What the patch reads of a live panel page's top browsing context. */
+export type TopContext = {
+  currentURI?: { prePath?: string } | null;
+  usePrivateBrowsing?: boolean;
+  originAttributes?: { privateBrowsingId?: number } | null;
+} | null;
+
+/**
+ * Whether a panel page may count as an open tab: not private, and known
+ * not to be. Like the original, which skips private windows; a page whose
+ * private state cannot be read does not count.
+ */
+export function mayCountAsOpen(top: TopContext): boolean {
+  if (!top || top.usePrivateBrowsing === true) return false;
+  const id = top.originAttributes?.privateBrowsingId;
+  if (typeof id === "number") return id === 0;
+  return top.usePrivateBrowsing === false;
+}
+
 /** Whether one of the live panels shows exactly this prePath. */
 export function panelShowsPrePath(
   livePrePaths: Iterable<string>,

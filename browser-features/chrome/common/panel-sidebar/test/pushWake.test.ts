@@ -85,6 +85,11 @@ export async function runAllTests(): Promise<void> {
         assertEquals(pushSleepMs(0), 0, "0 turns early sleep off");
         assertEquals(pushSleepMs(-1), 0);
         assertEquals(pushSleepMs(Number.NaN), 0);
+        assertEquals(
+          pushSleepMs(10_000_000),
+          24 * 60 * 60_000,
+          "capped at a day: setTimeout must not overflow",
+        );
       },
     },
     {

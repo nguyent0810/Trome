@@ -8,6 +8,7 @@ import {
 } from "../../../../chrome/test/utils/test_harness.ts";
 import {
   installIsTabOpenPatch,
+  mayCountAsOpen,
   panelShowsPrePath,
 } from "../panel-push-quota.ts";
 
@@ -33,6 +34,24 @@ function fakeProto(openTabs: string[]) {
 
 export async function runAllTests(): Promise<void> {
   await runTests("panelPushQuota.test.mts", [
+    {
+      name: "only pages known to be ordinary count",
+      fn() {
+        const ordinary = { originAttributes: { privateBrowsingId: 0 } };
+        assert(mayCountAsOpen(ordinary), "ordinary");
+        assert(mayCountAsOpen({ usePrivateBrowsing: false }), "flag only");
+        assert(
+          !mayCountAsOpen({ originAttributes: { privateBrowsingId: 1 } }),
+          "private",
+        );
+        assert(
+          !mayCountAsOpen({ ...ordinary, usePrivateBrowsing: true }),
+          "private flag",
+        );
+        assert(!mayCountAsOpen({}), "unknown");
+        assert(!mayCountAsOpen(null), "gone");
+      },
+    },
     {
       name: "prePaths match exactly, never by prefix",
       fn() {

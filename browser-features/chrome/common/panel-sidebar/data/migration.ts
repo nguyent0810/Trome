@@ -4,7 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { PanelSidebarStaticNames } from "../utils/panel-sidebar-static-names";
-import type { PanelSidebarConfig } from "../utils/type";
+import type { Panel, PanelSidebarConfig } from "../utils/type";
 
 type StringPrefSnapshot = {
   hasUserValue: boolean;
@@ -86,6 +86,15 @@ export function commitMigratedPreferences(
 }
 
 export function migratePanelSidebarData() {
+  migrateLegacySidebarData();
+  try {
+    migrateTromePresets(Services.prefs);
+  } catch (error) {
+    console.warn("[PanelSidebar] Failed to migrate preset panels.", error);
+  }
+}
+
+function migrateLegacySidebarData() {
   const oldData = Services.prefs.getCharPref(
     "floorp.browser.sidebar2.data",
     undefined,
@@ -209,4 +218,133 @@ export function convertSidebar(oldSidebar: OldSidebar): NewSidebar {
   });
 
   return newSidebar;
+}
+
+// ---------------------------------------------------------------------------
+// Trome preset migrations: each runs once per profile, marked by a pref, so a
+// later change by the user is never undone.
+// ---------------------------------------------------------------------------
+
+/** messenger.com closed in April 2026 and redirects here. */
+export const MESSENGER_URL = "https://www.facebook.com/messages/";
+export const MESSENGER_URL_MIGRATION_PREF = "trome.migration.messengerUrl.v1";
+export const KEEP_ALIVE_CHAT_MIGRATION_PREF =
+  "trome.migration.keepAliveChat.v1";
+
+const MESSENGER_HOSTS = new Set(["www.messenger.com", "messenger.com"]);
+/** Preset panels whose old default was to sleep, now kept awake. */
+const KEEP_ALIVE_CHAT_IDS = new Set(["social-gmail", "social-slack"]);
+
+type PresetMigrationResult = { panels: Panel[]; changed: boolean };
+
+/** Saved data may hold anything; only objects are panels. */
+function isPanelRecord(value: unknown): value is Panel {
+  return typeof value === "object" && value !== null;
+}
+
+/** The old preset Messenger URL, as given: the site root, nothing more. */
+function isOldMessengerHome(url: string | null | undefined): boolean {
+  try {
+    const parsed = new URL(url ?? "");
+    return MESSENGER_HOSTS.has(parsed.hostname) && parsed.pathname === "/" &&
+      !parsed.search && !parsed.hash;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Point Messenger panels still on the old messenger.com home at Facebook's
+ * messages page. A messenger.com URL the user chose (a chat, a path) stays.
+ */
+export function migrateMessengerUrl(
+  panels: readonly Panel[],
+): PresetMigrationResult {
+  let changed = false;
+  const result = panels.map((panel) => {
+    if (
+      !isPanelRecord(panel) || panel.type !== "web" ||
+      !isOldMessengerHome(panel.url)
+    ) {
+      return panel;
+    }
+    changed = true;
+    return { ...panel, url: MESSENGER_URL };
+  });
+  return { panels: changed ? result : [...panels], changed };
+}
+
+/** Keep preset Gmail and Slack awake where they still have the old false. */
+export function migrateKeepAliveChat(
+  panels: readonly Panel[],
+): PresetMigrationResult {
+  let changed = false;
+  const result = panels.map((panel) => {
+    if (
+      !isPanelRecord(panel) || !KEEP_ALIVE_CHAT_IDS.has(panel.id) ||
+      panel.keepAlive !== false
+    ) {
+      return panel;
+    }
+    changed = true;
+    return { ...panel, keepAlive: true };
+  });
+  return { panels: changed ? result : [...panels], changed };
+}
+
+type PresetPrefStore = {
+  prefHasUserValue(name: string): boolean;
+  getStringPref(name: string, fallback?: string): string;
+  setStringPref(name: string, value: string): void;
+  getBoolPref(name: string, fallback?: boolean): boolean;
+  setBoolPref(name: string, value: boolean): void;
+};
+
+const PRESET_MIGRATIONS: ReadonlyArray<
+  [pref: string, migrate: (panels: readonly Panel[]) => PresetMigrationResult]
+> = [
+  [MESSENGER_URL_MIGRATION_PREF, migrateMessengerUrl],
+  [KEEP_ALIVE_CHAT_MIGRATION_PREF, migrateKeepAliveChat],
+];
+
+/**
+ * Run the preset migrations not yet done on the saved panel data. A profile
+ * on the defaults already has the new values; unreadable data is left for
+ * the data loader to repair and the migrations are still marked done.
+ */
+export function migrateTromePresets(prefs: PresetPrefStore): void {
+  const pending = PRESET_MIGRATIONS.filter(([pref]) =>
+    !prefs.getBoolPref(pref, false)
+  );
+  if (pending.length === 0) return;
+
+  const dataPref = PanelSidebarStaticNames.panelSidebarDataPrefName;
+  let stored: { data?: unknown } | null = null;
+  if (prefs.prefHasUserValue(dataPref)) {
+    try {
+      const value: unknown = JSON.parse(prefs.getStringPref(dataPref, ""));
+      if (typeof value === "object" && value !== null) {
+        stored = value as { data?: unknown };
+      }
+    } catch {
+      stored = null;
+    }
+  }
+
+  if (stored && Array.isArray(stored.data)) {
+    let panels = stored.data as Panel[];
+    let changed = false;
+    for (const [, migrate] of pending) {
+      const step = migrate(panels);
+      panels = step.panels;
+      changed ||= step.changed;
+    }
+    if (changed) {
+      prefs.setStringPref(
+        dataPref,
+        JSON.stringify({ ...stored, data: panels }),
+      );
+    }
+  }
+  for (const [pref] of pending) prefs.setBoolPref(pref, true);
 }

@@ -55,8 +55,21 @@ export function isPushWake(panel: Panel | undefined): boolean {
   return !!host && PUSH_WAKE_HOSTS.includes(host);
 }
 
+/**
+ * Longest delay honoured: a day. Larger values (a typo in about:config)
+ * would overflow setTimeout's 32-bit delay and fire at once.
+ */
+export const MAX_SLEEP_MINUTES = 24 * 60;
+
+/** Minutes to ms, at most MAX_SLEEP_MINUTES; 0 for off or invalid. */
+export function minutesToMs(minutes: number): number {
+  return Number.isFinite(minutes) && minutes > 0
+    ? Math.min(minutes, MAX_SLEEP_MINUTES) * 60_000
+    : 0;
+}
+
 export function pushSleepMs(minutes: number): number {
-  return Number.isFinite(minutes) && minutes > 0 ? minutes * 60_000 : 0;
+  return minutesToMs(minutes);
 }
 
 /** Hidden apps that real low memory may unload. */

@@ -33,7 +33,7 @@ import { watchInbox } from "./utils/inbox-state.ts";
 import { routeWebPanelLinksToPeek } from "./utils/panel-link-peek.ts";
 import { appName } from "./utils/inbox-model.ts";
 import { getWebPanelContentBrowser } from "./utils/web-panel-browser.ts";
-import { isMiniWindow } from "./utils/popped-out.ts";
+import { isMiniWindow, poppedOutWindow } from "./utils/popped-out.ts";
 import {
   routeWorkerWindowsToPanels,
   type WorkerWindowRequest,
@@ -186,7 +186,9 @@ function workerWindowToPanel(
     request.userContextId,
     hasPage,
   );
-  if (!panelId) return null;
+  // A popped-out app runs in its floating window, as an ordinary tab Gecko
+  // does not know is the panel: a new tab keeps the worker's address.
+  if (!panelId || poppedOutWindow(panelId)) return null;
   const page = getWebPanelContentBrowser(panelId) as
     | { browsingContext?: unknown }
     | null;

@@ -11,13 +11,10 @@ import { WEB_PANEL_BROWSER_IDS_SHARED_KEY } from "../../common/NRWebPanelClipboa
 import {
   installIsTabOpenPatch,
   type IsTabOpenPatchResult,
+  mayCountAsOpen,
   type PushRecordPrototypeLike,
+  type TopContext,
 } from "./panel-push-quota.ts";
-
-type TopContext = {
-  currentURI?: { prePath?: string } | null;
-  originAttributes?: { privateBrowsingId?: number };
-} | null;
 
 type BrowsingContextStatics = {
   getCurrentTopByBrowserId(browserId: number): TopContext;
@@ -36,8 +33,7 @@ function* livePanelPrePaths(): Generator<string> {
   for (const id of ids) {
     if (typeof id !== "number") continue;
     const top = contexts.getCurrentTopByBrowserId(id);
-    // Like the original: private windows never count.
-    if (!top || (top.originAttributes?.privateBrowsingId ?? 0) !== 0) continue;
+    if (!top || !mayCountAsOpen(top)) continue;
     const prePath = top.currentURI?.prePath;
     if (prePath) yield prePath;
   }

@@ -469,6 +469,9 @@
       "activity": "có hoạt động mới đang chờ",
       "show": "Xem ngay",
       "end": "Kết thúc"
+    },
+    "wakeSnapshot": {
+      "reopening": "Đang mở lại…"
     }
   },
   "chrome_css": {

@@ -16,6 +16,7 @@ import {
 import { PanelNavigator } from "../panel-navigator.ts";
 import {
   getWebPanelContentBrowser,
+  loadUriInWebPanelBrowser,
   type WebPanelBrowserElement,
 } from "../utils/web-panel-browser.ts";
 import { panelLiveState, panelUnread } from "../utils/panel-live-state.ts";
@@ -336,6 +337,102 @@ async function testContainerPanelPreloadsInBackground(): Promise<void> {
   });
 }
 
+type HttpServer = {
+  start(port: number): void;
+  stop(): Promise<void>;
+  identity: { primaryPort: number };
+  registerPathHandler(
+    path: string,
+    handler: (
+      request: unknown,
+      response: {
+        write(html: string): void;
+        setHeader(name: string, value: string, merge: boolean): void;
+      },
+    ) => void,
+  ): void;
+};
+
+type RemoteBrowser = TitledBrowser & {
+  frameLoader?: { remoteTab?: { osPid?: number } | null } | null;
+};
+
+/**
+ * MED2: the priority hint against real Gecko, for a container panel:
+ * hidden lowers it, shown raises it, and a shown panel whose page moves to
+ * another site's process (new remote tab) still asks for the foreground.
+ */
+async function testPriorityHintFollowsContainerPanel(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const { HttpServer } = ChromeUtils.importESModule(
+    "chrome://remote/content/server/httpd.sys.mjs",
+  ) as unknown as { HttpServer: new () => HttpServer };
+  const server = new HttpServer();
+  server.registerPathHandler("/page", (_, response) => {
+    response.setHeader("Content-Type", "text/html; charset=utf-8", false);
+    response.write("<!doctype html><title>page</title>");
+  });
+  server.start(-1);
+  const port = server.identity.primaryPort;
+  const first = `http://127.0.0.1:${port}/page`;
+  const other = `http://localhost:${port}/page`;
+  const shown = "web-panel-hint-shown";
+  const id = "web-panel-hint-container";
+  try {
+    await withPanels([
+      webPanel(shown),
+      webPanel(id, { url: first, userContextId: 2 }),
+    ], async () => {
+      const browserOf = () => getWebPanelContentBrowser(id) as RemoteBrowser;
+      controller.openPanel(id);
+      await waitFor(
+        () => browserOf()?.currentURI?.spec === first,
+        "container panel loaded",
+      );
+      await waitFor(() => priorityHintOf(browserOf()) === true, "shown: on");
+
+      controller.openPanel(shown);
+      await waitFor(
+        () => priorityHintOf(browserOf()) === false,
+        "hidden container panel lowers its hint",
+      );
+
+      controller.openPanel(id);
+      await waitFor(
+        () => priorityHintOf(browserOf()) === true,
+        "shown again: raised",
+      );
+
+      // Cross-site while shown: a new process and remote tab.
+      const pidBefore = browserOf().frameLoader?.remoteTab?.osPid;
+      loadUriInWebPanelBrowser(browserOf(), other);
+      await waitFor(
+        () => browserOf()?.currentURI?.spec === other,
+        "cross-site page loaded",
+      );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const pidAfter = browserOf().frameLoader?.remoteTab?.osPid;
+      assert(
+        pidAfter !== undefined && pidAfter !== pidBefore,
+        `the page moved to another process (${pidBefore} -> ${pidAfter})`,
+      );
+      assertEquals(
+        priorityHintOf(browserOf()),
+        true,
+        "a shown panel keeps the foreground after a process switch",
+      );
+
+      controller.openPanel(shown);
+      await waitFor(
+        () => priorityHintOf(browserOf()) === false,
+        "the new remote tab lowers its hint when hidden",
+      );
+    });
+  } finally {
+    await server.stop();
+  }
+}
+
 async function testMemoryPressureKinds(): Promise<void> {
   const controller = PanelNavigator.gPanelSidebar!;
   const id = "web-panel-memory-pressure-regression";
@@ -391,6 +488,10 @@ export async function runAllTests(): Promise<void> {
     {
       name: "container panel preloads in the background",
       fn: testContainerPanelPreloadsInBackground,
+    },
+    {
+      name: "a container panel's priority hint follows its view",
+      fn: testPriorityHintFollowsContainerPanel,
     },
     {
       name: "only real low memory unloads hidden panels",
