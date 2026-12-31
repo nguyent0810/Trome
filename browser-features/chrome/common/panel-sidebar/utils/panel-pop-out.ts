@@ -353,7 +353,7 @@ function openNewTabsInOrigin(floating: PopOutWindow, origin: PopOutWindow) {
 function endWithWindow(
   floating: Window,
   mini: MiniWindowLike,
-  panel: Panel,
+  _panel: Panel,
   host: PopOutHost,
   permanentKey: object | undefined,
 ): void {

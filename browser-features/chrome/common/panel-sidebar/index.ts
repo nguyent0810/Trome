@@ -40,7 +40,6 @@ import {
   type WorkerWindowRoute,
 } from "./utils/push-open-window.ts";
 import { panelForOpenWindow } from "./utils/push-wake.ts";
-import type { CPanelSidebar } from "./components/panel-sidebar";
 
 //TODO: refactor needed
 

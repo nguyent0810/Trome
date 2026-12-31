@@ -44,6 +44,7 @@ export async function runAllTests(): Promise<void> {
             origin: "https://web.telegram.org",
             userContextId: 11,
           }),
+          "an openWindow from a worker is recognised",
         );
         assertEquals(
           workerWindowRequest({ spec: "https://x" }, {}, 0, telegramWorker),
@@ -97,6 +98,7 @@ export async function runAllTests(): Promise<void> {
         assertEquals(
           wrapped.createContentWindow(null, {}, 0, 0, telegramWorker),
           "panel-page",
+          "the window is the panel's page",
         );
         assertEquals(calls.length, 0, "no tab");
         assertEquals(wrapped.tabCount, 3, "passes the rest through");
@@ -115,6 +117,7 @@ export async function runAllTests(): Promise<void> {
         assertEquals(
           wrapped.createContentWindow(null, info, 0, 0, telegramWorker),
           null,
+          "the worker gets no window",
         );
         assertEquals(cancelled, 1, "Gecko is told no window comes");
         assertEquals(calls.length, 0, "no tab");

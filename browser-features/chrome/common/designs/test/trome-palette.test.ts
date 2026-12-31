@@ -19,7 +19,7 @@ import {
 import pagePaletteRaw from "#libs/ui/dai-lam-moc.css?raw";
 import pageTokensRaw from "#libs/ui/tokens.css?raw";
 import tromeStylesRaw from "@nora/skin/trome/css/trome.css?raw";
-import homeStylesRaw from "#features-pages/pages-newtab/src/globals.css?raw";
+import homeStylesRaw from "../../../../pages-newtab/src/globals.css?raw";
 import panelSidebarStylesRaw from "../../panel-sidebar/components/style.css?raw";
 import {
   assert,
@@ -37,14 +37,26 @@ function lightDark(key: keyof SchemePalette): string {
 }
 
 function testContrastMath(): void {
-  assertEquals(contrastRatio("#000000", "#FFFFFF").toFixed(2), "21.00");
-  assertEquals(contrastRatio("#FFFFFF", "#FFFFFF").toFixed(2), "1.00");
+  assertEquals(
+    contrastRatio("#000000", "#FFFFFF").toFixed(2),
+    "21.00",
+    "black on white is the maximum 21:1",
+  );
+  assertEquals(
+    contrastRatio("#FFFFFF", "#FFFFFF").toFixed(2),
+    "1.00",
+    "a colour on itself is 1:1",
+  );
   assertEquals(
     contrastRatio("#777", "#fff").toFixed(2),
     "4.48",
     "#777 on white is the classic just-below-AA grey",
   );
-  assertEquals(parseHex("#1FA67A").join(","), "31,166,122");
+  assertEquals(
+    parseHex("#1FA67A").join(","),
+    "31,166,122",
+    "hex parses to RGB",
+  );
 }
 
 function testEveryPairMeetsAA(): void {

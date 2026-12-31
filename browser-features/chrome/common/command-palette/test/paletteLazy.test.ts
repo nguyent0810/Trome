@@ -29,7 +29,9 @@ function standInWindow() {
   const idle: (() => void)[] = [];
   const win = Object.assign(target, {
     closed: false,
+    // deno-lint-ignore no-window-prefix -- the real Window's timers back the stand-in.
     setTimeout: (fn: () => void, ms?: number) => window.setTimeout(fn, ms),
+    // deno-lint-ignore no-window-prefix -- the real Window's timers back the stand-in.
     clearTimeout: (id?: number) => window.clearTimeout(id),
     requestIdleCallback(fn: () => void): number {
       idle.push(fn);

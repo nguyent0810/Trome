@@ -355,7 +355,6 @@ async function testPutBackAsTab(): Promise<void> {
  * floating app is closed, not handed back as a tab the session would save.
  */
 async function testOriginClosingDoesNotSaveTab(): Promise<void> {
-  const controller = PanelNavigator.gPanelSidebar!;
   const id = "web-panel-pop-out-shutdown";
   await withPanel(id, async () => {
     const { floating, key } = await popOut(id);

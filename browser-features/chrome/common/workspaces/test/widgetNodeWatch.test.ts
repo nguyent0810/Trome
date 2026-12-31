@@ -11,7 +11,7 @@ const { CustomizableUI } = ChromeUtils.importESModule(
 const WIDGET_ID = "trome-widget-node-watch-test";
 
 /** Replaces a 500 ms poll: the callback must run on the widget's own changes. */
-async function testCallbackRunsWhenTheWidgetNodeChanges(): Promise<void> {
+function testCallbackRunsWhenTheWidgetNodeChanges(): void {
   let calls = 0;
   const stop = watchWidgetNode(document, WIDGET_ID, () => calls++);
   try {
