@@ -342,6 +342,7 @@ async function testMemoryPressureKinds(): Promise<void> {
   await withPanels([webPanel(id, { keepAlive: false })], async () => {
     controller.openPanel(id);
     await waitFor(() => !!getWebPanelContentBrowser(id), "panel loaded");
+    await waitFor(() => panelLiveState(id) !== null, "rail sees it loaded");
     controller.closePanel();
     Services.obs.notifyObservers(
       null as unknown as nsISupports,
@@ -358,6 +359,10 @@ async function testMemoryPressureKinds(): Promise<void> {
       "low-memory",
     );
     assert(!controller.isPanelLoaded(id), "real low memory unloads them");
+    await waitFor(
+      () => panelLiveState(id) === null,
+      "the rail shows the unloaded app asleep",
+    );
   });
 }
 

@@ -25,6 +25,11 @@ export const zPanel = t.intersection([
   t.partial({
     /** Never unloaded in the background, and loaded at startup once used. */
     keepAlive: t.boolean,
+    /**
+     * Its service worker notifies with no page open, so the app sleeps
+     * early when hidden (see push-wake.ts). Unset: decided by its address.
+     */
+    pushWake: t.boolean,
   }),
 ]);
 

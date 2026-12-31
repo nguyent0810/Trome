@@ -17,6 +17,7 @@ export type TromeSwitchId =
   | "compactMode"
   | "appRail"
   | "appSleepOnClose"
+  | "pushSleep"
   | "peek"
   | "smartSleep"
   | "memoryIndicator"
