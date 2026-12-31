@@ -5,6 +5,17 @@ const GENERIC_ACCESS_KEY_FALLBACKS = [
   ..."0123456789",
 ];
 
+/**
+ * A closed XUL popup is not laid out, so computed styles of its rows say
+ * nothing and reading them forces a style flush (about 24 ms at startup).
+ * Callers compute the key again on popupshowing, when the popup is laid out.
+ */
+function isClosedPopup(popup: Element | null): boolean {
+  if (!popup || popup.localName !== "menupopup") return false;
+  const state = (popup as Element & { state?: string }).state;
+  return state === "closed" || state === "hiding";
+}
+
 /** Keep the localized workspace key clear of the visible native tab commands. */
 export function getWorkspaceMenuAccessKey(
   menu: Element,
@@ -12,17 +23,23 @@ export function getWorkspaceMenuAccessKey(
   fallbackAccessKeys: string[] = ["K", "W", "F"],
 ): string {
   const usedKeys = new Set<string>();
-  for (const sibling of menu.parentElement?.children ?? []) {
+  const popup = menu.parentElement;
+  const view = isClosedPopup(popup) ? null : menu.ownerDocument.defaultView;
+  for (const sibling of popup?.children ?? []) {
     if (
       sibling === menu ||
       (sibling.localName !== "menu" && sibling.localName !== "menuitem")
     ) {
       continue;
     }
-    const style = menu.ownerDocument.defaultView?.getComputedStyle(sibling);
     if (
       sibling.getAttribute("hidden") === "true" ||
-      sibling.getAttribute("collapsed") === "true" ||
+      sibling.getAttribute("collapsed") === "true"
+    ) {
+      continue;
+    }
+    const style = view?.getComputedStyle(sibling);
+    if (
       style?.display === "none" ||
       style?.visibility === "hidden" ||
       style?.visibility === "collapse"

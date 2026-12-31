@@ -2,6 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import {
+  PWA_ENABLED_DEFAULT,
+  PWA_ENABLED_PREF,
+} from "../common/feature-load-plan.ts";
+
 const { ActorManagerParent } = ChromeUtils.importESModule(
   "resource://gre/modules/ActorManagerParent.sys.mjs",
 );
@@ -261,6 +266,8 @@ export const JS_WINDOW_ACTORS: {
     ],
     ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
   },
+  // Removed below while web apps are off (Trome's default): its pageshow
+  // listener ran in every top-level web page for the PWA module only.
   NRProgressiveWebApp: {
     parent: {
       esModuleURI: localPathToResourceURI(
@@ -442,10 +449,13 @@ export const JS_WINDOW_ACTORS: {
         DOMDocElementInserted: {},
       },
     },
+    // Only the Hub's Floorp OS page uses window.OSAutomotor (and the dev
+    // workflow-progress page on localhost). Matching every about: page
+    // created this actor in each New Tab and Home for nothing.
     matches: [
       ...DEVELOPMENT_LOCALHOST_MATCHES,
       "chrome://noraneko-settings/*",
-      "about:*",
+      "about:hub*",
     ],
     ...DEVELOPMENT_WEB_ACTOR_OPTIONS,
   },
@@ -600,4 +610,13 @@ export const JS_WINDOW_ACTORS: {
   },
 };
 
-ActorManagerParent.addJSWindowActors(JS_WINDOW_ACTORS);
+// Web apps turn on after a restart (the loader gates the PWA module the same
+// way), so the PWA page actor is registered only when they are on.
+const { NRProgressiveWebApp: _pwaActor, ...ACTORS_WITHOUT_WEB_APPS } =
+  JS_WINDOW_ACTORS;
+
+ActorManagerParent.addJSWindowActors(
+  Services.prefs.getBoolPref(PWA_ENABLED_PREF, PWA_ENABLED_DEFAULT)
+    ? JS_WINDOW_ACTORS
+    : ACTORS_WITHOUT_WEB_APPS,
+);

@@ -11,8 +11,9 @@ import {
   type TestCase,
 } from "../../../test/utils/test_harness.ts";
 
-function testDefaultEnabledIsTrue(): void {
-  assertEquals(defaultEnabled, true, "default enabled flag should be true");
+function testDefaultEnabledIsFalse(): void {
+  // Trome leaves web apps off until the user turns them on in the Hub.
+  assertEquals(defaultEnabled, false, "web apps are off by default");
 }
 
 function testDefaultConfigJsonIsParseable(): void {
@@ -40,7 +41,7 @@ function testInvalidConfigFailsSchema(): void {
 
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
-    { name: "defaultEnabled is true", fn: testDefaultEnabledIsTrue },
+    { name: "defaultEnabled is false", fn: testDefaultEnabledIsFalse },
     {
       name: "default config json is parseable",
       fn: testDefaultConfigJsonIsParseable,

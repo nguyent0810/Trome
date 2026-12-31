@@ -12,7 +12,34 @@ import {
   shouldShowReleaseNotesChoice,
 } from "../common/release-notes.ts";
 import { launchDevPorts } from "../common/dev-port-offset.ts";
-import { loadWhenAnyPrefOn, OS_MODULE_PREFS } from "../common/os-module-gate.ts";
+import {
+  loadWhenAnyPrefOn,
+  OS_MODULE_PREFS,
+} from "../common/os-module-gate.ts";
+import {
+  PWA_ENABLED_DEFAULT,
+  PWA_ENABLED_PREF,
+} from "../common/feature-load-plan.ts";
+import {
+  EXPERIMENTS_ENABLED_DEFAULT,
+  EXPERIMENTS_ENABLED_PREF,
+} from "./experiments/network-policy.ts";
+import {
+  experimentsNeedStartup,
+  shouldTurnOffAutoEnabledWebApps,
+  WEB_APPS_DEFAULT_MIGRATION_PREF,
+} from "../common/startup-gates.ts";
+
+const REMOTE_NOTIFICATIONS_PREF = "floorp.notifications.enabled";
+const FLOORP_OS_ENABLED_PREF = "floorp.os.enabled";
+
+const prefPort = {
+  readBool: (name: string) => Services.prefs.getBoolPref(name, false),
+  addObserver: (name: string, callback: () => void) =>
+    Services.prefs.addObserver(name, callback),
+  removeObserver: (name: string, callback: () => void) =>
+    Services.prefs.removeObserver(name, callback),
+};
 
 /** Launch-local dev port resolver: dev/test URLs of
  * this launch resolve to the ports actually in use, not the base table. */
@@ -36,6 +63,47 @@ for (
 ) {
   Services.prefs.getDefaultBranch("").setBoolPref(pref, false);
   Services.prefs.lockPref(pref);
+}
+
+// Web apps are off unless the user turns them on (Hub > Web apps). Every
+// reader (loader, actors, SsbRestart, the Hub) sees this default.
+Services.prefs.getDefaultBranch("").setBoolPref(
+  PWA_ENABLED_PREF,
+  PWA_ENABLED_DEFAULT,
+);
+turnOffAutoEnabledWebAppsOnce();
+
+/**
+ * Floorp's PWA module wrote `floorp.browser.ssb.enabled=true` as a user value
+ * on first run, so profiles that never used web apps keep them on. Once per
+ * profile, drop that value when no web app is installed.
+ */
+function turnOffAutoEnabledWebAppsOnce(): void {
+  try {
+    if (Services.prefs.getBoolPref(WEB_APPS_DEFAULT_MIGRATION_PREF, false)) {
+      return;
+    }
+    const store = Services.dirsvc.get("ProfD", Ci.nsIFile);
+    store.append("ssb");
+    store.append("ssb.json");
+    const storeBytes = store.exists() ? store.fileSize : 0;
+    Services.prefs.setBoolPref(WEB_APPS_DEFAULT_MIGRATION_PREF, true);
+    if (
+      shouldTurnOffAutoEnabledWebApps({
+        hasUserValue: Services.prefs.prefHasUserValue(PWA_ENABLED_PREF),
+        value: Services.prefs.getBoolPref(PWA_ENABLED_PREF, false),
+        storeBytes,
+      })
+    ) {
+      Services.prefs.clearUserPref(PWA_ENABLED_PREF);
+    }
+  } catch (error) {
+    console.error("[NoranekoStartup] Web app default migration failed:", error);
+  }
+}
+
+function webAppsEnabled(): boolean {
+  return Services.prefs.getBoolPref(PWA_ENABLED_PREF, PWA_ENABLED_DEFAULT);
 }
 
 const { AppConstants } = ChromeUtils.importESModule(
@@ -178,24 +246,28 @@ export function onFinalUIStartup(): void {
     "resource://noraneko/modules/i18n/I18n-Utils.sys.mjs",
   );
 
-  try {
-    const { FloorpRemoteNotificationService } = ChromeUtils.importESModule(
-      "resource://noraneko/modules/remote-notifications/FloorpRemoteNotificationService.sys.mjs",
-    ) as {
-      FloorpRemoteNotificationService: { init: () => Promise<void> };
-    };
-    FloorpRemoteNotificationService.init().catch((error) => {
+  // Floorp's notification feed is off in Trome; import the service only
+  // once the user opts in (it then observes the pref itself).
+  loadWhenAnyPrefOn([REMOTE_NOTIFICATIONS_PREF], prefPort, () => {
+    try {
+      const { FloorpRemoteNotificationService } = ChromeUtils.importESModule(
+        "resource://noraneko/modules/remote-notifications/FloorpRemoteNotificationService.sys.mjs",
+      ) as {
+        FloorpRemoteNotificationService: { init: () => Promise<void> };
+      };
+      FloorpRemoteNotificationService.init().catch((error) => {
+        console.error(
+          "[NoranekoStartup] remote notification startup failed:",
+          error,
+        );
+      });
+    } catch (error) {
       console.error(
-        "[NoranekoStartup] remote notification startup failed:",
+        "[NoranekoStartup] remote notification module load failed:",
         error,
       );
-    });
-  } catch (error) {
-    console.error(
-      "[NoranekoStartup] remote notification module load failed:",
-      error,
-    );
-  }
+    }
+  });
 }
 
 async function openReleaseNotesInRecentWindow(): Promise<void> {
@@ -369,37 +441,41 @@ NOTE: You can use the userContent.css file without change preferences (about:con
   }
 }
 
-async function isResourceAvailable(url: string): Promise<boolean> {
+/**
+ * Whether a packaged chrome:// page exists. Dev launches register no chrome
+ * package for the pages (they are served by Vite), so the lookup throws.
+ * Synchronous: it replaced a fetch() of each page at every startup.
+ */
+function isResourceAvailable(url: string): boolean {
   try {
-    const response = await fetch(url);
-    return response.ok;
-  } catch (error) {
-    console.error(`[noraneko] Failed to check resource: ${url}`, error);
+    const resolved = Cc["@mozilla.org/chrome/chrome-registry;1"]
+      .getService(Ci.nsIChromeRegistry)
+      .convertChromeURL(Services.io.newURI(url));
+    if (resolved.schemeIs("file")) {
+      return (resolved as nsIFileURL).file.exists();
+    }
+    // Packaged builds resolve into omni.ja.
+    return true;
+  } catch {
     return false;
   }
 }
 
-// Only for dev build
-async function setupNoranekoNewTab(): Promise<void> {
+// Only for dev build: point about:newtab at the Vite server when the
+// packaged page is missing.
+function setupNoranekoNewTab(): void {
+  if (isResourceAvailable("chrome://noraneko-newtab/content/index.html")) {
+    return;
+  }
   const { AboutNewTab } = ChromeUtils.importESModule(
     "resource:///modules/AboutNewTab.sys.mjs",
   );
-
-  if (
-    (await isResourceAvailable(
-      "chrome://noraneko-newtab/content/index.html",
-    )) === false
-  ) {
-    // Fallback for dev build about:newtab if file doesn't exist
-    AboutNewTab.newTabURL = launchDevPort.httpOrigin("newtab", "/");
-  }
+  AboutNewTab.newTabURL = launchDevPort.httpOrigin("newtab", "/");
 }
 
-async function checkNewtabUserPreference(): Promise<boolean> {
+function checkNewtabUserPreference(): boolean {
   if (
-    (await isResourceAvailable(
-      "chrome://noraneko-newtab/content/index.html",
-    )) === false
+    isResourceAvailable("chrome://noraneko-newtab/content/index.html") === false
   ) {
     // If chrome resource is missing, we might be in dev mode with localhost
     // For specific check, we assume false here unless we want to check localhost too.
@@ -429,25 +505,25 @@ async function checkNewtabUserPreference(): Promise<boolean> {
  * File referred: https://github.com/angelbruni/Geckium/blob/main/Profile%20Folder/chrome/JS/Geckium_aboutPageRegisterer.uc.js
  */
 
-const getCustomAboutPages = async (): Promise<Record<string, string>> => {
+const getCustomAboutPages = (): Record<string, string> => {
   const customAboutPages: Record<string, string> = {
     hub: "chrome://noraneko-settings/content/index.html",
     welcome: "chrome://noraneko-welcome/content/index.html",
   };
 
   // Check and fallback for Dev Mode
-  if (!(await isResourceAvailable(customAboutPages.hub))) {
+  if (!isResourceAvailable(customAboutPages.hub)) {
     customAboutPages.hub = launchDevPort.httpOrigin("settings", "/");
   }
-  if (!(await isResourceAvailable(customAboutPages.welcome))) {
+  if (!isResourceAvailable(customAboutPages.welcome)) {
     customAboutPages.welcome = launchDevPort.httpOrigin("welcome", "/");
   }
 
-  if (await checkNewtabUserPreference()) {
+  if (checkNewtabUserPreference()) {
     customAboutPages["newtab"] = "chrome://noraneko-newtab/content/index.html";
     customAboutPages["home"] = "chrome://noraneko-newtab/content/index.html";
     // Fallback for newtab in about pages map (though AboutNewTab handles the actual newtab url)
-    if (!(await isResourceAvailable(customAboutPages["newtab"]))) {
+    if (!isResourceAvailable(customAboutPages["newtab"])) {
       const localhostNewTab = launchDevPort.httpOrigin("newtab", "/");
       customAboutPages["newtab"] = localhostNewTab;
       customAboutPages["home"] = localhostNewTab;
@@ -498,8 +574,8 @@ class CustomAboutPage {
   QueryInterface = ChromeUtils.generateQI(["nsIAboutModule"]);
 }
 
-async function registerCustomAboutPages(): Promise<void> {
-  const customAboutPages = await getCustomAboutPages();
+function registerCustomAboutPages(): void {
+  const customAboutPages = getCustomAboutPages();
   // Newtab's resource mapping and Activity Stream share the native readiness signal.
   const newTabRedirector = customAboutPages.newtab
     ? Cc["@mozilla.org/network/protocol/about;1?what=newtab"]
@@ -533,10 +609,17 @@ async function registerCustomAboutPages(): Promise<void> {
   }
 }
 
-async function setupBrowserOSComponents(): Promise<void> {
-  await ChromeUtils.importESModule(
-    "resource://noraneko/modules/os-automotor/OSAutomotor-manager.sys.mjs",
-  );
+/**
+ * The Floorp OS manager (~1100 lines, process spawning) only does work with
+ * Floorp OS on. Import it then, or the first time the pref turns on. The
+ * Hub's Floorp OS page reaches it through the NROSAutomotor actor.
+ */
+function setupBrowserOSComponents(): void {
+  loadWhenAnyPrefOn([FLOORP_OS_ENABLED_PREF], prefPort, () => {
+    ChromeUtils.importESModule(
+      "resource://noraneko/modules/os-automotor/OSAutomotor-manager.sys.mjs",
+    );
+  });
 }
 
 function registerSsbCommandLineHandler(): void {
@@ -575,22 +658,50 @@ function registerSsbCommandLineHandler(): void {
 }
 
 async function initializeExperiments() {
-  const { Experiments } = await ChromeUtils.importESModule(
+  const { FloorpIPProtectionGate, applyFloorpIPProtectionPref } = ChromeUtils
+    .importESModule(
+      "resource://noraneko/modules/ipprotection/FloorpIPProtectionGate.sys.mjs",
+    );
+  if (
+    !experimentsNeedStartup({
+      enabled: Services.prefs.getBoolPref(
+        EXPERIMENTS_ENABLED_PREF,
+        EXPERIMENTS_ENABLED_DEFAULT,
+      ),
+      manifestOverride: Services.prefs.getStringPref(
+        "floorp.experiments.manifestUrl",
+        "",
+      ) !== "",
+      hasCachedAssignments: Services.prefs.prefHasUserValue(
+        "floorp.experiments.assignments.v1",
+      ) ||
+        Services.prefs.getChildList("floorp.experiments.config.").some((
+          name,
+        ) => Services.prefs.prefHasUserValue(name)),
+    })
+  ) {
+    // Opted out with nothing cached: Experiments.init() would only confirm
+    // there is no assignment, so no experiment can enable IP Protection.
+    applyFloorpIPProtectionPref(Services.prefs, false);
+    return;
+  }
+  const { Experiments } = ChromeUtils.importESModule(
     "resource://noraneko/modules/experiments/Experiments.sys.mjs",
   );
   await Experiments.init();
-
-  const { FloorpIPProtectionGate } = await ChromeUtils.importESModule(
-    "resource://noraneko/modules/ipprotection/FloorpIPProtectionGate.sys.mjs",
-  );
   FloorpIPProtectionGate.apply(isFloorpIPProtectionUIReady);
 }
 
 (async () => {
-  registerSsbCommandLineHandler();
+  // With web apps off (Trome's default) there is no app to launch or replay.
+  const webApps = webAppsEnabled();
+  if (webApps) registerSsbCommandLineHandler();
   // macOS Web App ownership has a separate native lifecycle; do not replay
   // those windows until restart has been validated with the native shim.
-  if (isMainBrowser && ["WINNT", "Linux"].includes(Services.appinfo.OS)) {
+  if (
+    webApps && isMainBrowser &&
+    ["WINNT", "Linux"].includes(Services.appinfo.OS)
+  ) {
     try {
       const { SsbRestart } = ChromeUtils.importESModule(
         "resource://noraneko/modules/pwa/SsbRestart.sys.mjs",
@@ -600,13 +711,35 @@ async function initializeExperiments() {
       console.error("[NoranekoStartup] PWA restart setup failed:", error);
     }
   }
-  await registerCustomAboutPages();
+  registerCustomAboutPages();
   initializeVersionInfo();
   await initializeExperiments();
-  await setupNoranekoNewTab();
-  await setupBrowserOSComponents();
+  setupNoranekoNewTab();
+  setupBrowserOSComponents();
 })().catch(console.error);
+
+/**
+ * Firefox's language-detection worker (cld2, ~17 MB in the main process) is
+ * only released after a detection of 1.5 MB of text or more, so in practice
+ * it lives forever once Translations ran. With LARGE_STRING at 0 every
+ * detection schedules the worker's release after its 10 s idle timeout, and
+ * the next detection starts a new one. The module is small and creates no
+ * worker on import; it is imported when the parent process is first idle.
+ */
+export function releaseLanguageDetectorWhenIdle(): void {
+  try {
+    const { workerManager } = ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/translations/LanguageDetector.sys.mjs",
+    ) as { workerManager?: { LARGE_STRING?: number } };
+    if (workerManager && typeof workerManager.LARGE_STRING === "number") {
+      workerManager.LARGE_STRING = 0;
+    }
+  } catch (error) {
+    console.error("[NoranekoStartup] LanguageDetector setup failed:", error);
+  }
+}
 
 if (isMainBrowser) {
   Services.obs.addObserver(onFinalUIStartup, "final-ui-startup");
+  ChromeUtils.idleDispatch(releaseLanguageDetectorWhenIdle);
 }

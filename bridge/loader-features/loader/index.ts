@@ -13,13 +13,18 @@ import { initI18NForBrowserChrome } from "#i18n/config-browser-chrome.ts";
 import { isWebPanelChildWindow } from "#features-chrome/common/panel-sidebar/utils/web-panel-context.ts";
 
 import {
+  DEFAULT_DISABLED_FEATURE_KEYS,
   DISABLED_FEATURES_PREF,
   FEATURE_GATES,
   featureNameOf,
   featuresNotLoaded,
   type HeldBackFeature,
+  IDLE_FEATURES,
+  isWidgetShownAtStartup,
   parseDisabledFeatures,
   planFeatureLoading,
+  planStartupPhases,
+  type StartupProbe,
   withoutDisabledFeatures,
 } from "#modules/common/feature-load-plan.ts";
 import { handleContextMenuAfterMouseUp } from "#features-chrome/common/mouse-gesture/context-menu-policy.ts";
@@ -76,14 +81,29 @@ export default async function initScripts() {
   );
 
   // Load enabled modules
-  const modules = await loadEnabledModules(enabled_features, disabled_features);
+  const { modules, idle } = await loadEnabledModules(
+    enabled_features,
+    disabled_features,
+  );
   performance.mark("noraneko:loader:imported", {
     detail: { modules: modules.map((m) => m.name) },
   });
 
   // Initialize modules after session is ready
   await initializeModules(modules);
+  _registerModuleLoadState("__init_all__", true);
   performance.mark("noraneko:loader:initialized");
+
+  const idlePhase = startIdleModules(idle).finally(() =>
+    _rejectOtherLoadStates()
+  );
+  // Test runs (chrome_root sets this marker before the loader) start right
+  // after this function returns and expect every feature to be running.
+  if (
+    Services.prefs.getStringPref("nora.startup.mode", "").startsWith("test")
+  ) {
+    await idlePhase;
+  }
 }
 
 function setPrefFeatures(all_features_keys: typeof MODULES_KEYS) {
@@ -95,6 +115,14 @@ function setPrefFeatures(all_features_keys: typeof MODULES_KEYS) {
   prefs.setStringPref("noraneko.features.all", value);
   Services.prefs.lockPref("noraneko.features.all");
   prefs.setStringPref("noraneko.features.enabled", value);
+  // Settings reads this default too, so it shows those features as off.
+  // A default from override.ini wins.
+  if (prefs.getPrefType(DISABLED_FEATURES_PREF) === prefs.PREF_INVALID) {
+    prefs.setStringPref(
+      DISABLED_FEATURES_PREF,
+      JSON.stringify(DEFAULT_DISABLED_FEATURE_KEYS),
+    );
+  }
 }
 
 function isPanelSidebarModule(moduleName: string): boolean {
@@ -151,11 +179,25 @@ function startWhenSwitchedOn(
   window.addEventListener("unload", stop, { once: true });
 }
 
+type IdleModule = { key: string; load: () => Promise<unknown> };
+
+/** Reads what the user sees at startup, for features that may wait. */
+const startupProbe: StartupProbe = {
+  isWidgetPlaced: (widgetId) =>
+    isWidgetShownAtStartup(
+      Services.prefs.getStringPref("browser.uiCustomization.state", ""),
+      widgetId,
+      Services.prefs.getBoolPref("noraneko.statusbar.enable", false),
+    ),
+  readBool: (pref, fallback) => Services.prefs.getBoolPref(pref, fallback),
+};
+
 async function loadEnabledModules(
   enabled_features: typeof MODULES_KEYS,
   disabled_features: ReadonlySet<string>,
-): Promise<LoaderModule[]> {
+): Promise<{ modules: LoaderModule[]; idle: IdleModule[] }> {
   const isWebPanelChild = isWebPanelChildWindow();
+  const idle: IdleModule[] = [];
 
   const promises = Object.entries(MODULES).flatMap(
     ([categoryKey, categoryValue]) => {
@@ -186,7 +228,9 @@ async function loadEnabledModules(
         : { now: candidates, later: [] };
 
       if (categoryKey === "common" && !isWebPanelChild) {
-        for (const name of featuresNotLoaded(Object.keys(categoryValue), plan.now)) {
+        for (
+          const name of featuresNotLoaded(Object.keys(categoryValue), plan.now)
+        ) {
           try {
             RESET_WHEN_NOT_LOADED[name]?.();
           } catch (e) {
@@ -202,14 +246,66 @@ async function loadEnabledModules(
         }
       }
 
-      return plan.now.map((moduleName) =>
+      // Web panel windows only load panel-sidebar; it never waits.
+      const phases = categoryKey === "common" && !isWebPanelChild
+        ? planStartupPhases(plan.now, IDLE_FEATURES, startupProbe)
+        : { startup: plan.now, idle: [] };
+      for (const key of phases.idle) {
+        idle.push({ key, load: categoryValue[key] });
+      }
+
+      return phases.startup.map((moduleName) =>
         importModule(categoryValue[moduleName], moduleName)
       );
     },
   );
 
   const results = await Promise.all(promises);
-  return results.filter((m): m is LoaderModule => m !== null);
+  return {
+    modules: results.filter((m): m is LoaderModule => m !== null),
+    idle,
+  };
+}
+
+/** Resolves when the window is idle, or after `timeout` ms at the latest. */
+function whenIdle(timeout: number): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(() => resolve(), { timeout });
+    } else {
+      setTimeout(resolve, 0);
+    }
+  });
+}
+
+/**
+ * Imports and starts features that show nothing in the first frame, once the
+ * window is idle: one feature per idle slice, so none of them makes a long
+ * task, in the order the startup plan gave.
+ */
+async function startIdleModules(idle: readonly IdleModule[]): Promise<void> {
+  if (idle.length === 0) return;
+  await whenIdle(1500);
+  if (window.closed) return;
+  const imported = idle.map(({ key, load }) => importModule(load, key));
+  for (const pending of imported) {
+    const module = await pending;
+    if (!module) continue;
+    await whenIdle(500);
+    if (window.closed) return;
+    try {
+      await module.initBeforeSessionStoreInit?.();
+      await module.init?.();
+      if (module.default) new module.default();
+      _registerModuleLoadState(module.name, true);
+    } catch (e) {
+      console.error(`[noraneko] Failed to init module ${module.name}:`, e);
+      _registerModuleLoadState(module.name, false);
+    }
+  }
+  performance.mark("noraneko:loader:idle-initialized", {
+    detail: { modules: idle.map((m) => m.key) },
+  });
 }
 
 async function initializeModules(modules: LoaderModule[]) {
@@ -245,6 +341,4 @@ async function initializeModules(modules: LoaderModule[]) {
       _registerModuleLoadState(module.name, false);
     }
   }
-  _registerModuleLoadState("__init_all__", true);
-  await _rejectOtherLoadStates();
 }

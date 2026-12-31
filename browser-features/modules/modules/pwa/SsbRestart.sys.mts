@@ -132,7 +132,8 @@ export interface SsbRestartDependencies {
 const defaultDependencies: SsbRestartDependencies = {
   restarting: () => Services.startup.restarting,
   wasRestarted: () => Services.startup.wasRestarted,
-  enabled: () => Services.prefs.getBoolPref("floorp.browser.ssb.enabled", true),
+  enabled: () =>
+    Services.prefs.getBoolPref("floorp.browser.ssb.enabled", false),
   windows: currentWindows,
   read: () => Services.prefs.getStringPref(RESTART_PREF, ""),
   write: (value) => Services.prefs.setStringPref(RESTART_PREF, value),
