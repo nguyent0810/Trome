@@ -1,0 +1,49 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Sleep snapshot shown over a panel while it loads again
+   (panel-snapshot-gecko.ts). Added on first use only. */
+
+#panel-sidebar-browser-box {
+  position: relative;
+}
+
+.trome-wake-snapshot {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-color: var(--toolbar-bgcolor, Canvas);
+  background-repeat: no-repeat;
+  background-position: top left;
+  /* Dim layer over the picture (both set inline). */
+  background-size: 100% 100%, 100% auto;
+  opacity: 1;
+  transition: opacity 150ms ease-out;
+}
+
+.trome-wake-snapshot-gone {
+  opacity: 0;
+}
+
+.trome-wake-snapshot-label {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(20, 24, 22, 0.82);
+  color: #fff;
+  font: menu;
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trome-wake-snapshot {
+    transition: none;
+  }
+}
