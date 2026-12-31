@@ -37,6 +37,7 @@ import { searchBookmarks, isBookmarkCommand } from "./bookmark-provider.ts";
 import { getSocialCommands } from "./social/window-api.ts";
 import { isAppCommand, SOCIAL_CATEGORY } from "./social/social-apps.ts";
 import { getPageToolCommands } from "./page-tools/window-api.ts";
+import { importBrowserDataCommand } from "./import-command.ts";
 import type {
   CommandStepChoice,
   StepChoicesResult,
@@ -374,6 +375,7 @@ export function getPaletteCommands(win?: Window): PaletteCommand[] {
     ...tabCommands,
     ...gestureCommands,
     ...getPageToolCommands(win),
+    importBrowserDataCommand(),
     ...stepCommands,
     ...social.actions,
     ...social.apps,

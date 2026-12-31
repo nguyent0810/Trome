@@ -104,6 +104,75 @@
                 "days_one": "{{count}} day ago",
                 "days_other": "{{count}} days ago"
             }
+        },
+        "import": {
+            "card": {
+                "title": "Bring your data over from {{browser}}",
+                "titleGeneric": "Bring your data over from another browser",
+                "body_one": "Bookmarks, passwords, history · {{count}} profile",
+                "body_other": "Bookmarks, passwords, history · {{count}} profiles",
+                "open": "Choose profiles…",
+                "sync": "Sync with a Mozilla account",
+                "dismiss": "Hide this card"
+            },
+            "sheet": {
+                "title": "Import from another browser",
+                "close": "Close",
+                "profiles": "Profiles",
+                "selectAll": "Select all",
+                "selectNone": "Select none",
+                "isOpen": "{{browser}} is open",
+                "data": "Data",
+                "closeFirst": "Close {{browser}} before importing, or history and passwords may be locked.",
+                "cookies": "Website sign-ins (cookies) can't be brought over: you'll sign in to each site once, and your saved password fills in.",
+                "folders": "Each profile's bookmarks go into their own folder on the bookmarks toolbar.",
+                "empty": "No Chrome, Edge, Brave, Opera or Vivaldi data was found on this computer.",
+                "cancel": "Cancel",
+                "start": "Import",
+                "startCount_one": "Import {{count}} profile",
+                "startCount_other": "Import {{count}} profiles",
+                "retry": "Retry failed profiles",
+                "done": "Done",
+                "refused": {
+                    "busy": "Another import is running; wait for it to finish and try again.",
+                    "invalid": "The list of profiles changed. Close and reopen to see the new list."
+                },
+                "keepsRunning": "You can close this sheet or this tab: Trome keeps importing and shows the result when you open Home again."
+            },
+            "types": {
+                "bookmarks": "Bookmarks",
+                "passwords": "Passwords",
+                "history": "History",
+                "formdata": "Form data",
+                "payments": "Payment cards",
+                "extensions": "Extensions"
+            },
+            "status": {
+                "waiting": "Waiting",
+                "running": "Importing…",
+                "ok": "Done",
+                "partial": "Partly done",
+                "failed": "Couldn't import",
+                "close-browser": "Close {{browser}} and try again",
+                "error": "Something went wrong, try again",
+                "busy": "Another import is running"
+            },
+            "result": {
+                "count": "{{type}}: {{count}}",
+                "done": "{{type}}: done",
+                "failed": "{{type}}: failed",
+                "undecryptable": "{{type}}: couldn't decrypt"
+            },
+            "otherFolder": "Other bookmarks",
+            "csv": {
+                "text": "Chrome encrypts passwords in a newer way that Trome can't read directly. In Chrome, open chrome://password-manager/settings → Export passwords, then click “Choose CSV file”. Delete that file afterwards.",
+                "button": "Choose CSV file",
+                "running": "Importing…",
+                "done": "Added {{added}}, updated {{modified}} passwords",
+                "cancelled": "No file chosen",
+                "error": "Couldn't read that file. Choose the CSV file exported from Chrome.",
+                "busy": "Another import is running, try again later"
+            }
         }
     }
 }

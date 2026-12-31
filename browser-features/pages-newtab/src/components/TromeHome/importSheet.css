@@ -1,0 +1,180 @@
+/* "Bring your data over" sheet. Loaded with the sheet only. A plain modal
+   <dialog>: solid surface, dimmed backdrop without blur, no animation (the
+   running row says "Importing…" instead of spinning). */
+
+.trome-import-sheet {
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(640px, calc(100vh - 48px));
+  margin: auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--trome-border);
+  border-radius: 16px;
+  background: var(--dlm-surface);
+  color: var(--trome-text);
+  box-shadow: var(--trome-shadow);
+}
+.trome-import-sheet:not([open]) {
+  display: none;
+}
+.trome-import-sheet::backdrop {
+  background: rgb(4 16 12 / 0.45);
+}
+
+.trome-import-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px 6px 20px;
+}
+.trome-import-head h2 {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.trome-import-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 20px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.trome-import-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.trome-import-legend {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--trome-muted);
+}
+
+.trome-import-profile {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: 8px;
+}
+.trome-import-profile:hover {
+  background: var(--trome-surface-hover);
+}
+.trome-import-check {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.trome-import-check input,
+.trome-import-chip input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--dlm-accent);
+  flex: none;
+}
+
+.trome-import-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 1px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.trome-import-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--trome-muted);
+}
+
+.trome-import-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.trome-import-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--trome-border);
+  border-radius: 9px;
+  background: var(--trome-surface);
+  cursor: pointer;
+}
+.trome-import-chip:has(input:checked) {
+  border-color: color-mix(in srgb, var(--dlm-accent) 55%, transparent);
+}
+.trome-import-chip input {
+  margin-top: 0;
+}
+
+.trome-import-note {
+  display: flex;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--trome-surface);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--trome-muted);
+}
+.trome-import-note.trome-import-warn {
+  color: var(--trome-import-warn);
+}
+
+.trome-import-sheet {
+  --trome-import-warn: light-dark(#8A5300, #F0B35A);
+  --trome-import-bad: light-dark(#B42318, #FF9A8F);
+}
+.trome-import-warn {
+  color: var(--trome-import-warn);
+}
+.trome-import-bad {
+  color: var(--trome-import-bad);
+}
+
+.trome-import-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 20px 16px;
+  border-top: 1px solid var(--trome-border);
+}
+.trome-import-foot > .trome-card-link {
+  margin-right: auto;
+  margin-left: 0;
+}
+
+.trome-import-check:has(input:focus-visible) {
+  outline: 2px solid var(--trome-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.trome-import-chip:has(input:focus-visible) {
+  outline: 2px solid var(--trome-focus);
+  outline-offset: 2px;
+}

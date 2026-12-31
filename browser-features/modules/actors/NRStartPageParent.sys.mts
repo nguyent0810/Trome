@@ -5,6 +5,13 @@
 
 import { launchDevPorts } from "../common/dev-port-offset.ts";
 import { isTrustedStartPage } from "./NRStartPageGate.ts";
+import {
+  importPasswordsCsv,
+  importStatus,
+  jobStatus,
+  startImport,
+  writeCardState,
+} from "./NRStartPageImport.sys.mts";
 
 type RailEntry = { id: string; url: string; [key: string]: unknown };
 
@@ -189,6 +196,61 @@ export class NRStartPageParent extends JSWindowActorParent {
         break;
       }
 
+      case "NRStartPage:ImportStatus": {
+        let reply: unknown = { state: "", busy: false, profiles: [] };
+        try {
+          reply = await importStatus(message.data?.force === true);
+        } catch (e) {
+          console.error("[NRStartPageParent] Import status failed:", e);
+        }
+        this.replyTo("NRStartPage:ImportStatus", message.data, reply);
+        break;
+      }
+
+      case "NRStartPage:ImportStart": {
+        const reply = await startImport(message.data?.request ?? null);
+        this.replyTo("NRStartPage:ImportStart", message.data, reply);
+        break;
+      }
+
+      case "NRStartPage:ImportJob": {
+        const reply = jobStatus(message.data?.ack === true);
+        this.replyTo("NRStartPage:ImportJob", message.data, reply);
+        break;
+      }
+
+      case "NRStartPage:ImportPasswordsCsv": {
+        let reply: unknown = { status: "error" };
+        try {
+          const path = await this.pickCsvFile();
+          reply = path ? await importPasswordsCsv(path) : {
+            status: "cancelled",
+          };
+        } catch (e) {
+          console.error("[NRStartPageParent] CSV import failed:", e);
+        }
+        this.replyTo("NRStartPage:ImportPasswordsCsv", message.data, reply);
+        break;
+      }
+
+      case "NRStartPage:ImportSetState": {
+        const saved = writeCardState(message.data?.state);
+        this.replyTo("NRStartPage:ImportSetState", message.data, { saved });
+        break;
+      }
+
+      case "NRStartPage:OpenSync": {
+        try {
+          const win = this.browsingContext?.topChromeWindow as
+            | (Window & { openPreferences?: (pane: string) => void })
+            | null;
+          win?.openPreferences?.("paneSync");
+        } catch (e) {
+          console.error("[NRStartPageParent] Opening sync failed:", e);
+        }
+        break;
+      }
+
       case "NRStartPage:GetFolderPathFromDialog": {
         const folderPicker = Cc["@mozilla.org/filepicker;1"].createInstance(
           Ci.nsIFilePicker,
@@ -329,6 +391,23 @@ export class NRStartPageParent extends JSWindowActorParent {
         break;
       }
     }
+  }
+
+  /** The CSV (or TSV) file the user picks, or null when cancelled. */
+  private async pickCsvFile(): Promise<string | null> {
+    const picker = Cc["@mozilla.org/filepicker;1"].createInstance(
+      Ci.nsIFilePicker,
+    );
+    picker.init(
+      this.browsingContext as BrowsingContext,
+      "Trome",
+      Ci.nsIFilePicker.modeOpen as number,
+    );
+    picker.appendFilter("CSV", "*.csv; *.tsv");
+    const result = await new Promise((resolve) => picker.open(resolve));
+    if (result !== picker.returnOK || !picker.file) return null;
+    const path = picker.file.path;
+    return /\.(csv|tsv)$/i.test(path) ? path : null;
   }
 
   fileToDataURL(file: nsIFile): string | null {

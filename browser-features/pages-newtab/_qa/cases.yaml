@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MPL-2.0
+area: newtab
+items:
+  - id: import-from-chrome
+    spec: browser-features/pages-newtab/test/trome/importCard.test.ts
+    purpose: Trome Home offers a "Bring your data over from Chrome" card while another Chromium browser has profiles, imports the checked profiles one by one with bookmarks in one folder per profile, says that website sign-ins do not transfer, and hides the card once done or dismissed.
+    modes: [pr, stable]
+    targets: [windows-x64]
+    exclusions: {linux-x64: "Needs a Chrome profile fixture; the import logic is the same and covered by NRStartPageImportService.test.mts", linux-arm64: "Same as linux-x64", macos-arm64: "Chrome passwords on macOS ask for Keychain access, which an unattended run cannot answer", macos-x64: "Same as macos-arm64"}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, navigate]
+    expect: {ready: true, loaded: true}
+    observation: In a fresh profile, copy a fake Chrome "User Data" folder (Local State listing two profiles, each with a Bookmarks file) into a throwaway Windows account or point LOCALAPPDATA at it, open Trome Home and check the card reads "Chuyển dữ liệu từ Chrome · 2 hồ sơ". Open the sheet, keep both profiles and the default types, press "Nhập 2 hồ sơ" and check each row ends "Xong", the bookmarks toolbar has "Chrome — <profile>" folders and the card is gone on the next Home. Reopen with about:home#import and check the sheet still opens. Coverage gap - no QA operation reads bookmarks or the card state; importCard.test.ts and NRStartPageImportService.test.mts check them with stubs and a fixture folder. Never use the tester's real Chrome profile.
+    cleanup: Quit Trome, discard the profile and the fake Chrome folder.

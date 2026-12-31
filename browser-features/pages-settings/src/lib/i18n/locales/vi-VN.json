@@ -1282,6 +1282,10 @@
             "addressBar": {
                 "label": "Thanh địa chỉ và tìm kiếm",
                 "description": "Gợi ý và công cụ tìm kiếm (cài đặt Firefox)."
+            },
+            "importData": {
+                "label": "Nhập từ Chrome…",
+                "description": "Mang dấu trang, mật khẩu, lịch sử từ Chrome, Edge, Brave… sang; mỗi trang chỉ cần đăng nhập lại một lần"
             }
         }
     }

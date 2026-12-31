@@ -1286,6 +1286,10 @@
             "addressBar": {
                 "label": "Address bar and search",
                 "description": "Suggestions and search engines (Firefox settings)."
+            },
+            "importData": {
+                "label": "Import from Chrome…",
+                "description": "Bring bookmarks, passwords and history over from Chrome, Edge, Brave…; sign in to each site once"
             }
         }
     }
