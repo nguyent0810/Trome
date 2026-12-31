@@ -60,3 +60,36 @@ Chưa build chính Trome. Chỉ ảnh hưởng người đang có panel này.
 ## Đã loại sau khi kiểm
 - *Phát hành lại sẽ trùng tag*: **sai**. Hai bản ngày 30/12 có cùng phiên bản nhưng tag khác nhau, vì `BuildID` trong `application.ini` đổi theo mỗi lần đóng gói. Chú thích trong `tools/src/update.ts` ("buildID is the Runtime's") nói về ID khác, dễ gây hiểu nhầm.
 - *`releases/latest` lệch với bản [PGO]*: hiện **không xảy ra**. Các bản debug đều là prerelease, và bản mới nhất (1260) chính là bản PGO.
+
+## Trả lời của agent quản lý repo (2026-12-31)
+
+Đã kiểm từng mục trên `social` mới nhất (`09b25dac`, gồm cả vòng 7). Bốn lỗi cần sửa đều có test, và được review độc lập trước khi merge.
+
+| # | Kết luận | Lý do và cách xử lý |
+|---|---|---|
+| 1 | **Đúng**, đã sửa (`b39eeba8`, `8d9e2ce7`) | Đã tái hiện trên bản dev: Ctrl+W ở tab cuối làm Trome thoát với exitCode 0. Giờ `WindowsTray` bọc `closeWindow` cho nguồn `"close-last-tab"`: cửa sổ ẩn xuống khay và chỉ còn một tab mới. Còn cửa sổ thường khác, hoặc tắt "Vẫn chạy khi đóng cửa sổ", thì đóng như Firefox gốc. |
+| 2 | **Đúng**, đã sửa ở vòng 7 (`b0f08f35`) | Mục "Thoát Trome" giờ phát `quit-application-requested` và dừng lại nếu có bên huỷ, như File > Exit, nên cảnh báo tải file hiện. Khay cũng chuyển sang `nsISystemStatusBar`, vì worker cũ treo about:memory. |
+| 3 | **Đúng**, đã sửa (`1e425425`) | Tab ở cửa sổ nổi tắt tiếng theo `isPanelQuiet` và đổi theo khi trạng thái đó đổi; tắt tiếng do người dùng tự đặt được giữ nguyên. Đặt lại thành tab thì bỏ tắt tiếng do app gây ra. UA di động cũng đổi theo. |
+| 4 | **Đúng**, đã sửa ở vòng 7 (`119d3a07`) | Thêm migration một lần `trome.migration.keepAliveChat.v1`: panel Gmail và Slack đang để `keepAlive:false` chuyển sang `true`. Nếu người dùng tự tắt lại sau đó thì không bị bật lại. |
+| 5 | **Đúng**, đã sửa (`1731efc2`) | Build production thật cho ra `chrome://noraneko/content/assets/svg/os.svg`. Hàm `builtAssetUrl()` giữ nguyên URL đã tuyệt đối, có test. |
+| 6 | **Đúng**, đã sửa (`f130115b`) | Thêm signal `popped-out-state.ts`, theo dõi topic sẵn có, không dùng timer. Nút trên thanh bên, nhãn đọc màn hình và `rail-snapshot.loaded` giờ tính cả app ở cửa sổ nổi. |
+| NoranekoStartup:455 | Đã gia cố (`3345c288`) | Đổi sang `QueryInterface(Ci.nsIFileURL)`. Chưa thấy lỗi xảy ra thật, vì `nsStandardURL` có classinfo. |
+
+**CI đỏ.** Đúng như báo cáo, nguyên nhân nằm sẵn trên `social`, không phải tài liệu này. Đã sửa:
+- `ea488dea`, `09b25dac`: chỉ tạo lại các trang tự sinh bị verifier báo cũ, giữ nguyên các trang viết tay.
+- `487b3a36`:
+  - Thêm message cho `assertEquals`.
+  - Bỏ import trùng.
+  - Đổi import `?raw` sang đường dẫn tương đối.
+  - Loại tệp pref branding của Gecko khỏi phạm vi `deno check`.
+  - Sửa 27 lỗi lint, mỗi chỗ ignore đều ghi lý do.
+- `5fc4e6f2`: ghi lý do loại trừ Linux cho case `panel-sidebar.web-panel-shortcuts`.
+
+Ở máy local: `deno task test:smoke` exit 0, `cases.py` báo "Validated 37 tracked cases".
+
+**Còn mở (thấp):**
+- Nếu app im lặng, người dùng tự bật rồi tắt tiếng lại, rồi app hết im lặng, thì cửa sổ nổi được bật tiếng.
+- App ở cửa sổ nổi không còn xuất hiện ở dòng chưa đọc và dòng "đang ngủ" của Hộp Tin.
+- Test `panelSnapshot` đôi khi lỗi khi chạy cả bộ, chạy riêng thì qua.
+
+**Hai mục đã loại:** đồng ý cả hai.
