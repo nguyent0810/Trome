@@ -78,7 +78,9 @@ export function Background() {
       (type === "random" || type === "folderPath") &&
       slideshowInterval > 0
     ) {
-      const intervalId = setInterval(async () => {
+      // A hidden (preloaded) New Tab changes no image and holds no timer.
+      let intervalId: ReturnType<typeof setInterval> | undefined;
+      const advance = async () => {
         if (isTransitioningRef.current) {
           return;
         }
@@ -99,9 +101,18 @@ export function Background() {
         } else {
           isTransitioningRef.current = false;
         }
-      }, slideshowInterval * 1000);
+      };
+      const onVisibility = () => {
+        clearInterval(intervalId);
+        intervalId = document.visibilityState === "visible"
+          ? setInterval(advance, slideshowInterval * 1000)
+          : undefined;
+      };
+      onVisibility();
+      document.addEventListener("visibilitychange", onVisibility);
 
       return () => {
+        document.removeEventListener("visibilitychange", onVisibility);
         clearInterval(intervalId);
         if (timeoutId) {
           clearTimeout(timeoutId);
