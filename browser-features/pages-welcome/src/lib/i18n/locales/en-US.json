@@ -21,12 +21,12 @@
       "blocking": "Open with my blocker settings",
       "support": "Allow ads to support Floorp"
     },
-    "supportNotice": "This is a draft choice. It takes effect when you press “Start using Floorp” on the next page. Closing setup before then keeps your current settings.",
+    "supportNotice": "This is a draft choice. It takes effect when you press “Start using Trome” on the next page. Closing setup before then keeps your current settings.",
     "steps": [
       "Welcome",
       "Language",
       "Features",
-      "Trome Hub",
+      "Trome Settings",
       "Appearance",
       "Privacy",
       "Finish"
@@ -48,14 +48,14 @@
         "hint": "You can adjust these features in Settings later."
       },
       {
-        "title": "Your settings,\nin {{productName}} Hub.",
+        "title": "Your settings,\nin {{productName}} Settings.",
         "description": "Adjust {{productName}} features in one place.",
         "hint": "You can open it any time after setup."
       },
       {
         "title": "Make appearance\nand search your own.",
         "description": "Choose light or dark and the search engine you use every day.",
-        "hint": "You can change them later in {{productName}} Hub or Firefox Settings."
+        "hint": "You can change them later in {{productName}} Settings or Firefox Settings."
       },
       {
         "title": "Choose your\nprivacy level.",
@@ -105,7 +105,7 @@
         "description": "Shortcuts to frequently used actions"
       }
     ],
-    "openHub": "Open {{productName}} Hub",
+    "openHub": "Open {{productName}} Settings",
     "openPreferences": "Open Firefox Settings",
     "newTab": "Opens in a new tab.",
     "hubAddress": "You can also enter about:hub in the address bar.",
@@ -118,7 +118,7 @@
     "defaultTitle": "Make {{productName}} your everyday browser",
     "defaultHint": "Set links to open in {{productName}}.",
     "getStarted": "Start using {{productName}}",
-    "finishNotice": "You can change any of these choices later in {{productName}} Hub."
+    "finishNotice": "You can change any of these choices later in {{productName}} Settings."
   },
   "releaseNotes": {
     "prompt": {
@@ -160,8 +160,8 @@
     "languageSupport": "Language Support",
     "features": "Features",
     "featureIntroduction": "Feature Introduction",
-    "hub": "{{productName}} Hub",
-    "hubIntro": "About {{productName}} Hub",
+    "hub": "{{productName}} Settings",
+    "hubIntro": "About {{productName}} Settings",
     "customize": "Customize",
     "initialSettings": "Initial Settings",
     "complete": "Complete",
@@ -170,13 +170,13 @@
     "privacy": "Privacy"
   },
   "hubPage": {
-    "title": "About {{productName}} Hub",
+    "title": "About {{productName}} Settings",
     "subtitle": "A central place for {{productName}}-specific settings.",
-    "sectionTitle": "{{productName}} Hub",
-    "description": "{{productName}} Hub is a dedicated settings center for {{productName}}-specific options. You can open it by navigating to 'about:hub'. It can also be accessed from the left sidebar of Firefox's settings page at 'about:preferences'.",
+    "sectionTitle": "{{productName}} Settings",
+    "description": "{{productName}} Settings is a dedicated settings center for {{productName}}-specific options. You can open it by navigating to 'about:hub'. It can also be accessed from the left sidebar of Firefox's settings page at 'about:preferences'.",
     "openHub": "Open about:hub",
     "openPreferences": "Open Settings (about:preferences)",
-    "tip": "Tip: You can also access {{productName}} Hub from the Firefox settings sidebar.",
+    "tip": "Tip: You can also access {{productName}} Settings from the Firefox settings sidebar.",
     "features": {
       "dedicated": "Dedicated {{productName}} settings center",
       "accessible": "Accessible from about:hub or Firefox settings",
@@ -185,7 +185,7 @@
   },
   "customize": {
     "title": "Customize {{productName}}",
-    "description": "Customize to your preferred settings. You can always change them later from the {{productName}} Hub or settings page.",
+    "description": "Customize to your preferred settings. You can always change them later from {{productName}} Settings or settings page.",
     "appearance": {
       "title": "Appearance Settings",
       "description": "You can customize {{productName}}'s appearance to your preference. Choose a light or dark theme, or have it automatically switch based on your system settings."
@@ -207,8 +207,8 @@
       "noEnginesFound": "No search engines found."
     },
     "floorpHub": {
-      "title": "{{productName}} Hub",
-      "description": "{{productName}} Hub is a dedicated settings center for {{productName}}-specific options. You can open it by navigating to 'about:hub'. It can also be accessed from the left sidebar of Firefox's settings page at 'about:preferences'.",
+      "title": "{{productName}} Settings",
+      "description": "{{productName}} Settings is a dedicated settings center for {{productName}}-specific options. You can open it by navigating to 'about:hub'. It can also be accessed from the left sidebar of Firefox's settings page at 'about:preferences'.",
       "openHub": "Open about:hub",
       "openPreferences": "Open Settings (about:preferences)"
     }
@@ -341,7 +341,7 @@
       "follow": "Follow",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
-      "about": "Floorp documentation",
+      "about": "Floorp documentation (upstream)",
       "copyright": "Trome — based on Floorp (MPL-2.0)"
     }
   },

@@ -1,6 +1,6 @@
 {
   "aboutDialog": {
-    "ariaLabel": "About Floorp",
+    "ariaLabel": "About Trome",
     "version": "Version",
     "channel": {
       "nightly": "Nightly",
@@ -35,12 +35,12 @@
     },
     "links": {
       "releaseNotes": "Release Notes",
-      "help": "Floorp Help",
+      "help": "Firefox Help",
       "feedback": "Submit Feedback",
       "licensing": "License",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy"
     },
-    "trademark": "The name Floorp is a trademark in Japan."
+    "trademark": "Trome is a personal build of Floorp and Firefox and is not affiliated with either project. Floorp is a trademark in Japan; Firefox is a trademark of the Mozilla Foundation."
   }
 }
