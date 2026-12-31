@@ -72,7 +72,7 @@ async function waitFor(check: () => boolean, label: string): Promise<void> {
 
 /** An alerts service that "clicks" every notification it is asked to show. */
 function installClickingAlerts(): { shown(): number; restore(): void } {
-  const registrar = Components.manager.QueryInterface(
+  const registrar = Components.manager.QueryInterface!(
     Ci.nsIComponentRegistrar,
   ) as unknown as {
     contractIDToCID(contract: string): unknown;
@@ -186,7 +186,7 @@ async function testWorkerWindowsOpenTheirPanel(): Promise<void> {
   Services.perms.addFromPrincipal(
     principal,
     "desktop-notification",
-    Services.perms.ALLOW_ACTION,
+    Services.perms.ALLOW_ACTION ?? 1,
   );
   const alerts = installClickingAlerts();
   const notifier = Cc["@mozilla.org/push/Notifier;1"].getService(

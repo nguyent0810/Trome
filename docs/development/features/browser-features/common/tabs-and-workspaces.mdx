@@ -1,7 +1,7 @@
 ---
 title: "Tabs & Workspaces"
 sidebar_label: "Tabs & Workspaces"
-floorp_commit: "d63287a47fedee13db50dd4da56798400da392c6"
+floorp_commit: "3687b3f1edc32cd508cfe21df026e6d3e9d0becd"
 generated: true
 ---
 # Tabs & Workspaces
@@ -14,7 +14,7 @@ Tab, tab strip, workspace, split-view, closed-tab, and tab-unloading related chr
 |---|---|---|---|
 | split-view | `browser-features/chrome/common/split-view/index.ts` | `default class SplitView`, `init` | Owns the split view feature through the SplitView chrome component and wires `split-view-manager`. |
 | tab | `browser-features/chrome/common/tab/index.ts` | `default class Tab`, `init` | Owns the tab feature through the Tab chrome component and wires `scroll`, `openPosition`, `sizeSpecification`. |
-| tab-auto-unload | `browser-features/chrome/common/tab-auto-unload/index.ts` | `default class TabAutoUnload`, `init` | Owns the tab auto unload feature through the TabAutoUnload chrome component. |
+| tab-auto-unload | `browser-features/chrome/common/tab-auto-unload/index.ts` | `default class TabAutoUnload`, `init` | Smart tab sleep: the Gecko side. This file only reads tab state off Gecko, keeps a sparse timer and discards tabs. Which tabs sleep is decided in `decision.ts`, and the prefs are read in `settings.ts`; both are pure and tested. |
 | tab-refresh | `browser-features/chrome/common/tab-refresh/index.ts` | `default class TabRefresh`, `init` | Owns the tab refresh feature through the TabRefresh chrome component and wires `controller`. |
 | tabbar | `browser-features/chrome/common/tabbar/index.ts` | `default class TabBar`, `init`, `initBeforeSessionStoreInit` | Owns the tabbar feature through the TabBar chrome component and wires `multirow-tabbar/multirow-tabbar`, `tabbbar-style/tabbar-style`, `tabbbar-style/tabbar-style-element`. |
 | undo-closed-tab | `browser-features/chrome/common/undo-closed-tab/index.ts` | `default class UndoClosedTab`, `init` | Owns the undo closed tab feature through the UndoClosedTab chrome component and wires `styleElem`. |

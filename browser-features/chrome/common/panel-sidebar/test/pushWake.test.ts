@@ -55,7 +55,11 @@ export async function runAllTests(): Promise<void> {
       name: "only Telegram sleeps early by default",
       fn() {
         const early = socialPresetPanels().filter((p) => isPushWake(p));
-        assertEquals(early.map((p) => p.id).join(","), "social-telegram");
+        assertEquals(
+          early.map((p) => p.id).join(","),
+          "social-telegram",
+          "only the Telegram preset",
+        );
         assert(isPushWake(telegram), "preset Telegram");
         assert(
           isPushWake(panel("added", { url: "https://web.telegram.org/k/" })),
@@ -80,11 +84,11 @@ export async function runAllTests(): Promise<void> {
     {
       name: "sleep minutes",
       fn() {
-        assertEquals(DEFAULT_PUSH_SLEEP_MINUTES, 5);
-        assertEquals(pushSleepMs(5), 300_000);
+        assertEquals(DEFAULT_PUSH_SLEEP_MINUTES, 5, "default is 5 minutes");
+        assertEquals(pushSleepMs(5), 300_000, "minutes to ms");
         assertEquals(pushSleepMs(0), 0, "0 turns early sleep off");
-        assertEquals(pushSleepMs(-1), 0);
-        assertEquals(pushSleepMs(Number.NaN), 0);
+        assertEquals(pushSleepMs(-1), 0, "negative is off");
+        assertEquals(pushSleepMs(Number.NaN), 0, "NaN is off");
         assertEquals(
           pushSleepMs(10_000_000),
           24 * 60 * 60_000,
@@ -95,7 +99,11 @@ export async function runAllTests(): Promise<void> {
     {
       name: "a hidden push app unloads after the push delay, kept or not",
       fn() {
-        assertEquals(hiddenUnloadMs(telegram, null, config, 5), 300_000);
+        assertEquals(
+          hiddenUnloadMs(telegram, null, config, 5),
+          300_000,
+          "hidden Telegram unloads after the push delay",
+        );
         assertEquals(
           hiddenUnloadMs(telegram, "social-telegram", config, 5),
           0,
@@ -133,11 +141,20 @@ export async function runAllTests(): Promise<void> {
       fn() {
         const kept = panel("wa", { keepAlive: true });
         assertEquals(hiddenUnloadMs(kept, null, config, 5), 0, "kept");
-        assertEquals(hiddenUnloadMs(panel("fb"), null, config, 5), 600_000);
-        assertEquals(hiddenUnloadMs(undefined, null, config, 5), 0);
+        assertEquals(
+          hiddenUnloadMs(panel("fb"), null, config, 5),
+          600_000,
+          "ordinary app uses the normal delay",
+        );
+        assertEquals(
+          hiddenUnloadMs(undefined, null, config, 5),
+          0,
+          "deleted panel",
+        );
         assertEquals(
           hiddenUnloadMs(panel("s", { type: "static" }), null, config, 5),
           0,
+          "built-in panels never",
         );
       },
     },
@@ -159,14 +176,20 @@ export async function runAllTests(): Promise<void> {
         assertEquals(
           scopeOrigin("https://web.telegram.org/a/"),
           "https://web.telegram.org",
+          "path dropped",
         );
         assertEquals(
           scopeOrigin("https://chat.zalo.me:8443/x"),
           "https://chat.zalo.me:8443",
+          "port kept",
         );
-        assertEquals(scopeOrigin("moz-extension://abc/"), null);
-        assertEquals(scopeOrigin(""), null);
-        assertEquals(scopeOrigin(null), null);
+        assertEquals(
+          scopeOrigin("moz-extension://abc/"),
+          null,
+          "not a web origin",
+        );
+        assertEquals(scopeOrigin(""), null, "empty scope");
+        assertEquals(scopeOrigin(null), null, "no scope");
       },
     },
     {
@@ -182,8 +205,13 @@ export async function runAllTests(): Promise<void> {
         assertEquals(
           woken("https://web.telegram.org/a/", 11),
           "social-telegram",
+          "sleeping panel of the origin and container",
         );
-        assertEquals(woken("https://web.telegram.org/k/", 12), "tg-2");
+        assertEquals(
+          woken("https://web.telegram.org/k/", 12),
+          "tg-2",
+          "second container",
+        );
         assertEquals(woken("https://web.telegram.org/", 0), "", "no container");
         assertEquals(woken("https://telegram.org/", 11), "", "other origin");
         loaded.add("social-telegram");
@@ -192,7 +220,7 @@ export async function runAllTests(): Promise<void> {
           "",
           "a loaded page shows its own unread count",
         );
-        assertEquals(woken("not a scope", 11), "");
+        assertEquals(woken("not a scope", 11), "", "bad scope");
       },
     },
     {
@@ -210,7 +238,11 @@ export async function runAllTests(): Promise<void> {
         const loaded = new Set<string>();
         const pick = (origin: string, uc: number) =>
           panelForOpenWindow(panels, origin, uc, (id) => loaded.has(id));
-        assertEquals(pick("https://web.telegram.org", 11), "social-telegram");
+        assertEquals(
+          pick("https://web.telegram.org", 11),
+          "social-telegram",
+          "Telegram panel",
+        );
         assertEquals(pick("https://web.telegram.org", 0), null, "container");
         assertEquals(pick("https://example.org", 11), null, "no panel");
         assertEquals(

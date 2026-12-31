@@ -173,7 +173,9 @@ export class CPanelSidebar {
       const [, setWindowHidden] = this.windowHidden;
       const onWindowVisibility = () => setWindowHidden(isWindowHidden());
       document?.addEventListener("visibilitychange", onWindowVisibility);
+      // deno-lint-ignore no-window-prefix -- sizemodechange/occlusionstatechange fire on the chrome Window.
       window.addEventListener("sizemodechange", onWindowVisibility);
+      // deno-lint-ignore no-window-prefix
       window.addEventListener("occlusionstatechange", onWindowVisibility);
       createEffect(() => {
         panelSidebarData();
@@ -233,7 +235,9 @@ export class CPanelSidebar {
         );
         stopPushDots();
         document?.removeEventListener("visibilitychange", onWindowVisibility);
+        // deno-lint-ignore no-window-prefix -- same chrome Window listeners as above.
         window.removeEventListener("sizemodechange", onWindowVisibility);
+        // deno-lint-ignore no-window-prefix
         window.removeEventListener("occlusionstatechange", onWindowVisibility);
         for (const timer of this.idleTimers.values()) clearTimeout(timer);
         this.idleTimers.clear();

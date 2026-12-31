@@ -11,6 +11,7 @@
 const LATIN = /\p{Script=Latin}/u;
 const MARK = /\p{M}/u;
 const MARKS = /\p{M}/gu;
+// deno-lint-ignore no-control-regex -- the whole ASCII range, NUL included, is intended.
 const ASCII = /^[\x00-\x7f]*$/;
 
 /** Labels repeat across keystrokes; fold each one once. */

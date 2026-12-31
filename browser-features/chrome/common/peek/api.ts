@@ -25,7 +25,6 @@ function ensureStyle(doc: Document): void {
 }
 
 function createWindowController(win: Window): PeekController {
-  let controller: PeekController;
   type GeckoKeyEvent = KeyboardEvent & {
     isReplyEventFromRemoteContent?: boolean;
     isWaitingReplyFromRemoteContent?: boolean;
@@ -53,7 +52,7 @@ function createWindowController(win: Window): PeekController {
       event.stopPropagation();
     }
   };
-  controller = createPeekController({
+  const controller: PeekController = createPeekController({
     isEnabled: () => Services.prefs.getBoolPref(PEEK_ENABLED_PREF, true),
     createView(actions: PeekViewActions): PeekView {
       ensureStyle(win.document);

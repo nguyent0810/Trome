@@ -118,7 +118,9 @@ items:
     purpose: Alt+1...9 (Ctrl+Option on macOS, none on Linux) opens the n-th web panel of the rail, and pressing it again closes it; a digit past the last panel passes through; existing custom shortcuts are kept.
     modes: [pr, stable]
     targets: [windows-x64, macos-arm64, macos-x64]
-    exclusions: {}
+    exclusions:
+      linux-x64: No default panel shortcuts on Linux, where Firefox keeps Alt+digit for tab switching.
+      linux-arm64: No default panel shortcuts on Linux, where Firefox keeps Alt+digit for tab switching.
     required: true
     automation: auto
     fixture: fresh

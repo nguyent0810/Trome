@@ -131,10 +131,12 @@ export function initSplitEntryButton(): void {
   // An effect owned by the split-view feature: disposed with it.
   addI18nObserver(() => syncButton());
   // The global observer and listener must not outlive this window.
+  // deno-lint-ignore no-window-prefix -- tied to this chrome Window's lifetime.
   window.addEventListener("unload", destroySplitEntryButton, { once: true });
 }
 
 export function destroySplitEntryButton(): void {
+  // deno-lint-ignore no-window-prefix -- tied to this chrome Window's lifetime.
   window.removeEventListener("unload", destroySplitEntryButton);
   try {
     Services.obs.removeObserver(commandObserver, WIDGET_COMMAND_TOPIC);

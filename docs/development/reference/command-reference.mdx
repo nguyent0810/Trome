@@ -1,7 +1,7 @@
 ---
 title: "Command Reference"
 sidebar_label: "Commands"
-floorp_commit: "1af755c84963a9d2e2b35e7d5ad4930e38e24967"
+floorp_commit: "3687b3f1edc32cd508cfe21df026e6d3e9d0becd"
 generated: true
 ---
 # Command Reference
@@ -39,6 +39,16 @@ deno task app-shim:test
 Implementation: `deno test --allow-read --allow-write --allow-run=git libs/pwa/appRegistry.test.ts libs/pwa/bundleRecovery.test.ts`
 
 Source: `deno.json:61`
+
+### `deno task check:bundle-budget`
+
+```bash
+deno task check:bundle-budget
+```
+
+Implementation: `deno run --allow-read tools/src/bundle_budget.ts`
+
+Source: `deno.json:84`
 
 ### `deno task design-matrix`
 
@@ -248,7 +258,7 @@ deno task test:docs-pipeline
 
 Implementation: `deno test --allow-read --allow-write --allow-net=127.0.0.1 tools/docs-pipeline/`
 
-Source: `deno.json:84`
+Source: `deno.json:85`
 
 ### `deno task test:firefox-tests`
 
@@ -278,7 +288,7 @@ deno task test:integration
 
 Implementation: `deno task test && deno task test:os-api --quick`
 
-Source: `deno.json:92`
+Source: `deno.json:93`
 
 ### `deno task test:os-api`
 
@@ -288,7 +298,7 @@ deno task test:os-api
 
 Implementation: `deno run -A tools/os-test/verify_os_server_full.ts`
 
-Source: `deno.json:87`
+Source: `deno.json:88`
 
 ### `deno task test:os-api:effects`
 
@@ -298,7 +308,7 @@ deno task test:os-api:effects
 
 Implementation: `deno run -A tools/os-test/test-enhanced-effects.ts`
 
-Source: `deno.json:91`
+Source: `deno.json:92`
 
 ### `deno task test:os-api:local-page`
 
@@ -308,7 +318,7 @@ deno task test:os-api:local-page
 
 Implementation: `deno run -A tools/os-test/test-with-local-page.ts`
 
-Source: `deno.json:90`
+Source: `deno.json:91`
 
 ### `deno task test:os-api:network-idle`
 
@@ -318,7 +328,7 @@ deno task test:os-api:network-idle
 
 Implementation: `deno run -A tools/os-test/verify_network_idle_rigorous.ts`
 
-Source: `deno.json:89`
+Source: `deno.json:90`
 
 ### `deno task test:os-api:wrapper`
 
@@ -328,7 +338,7 @@ deno task test:os-api:wrapper
 
 Implementation: `deno run -A tools/os-test/run_verify_os_server_full_wrapper.ts`
 
-Source: `deno.json:88`
+Source: `deno.json:89`
 
 ### `deno task test:smoke`
 
@@ -338,7 +348,7 @@ deno task test:smoke
 
 Implementation: `deno run -A tools/src/smoke_runner.ts`
 
-Source: `deno.json:85`
+Source: `deno.json:86`
 
 ### `deno task test:tab-stacks-session`
 
@@ -348,7 +358,7 @@ deno task test:tab-stacks-session
 
 Implementation: `deno run -A tools/tab-stacks-session-regression.ts`
 
-Source: `deno.json:86`
+Source: `deno.json:87`
 
 ## feles-build Commands
 
