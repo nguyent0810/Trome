@@ -297,26 +297,6 @@ export async function getDisabledHeavyFeatures(): Promise<
   }
 }
 
-interface ClearablePrefs {
-  clearUserPref?(name: string): void;
-}
-
-/**
- * Removes the disabled list once it is empty, so the pref does not linger
- * in prefs.js. The page RPC has no clear call, so this works where the page
- * reaches Services directly (about:hub); elsewhere an empty array, which the
- * loader reads the same way, stays behind.
- */
-function clearDisabledPref(): boolean {
-  const prefs = (globalThis as { Services?: { prefs?: ClearablePrefs } })
-    .Services?.prefs;
-  if (typeof prefs?.clearUserPref !== "function") {
-    return false;
-  }
-  prefs.clearUserPref(FEATURES_DISABLED_PREF);
-  return true;
-}
-
 /**
  * Turns one heavy feature on or off for the next start. Written with
  * compare-and-set so a concurrent edit is retried, not overwritten.
@@ -328,9 +308,8 @@ export async function setHeavyFeatureEnabled(
   for (let attempt = 0; attempt < 8; attempt++) {
     const existing = await rpc.getStringPref(FEATURES_DISABLED_PREF);
     const next = withHeavyFeature(parseDisabledModules(existing), id, on);
-    if (next.length === 0 && clearDisabledPref()) {
-      return [];
-    }
+    // An empty list is written as "[]", never cleared: clearing would bring
+    // back the default disabled list (features that ship off).
     const { updated } = await rpc.compareAndSetStringPref(
       FEATURES_DISABLED_PREF,
       existing,

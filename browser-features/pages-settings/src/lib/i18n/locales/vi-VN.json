@@ -1203,6 +1203,10 @@
             }
         },
         "items": {
+            "compactMode": {
+                "label": "Chế độ gọn khi mở cửa sổ mới",
+                "description": "Cửa sổ mới ẩn cột thẻ và thanh trên; rê chuột ra mép để hiện lại. Ctrl+Alt+C bật hoặc tắt bất cứ lúc nào."
+            },
             "verticalTabs": {
                 "label": "Thẻ dọc",
                 "description": "Thẻ xếp thành cột bên trái. Tắt để thẻ nằm ngang phía trên."

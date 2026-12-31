@@ -14,6 +14,7 @@ export type TromeGroupId =
 /** Switches on the Trome page; each drives an existing setting. */
 export type TromeSwitchId =
   | "verticalTabs"
+  | "compactMode"
   | "appRail"
   | "appSleepOnClose"
   | "peek"

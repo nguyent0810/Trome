@@ -20,6 +20,7 @@ export const TROME_GROUPS: readonly TromeGroup[] = [
     id: "appearance",
     items: [
       { kind: "switch", id: "verticalTabs" },
+      { kind: "switch", id: "compactMode", optional: true },
       { kind: "link", id: "design", to: "/features/design" },
       {
         kind: "link",

@@ -31,6 +31,12 @@ export const PEEK_PREF = "trome.peek.enabled";
  * rest of an address, that Backspace deletes the selection instead, so
  * "dd" becomes "dđ". Turning autofill off is the fix that does not guess.
  */
+/**
+ * Compact mode (Ctrl+Alt+C hides the tab column and top bar): this pref says
+ * whether new windows start compact. Optional: hidden when the pref is
+ * missing.
+ */
+export const COMPACT_MODE_PREF = "floorp.zenmode.enabled";
 export const URL_AUTOFILL_PREF = "browser.urlbar.autoFill";
 
 /** A plain boolean pref. `fallback` is used when the pref has no value. */
@@ -80,4 +86,5 @@ export const TROME_SWITCHES: Record<TromeSwitchId, TromeSwitchAdapter> = {
   },
   keyboardShortcuts: boolPref("floorp.keyboardshortcut.enabled", true),
   urlAutofill: boolPref(URL_AUTOFILL_PREF, true),
+  compactMode: boolPref(COMPACT_MODE_PREF, null),
 };

@@ -1207,6 +1207,10 @@
             }
         },
         "items": {
+            "compactMode": {
+                "label": "Compact mode in new windows",
+                "description": "New windows hide the tab column and top bar; move the pointer to the edge to show them. Ctrl+Alt+C toggles it any time."
+            },
             "verticalTabs": {
                 "label": "Vertical tabs",
                 "description": "Tabs in a column on the left. Turn off for tabs along the top."
