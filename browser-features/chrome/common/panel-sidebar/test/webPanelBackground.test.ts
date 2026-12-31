@@ -42,6 +42,12 @@ type TitledBrowser = WebPanelBrowserElement & {
   docShellIsActive?: boolean;
 };
 
+/** The process priority hint of a panel page; null when not remote. */
+const priorityHintOf = (browser: TitledBrowser): boolean | null =>
+  (browser as unknown as {
+    frameLoader?: { remoteTab?: { priorityHint: boolean } | null } | null;
+  }).frameLoader?.remoteTab?.priorityHint ?? null;
+
 async function waitFor(check: () => boolean, label: string): Promise<void> {
   for (let attempt = 0; attempt < 300; attempt++) {
     if (check()) return;
@@ -110,6 +116,11 @@ async function testHiddenPanelRunsInBackground(): Promise<void> {
       "hidden panel runs like a background tab",
     );
     assertEquals(
+      priorityHintOf(browser),
+      false,
+      "hidden panel's process may drop to background priority",
+    );
+    assertEquals(
       getWebPanelContentBrowser(id),
       browser,
       "hiding keeps the page loaded",
@@ -130,6 +141,11 @@ async function testHiddenPanelRunsInBackground(): Promise<void> {
     controller.openPanel(id);
     await waitFor(() => titleOf(id).endsWith(" visible"), "visible again");
     assertEquals(browser.docShellIsActive, true, "reopened panel is active");
+    assertEquals(
+      priorityHintOf(browser),
+      true,
+      "reopened panel asks for foreground priority",
+    );
   });
 }
 
@@ -302,6 +318,14 @@ async function testContainerPanelPreloadsInBackground(): Promise<void> {
     );
     const browser = getWebPanelContentBrowser(container) as TitledBrowser;
     assertEquals(browser.docShellIsActive, false, "inactive docshell");
+    // Its tab switcher raised the hint; the panel must lower it again, or
+    // its process stays at foreground priority (R7 measurement: Normal
+    // instead of Idle).
+    assertEquals(
+      priorityHintOf(browser),
+      false,
+      "container panel's process may drop to background priority",
+    );
     assertEquals(
       (browser.browsingContext as unknown as {
         originAttributes?: { userContextId?: number };

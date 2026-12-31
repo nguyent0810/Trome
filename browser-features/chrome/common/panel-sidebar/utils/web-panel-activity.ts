@@ -13,15 +13,47 @@
  * content browser active or not, like a background tab: scripts, sockets and
  * notifications go on, `document.hidden` turns true, painting stops and
  * timers slow down.
+ *
+ * The page's process priority follows as well. Gecko keeps a content process
+ * in the foreground while any of its pages is active or carries a priority
+ * hint; a container panel's tab switcher raises the hint once and nothing
+ * lowers it, so a hidden panel stayed at normal OS priority where a
+ * background tab drops to idle. Lowering the hint only delays its work when
+ * the machine is busy: sockets, timers and notifications go on.
  */
 
 /** "false" on a panel host that is out of view; absent or "true" otherwise. */
 export const PANEL_ACTIVE_ATTR = "floorp-panel-active";
 
-type ActivityBrowser = { docShellIsActive: boolean };
+type ActivityBrowser = {
+  docShellIsActive: boolean;
+  frameLoader?: { remoteTab?: { priorityHint: boolean } | null } | null;
+};
 
-/** Tabbrowser events after which it may have set its page active. */
-const SWITCH_EVENTS = ["TabSwitchDone", "TabSelect"] as const;
+/**
+ * Tabbrowser events after which it may have set its page active, and the
+ * one that gives the page a new process (whose hint starts over).
+ */
+const SWITCH_EVENTS = [
+  "TabSwitchDone",
+  "TabSelect",
+  "XULFrameLoaderCreated",
+] as const;
+
+/** Set a page active or not, with its process priority hint to match. */
+export function applyPanelActivity(
+  browser: ActivityBrowser,
+  active: boolean,
+): void {
+  if (browser.docShellIsActive !== active) {
+    browser.docShellIsActive = active;
+  }
+  // A page that is not remote has no process of its own to reprioritize.
+  const remoteTab = browser.frameLoader?.remoteTab;
+  if (remoteTab && remoteTab.priorityHint !== active) {
+    remoteTab.priorityHint = active;
+  }
+}
 
 /** Mark a panel host in view or not (sidebar side). */
 export function markPanelHostActive(host: Element, active: boolean): void {
@@ -50,12 +82,7 @@ export function followPanelHostActivity(
   browser: ActivityBrowser,
 ): () => void {
   if (!host) return () => {};
-  const apply = () => {
-    const wanted = hostWantsActive(host);
-    if (browser.docShellIsActive !== wanted) {
-      browser.docShellIsActive = wanted;
-    }
-  };
+  const apply = () => applyPanelActivity(browser, hostWantsActive(host));
   const observer = new win.MutationObserver(apply);
   observer.observe(host, {
     attributes: true,
