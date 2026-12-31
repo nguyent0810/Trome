@@ -67,6 +67,7 @@ import {
   SOCIAL_CATEGORY,
 } from "./social/social-apps.ts";
 import { getSocialCommands } from "./social/window-api.ts";
+import { capturePageToolState } from "./page-tools/window-api.ts";
 
 /** Apps with unread messages listed when the palette opens (Trome). */
 const EMPTY_QUERY_UNREAD_APPS = 3;
@@ -373,6 +374,9 @@ export class CommandPaletteController {
   }
 
   private showPalette(): void {
+    // Before the palette takes focus: whether the user was in a sidebar app
+    // decides what "Tách ra cửa sổ nổi" pops out.
+    capturePageToolState(this.targetWindow);
     this.state.reset();
     this.state.setFilteredCommands(this.buildInitialCommandList());
     this.state.setIsVisible(true);

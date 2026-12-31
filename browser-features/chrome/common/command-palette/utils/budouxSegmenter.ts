@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  loadDefaultJapaneseParser,
-  loadDefaultSimplifiedChineseParser,
-  loadDefaultTraditionalChineseParser,
-  loadDefaultThaiParser,
-  type Parser,
-} from "budoux";
+import type { Parser } from "budoux";
 import i18next from "i18next";
 import type { LocaleCategory } from "./types.ts";
 
@@ -46,6 +40,46 @@ function getLocaleCategory(locale: string): LocaleCategory {
   return LOCALE_TO_CATEGORY.get(prefix) ?? "other";
 }
 
+type BudouxModule = typeof import("budoux");
+
+/**
+ * Budoux and its models (~350 KB) are imported only in a CJK or Thai
+ * locale, on the first segmentation. Until they arrive, text is matched
+ * whole; `onSegmenterReady` listeners then rebuild their keywords.
+ */
+let budoux: BudouxModule | null = null;
+let budouxLoading: Promise<void> | null = null;
+const readyListeners = new Set<() => void>();
+
+/** Runs `listener` once Budoux has loaded; returns an unsubscribe. */
+export function onSegmenterReady(listener: () => void): () => void {
+  readyListeners.add(listener);
+  return () => readyListeners.delete(listener);
+}
+
+/** Whether Budoux has been imported in this realm (tests, measurements). */
+export function isSegmenterLoaded(): boolean {
+  return budoux !== null;
+}
+
+function loadBudoux(): void {
+  if (budoux || budouxLoading) return;
+  budouxLoading = import("budoux")
+    .then((module) => {
+      budoux = module;
+      for (const listener of readyListeners) {
+        try {
+          listener();
+        } catch (err) {
+          console.error("[CommandPalette] Budoux ready listener:", err);
+        }
+      }
+    })
+    .catch((err) => {
+      console.error("[CommandPalette] Failed to load Budoux:", err);
+    });
+}
+
 // Lazy singleton parsers, keyed by locale category.
 const parserCache = new Map<LocaleCategory, Parser | null>();
 
@@ -53,21 +87,25 @@ function getParser(category: LocaleCategory): Parser | null {
   if (category === "other") return null;
   const cached = parserCache.get(category);
   if (cached !== undefined) return cached;
+  if (!budoux) {
+    loadBudoux();
+    return null;
+  }
 
   let parser: Parser | null = null;
   try {
     switch (category) {
       case "ja":
-        parser = loadDefaultJapaneseParser();
+        parser = budoux.loadDefaultJapaneseParser();
         break;
       case "zh-hans":
-        parser = loadDefaultSimplifiedChineseParser();
+        parser = budoux.loadDefaultSimplifiedChineseParser();
         break;
       case "zh-hant":
-        parser = loadDefaultTraditionalChineseParser();
+        parser = budoux.loadDefaultTraditionalChineseParser();
         break;
       case "th":
-        parser = loadDefaultThaiParser();
+        parser = budoux.loadDefaultThaiParser();
         break;
     }
   } catch (err) {

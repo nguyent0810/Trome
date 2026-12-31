@@ -603,7 +603,10 @@
   "zen-mode": {
     "label": "Chế độ Zen",
     "tooltiptext": "Bật/tắt chế độ Zen",
-    "menu-label": "Bật/tắt chế độ Zen"
+    "menu-label": "Bật/tắt chế độ Zen",
+    "compact-label": "Chế độ gọn",
+    "compact-tooltiptext": "Chế độ gọn (Ctrl+Alt+C): ẩn cột thẻ và thanh công cụ",
+    "compact-menu-label": "Chế độ gọn"
   },
   "ipProtection": {
     "title": "VPN trình duyệt",
@@ -815,7 +818,25 @@
     "splitWithTab": "Chia đôi với thẻ…",
     "splitWithTabDescription": "Đặt một thẻ đang mở cạnh thẻ hiện tại",
     "splitWithTabStepLabel": "Chọn thẻ để đặt cạnh thẻ này",
-    "splitWithTabStepPlaceholder": "Gõ tên thẻ…"
+    "splitWithTabStepPlaceholder": "Gõ tên thẻ…",
+    "trome": {
+      "compactMode": "Bật/tắt chế độ gọn",
+      "compactModeDescription": "Ẩn cột thẻ và thanh công cụ; đưa chuột ra mép trái hoặc mép trên để hiện lại",
+      "tabNote": "Ghi chú trang",
+      "tabNoteDescription": "Ghi vài dòng cho trang này; mở lại trang là thấy",
+      "readerEnter": "Chế độ đọc",
+      "readerEnterDescription": "Chỉ giữ bài viết, bỏ quảng cáo và menu",
+      "readerExit": "Thoát chế độ đọc",
+      "readerExitDescription": "Quay lại trang gốc",
+      "translate": "Dịch trang sang tiếng Việt",
+      "translateDescription": "Dịch ngay trên máy, trang không bị gửi đi đâu",
+      "translateRestore": "Xem bản gốc",
+      "translateRestoreDescription": "Bỏ bản dịch tiếng Việt",
+      "popOutPanel": "Tách app ra cửa sổ nổi",
+      "popOutPanelDescription": "Đưa app đang mở ở thanh bên ra một cửa sổ nhỏ riêng",
+      "popOutTab": "Tách thẻ ra cửa sổ nổi",
+      "popOutTabDescription": "Đưa thẻ này ra một cửa sổ nhỏ luôn nổi trên cùng"
+    }
   },
   "commandPaletteReadings": {},
   "tab-sleep": {

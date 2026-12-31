@@ -8,8 +8,12 @@ import {
 import { fuzzySearch } from "./fuzzy.ts";
 import { getJapaneseReadings } from "./utils/getJapaneseReadings.ts";
 import { getEnglishGestureKeywords } from "./utils/getEnglishKeywords.ts";
-import { segmentTextForKeywords } from "./utils/budouxSegmenter.ts";
+import {
+  onSegmenterReady,
+  segmentTextForKeywords,
+} from "./utils/budouxSegmenter.ts";
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
+import i18next from "i18next";
 import { getTabCommands, isTabCommand } from "./tab-provider.ts";
 import {
   getConfig,
@@ -32,6 +36,7 @@ import { searchHistory, isHistoryCommand } from "./history-provider.ts";
 import { searchBookmarks, isBookmarkCommand } from "./bookmark-provider.ts";
 import { getSocialCommands } from "./social/window-api.ts";
 import { isAppCommand, SOCIAL_CATEGORY } from "./social/social-apps.ts";
+import { getPageToolCommands } from "./page-tools/window-api.ts";
 import type {
   CommandStepChoice,
   StepChoicesResult,
@@ -175,7 +180,14 @@ const ACTION_KEYWORDS: Record<string, string[]> = {
   "gecko-print-page": ["print"],
   "gecko-show-source-of-page": ["source", "view source", "html"],
   "gecko-show-page-info": ["page info", "info"],
-  "gecko-open-screen-capture": ["screenshot", "capture", "screen"],
+  "gecko-open-screen-capture": [
+    "screenshot",
+    "capture",
+    "screen",
+    "chup man hinh",
+    "chup anh",
+    "anh man hinh",
+  ],
   "gecko-search-in-this-page": ["find", "search page"],
   "gecko-search-the-web": ["web search", "search"],
   "gecko-toggle-sidebar": ["sidebar", "panel"],
@@ -190,7 +202,17 @@ const ACTION_KEYWORDS: Record<string, string[]> = {
   "gecko-workspace-previous": ["previous workspace"],
   "floorp-rest-mode": ["rest", "break"],
   "floorp-hide-user-interface": ["hide ui", "hide interface"],
-  "floorp-toggle-zen-mode": ["zen", "focus", "distraction free"],
+  "floorp-toggle-zen-mode": [
+    "zen",
+    "focus",
+    "distraction free",
+    "compact",
+    "compact mode",
+    "che do gon",
+    "gon",
+    "an thanh cong cu",
+    "an cot the",
+  ],
   "floorp-toggle-command-palette": ["command palette", "palette", "command"],
   "floorp-open-settings": ["settings", "preferences", "options"],
   "floorp-open-hub": ["hub", "floorp hub", "settings", "preferences"],
@@ -265,13 +287,47 @@ function getActionDescriptionByOrientation(
     : getActionDescription(actionId);
 }
 
+/**
+ * Trome names for gesture actions whose Floorp name no longer fits: Zen mode
+ * became compact mode ("Chế độ gọn"), which keeps the app rail in view.
+ */
+const TROME_ACTION_TEXT: Record<
+  string,
+  { label: [string, string]; description: [string, string] }
+> = {
+  "floorp-toggle-zen-mode": {
+    label: ["commandPalette.trome.compactMode", "Toggle Compact Mode"],
+    description: [
+      "commandPalette.trome.compactModeDescription",
+      "Hide the tab column and toolbars; point at the left or top edge to show them",
+    ],
+  },
+};
+
+function tromeText([key, defaultValue]: [string, string]): string {
+  return i18next.t(key, { defaultValue });
+}
+
+let gestureCatalogueBuilds = 0;
+
+/** How often this realm built the gesture catalogue (tests, measurements). */
+export function getGestureCatalogueBuildCount(): number {
+  return gestureCatalogueBuilds;
+}
+
 function buildGestureCommands(win?: Window): PaletteCommand[] {
+  gestureCatalogueBuilds++;
   const gestureActions = getAllGestureActions();
   return gestureActions
     .filter((action) => !EXCLUDED_PALETTE_ACTIONS.has(action.name))
     .map((action) => {
-      const label = getActionDisplayNameByOrientation(action.name, win);
-      const description = getActionDescriptionByOrientation(action.name, win);
+      const trome = TROME_ACTION_TEXT[action.name];
+      const label = trome
+        ? tromeText(trome.label)
+        : getActionDisplayNameByOrientation(action.name, win);
+      const description = trome
+        ? tromeText(trome.description)
+        : getActionDescriptionByOrientation(action.name, win);
       return {
         id: action.name,
         label,
@@ -317,6 +373,7 @@ export function getPaletteCommands(win?: Window): PaletteCommand[] {
   return [
     ...tabCommands,
     ...gestureCommands,
+    ...getPageToolCommands(win),
     ...stepCommands,
     ...social.actions,
     ...social.apps,
@@ -388,3 +445,5 @@ export function getShortcutForAction(actionId: string): string | null {
 addI18nObserver(() => {
   invalidateCache();
 });
+// CJK keywords are segmented once Budoux arrives (imported on first use).
+onSegmenterReady(() => invalidateCache());
