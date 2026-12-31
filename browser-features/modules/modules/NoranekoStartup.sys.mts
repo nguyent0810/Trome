@@ -452,7 +452,10 @@ function isResourceAvailable(url: string): boolean {
       .getService(Ci.nsIChromeRegistry)
       .convertChromeURL(Services.io.newURI(url));
     if (resolved.schemeIs("file")) {
-      return (resolved as nsIFileURL).file.exists();
+      // An explicit QI: the URI comes back as nsIURI, and `.file` is only
+      // on nsIFileURL. A failed QI throws into the catch (not available).
+      const fileUrl = resolved.QueryInterface!(Ci.nsIFileURL) as nsIFileURL;
+      return fileUrl.file.exists();
     }
     // Packaged builds resolve into omni.ja.
     return true;

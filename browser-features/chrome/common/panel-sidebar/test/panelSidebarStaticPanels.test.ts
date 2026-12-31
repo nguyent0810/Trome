@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // @colocated-env browser
 
-import { STATIC_PANEL_DATA, svgToDataUrl } from "../data/static-panels.ts";
+import {
+  builtAssetUrl,
+  STATIC_PANEL_DATA,
+  svgToDataUrl,
+} from "../data/static-panels.ts";
 import enUS from "#i18n/en-US/browser-chrome.json" with {
   type: "json",
 };
@@ -246,9 +250,37 @@ function testFloorpOsHiddenFromAddList(): void {
   );
 }
 
+/**
+ * Vite already puts `--base chrome://noraneko/content` into a `?url` import
+ * of the build: used as-is, never prefixed a second time.
+ */
+function testBuiltAssetUrl(): void {
+  assertEquals(
+    builtAssetUrl("chrome://noraneko/content/assets/svg/os.svg"),
+    "chrome://noraneko/content/assets/svg/os.svg",
+    "an absolute URL from the build is kept",
+  );
+  assertEquals(
+    builtAssetUrl("/assets/svg/os.svg"),
+    "chrome://noraneko/content/assets/svg/os.svg",
+    "a root-relative path is put under the chrome root",
+  );
+  assertEquals(
+    builtAssetUrl("assets/svg/os.svg"),
+    "chrome://noraneko/content/assets/svg/os.svg",
+    "a relative path too",
+  );
+  const icon = STATIC_PANEL_DATA["floorp//floorp-os"]?.icon ?? "";
+  assert(
+    !/chrome:\/\/noraneko\/content.*chrome:/.test(icon),
+    `the Floorp OS icon is not prefixed twice (${icon})`,
+  );
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "SVG to data URL", fn: testSvgToDataUrl },
+    { name: "built asset URL", fn: testBuiltAssetUrl },
     { name: "STATIC_PANEL_DATA exists", fn: testStaticPanelDataExists },
     { name: "bookmarks panel", fn: testBookmarksPanelExists },
     { name: "history panel", fn: testHistoryPanelExists },

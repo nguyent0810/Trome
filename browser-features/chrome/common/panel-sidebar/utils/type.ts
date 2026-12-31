@@ -126,6 +126,16 @@ export type AppButtonLabelState = {
   mutedUntil: number | null | undefined;
 };
 
+/**
+ * What changes which apps run in a floating window (see popped-out.ts):
+ * one pops out, a pop-out fails, or a window closed (`panelId`: the app
+ * its root records, null for any other window).
+ */
+export type PoppedOutEvent =
+  | { kind: "out"; panelId: string }
+  | { kind: "in"; panelId: string }
+  | { kind: "closed"; panelId: string | null };
+
 /** What `floorpPanelSidebarPopOut` did (see panel-pop-out.ts). */
 export type PanelPopOutResult = {
   /** "mini-window": Gecko's Mini Window; "popup": a small always-on-top window. */
