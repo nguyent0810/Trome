@@ -195,6 +195,12 @@ fi
 "$PYTHON" -I "$TROME_SRC/tools/local-package/local_policies.py" \
   "$DIST_ROOT/bin/distribution/policies.json"
 
+# Artifact builds ship the Runtime's prebuilt floorp.exe, whose embedded
+# icons are Floorp's. Windows shows that icon on the taskbar, desktop and
+# shortcuts, so put the Trome icons into the executables before packaging.
+"$PYTHON" -I "$TROME_SRC/tools/local-package/exe_icons.py" \
+  "$(cygpath -w "$DIST_ROOT/bin")" "$(cygpath -w ./browser/branding/trome)"
+
 # --- 8. Package ---
 step "mach package"
 PACKAGER_MK="./toolkit/mozapps/installer/packager.mk"
