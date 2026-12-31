@@ -14,7 +14,7 @@
  * states change. Pure; callers pass `now`.
  */
 
-import { SERVICE_CATALOG } from "./service-catalog.ts";
+import { catalogServiceForUrl } from "./service-catalog.ts";
 import { isAppMuted } from "./app-mute.ts";
 import type {
   AppMutes,
@@ -45,7 +45,7 @@ function hostOf(url: string): string | null {
 export function appName(url: string): string {
   const host = hostOf(url);
   if (!host) return url;
-  const service = SERVICE_CATALOG.find((s) => s.hosts.includes(host));
+  const service = catalogServiceForUrl(url);
   return service?.name ?? host.replace(/^www\./, "");
 }
 
