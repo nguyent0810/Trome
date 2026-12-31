@@ -6,9 +6,11 @@ import {
   runTests,
 } from "../../../../chrome/test/utils/test_harness.ts";
 import {
+  hidesForLastTab,
   iconOutlivesClose,
   launchOnlyRestores,
   shouldHideOnClose,
+  showsFreshTab,
 } from "../tray-policy.ts";
 
 export async function runAllTests(): Promise<void> {
@@ -40,6 +42,50 @@ export async function runAllTests(): Promise<void> {
           "a window, maybe hidden, is left",
         );
         assert(iconOutlivesClose(false, false), "a dialog closed");
+      },
+    },
+    {
+      name: "closing the last tab hides like closing the window",
+      fn() {
+        assert(hidesForLastTab("close-last-tab", true, true), "last tab");
+        assert(
+          !hidesForLastTab("close-last-tab", true, false),
+          "the window would close anyway",
+        );
+        assert(
+          !hidesForLastTab("close-last-tab", false, true),
+          "only asked, not closing",
+        );
+        assert(!hidesForLastTab(undefined, true, true), "another close");
+      },
+    },
+    {
+      name: "a hidden window comes back on a fresh tab",
+      fn() {
+        const newTab = ["about:newtab", "about:home", "about:blank"];
+        assert(
+          showsFreshTab([{ url: "about:newtab", canGoBack: false }], newTab),
+          "Firefox already opened one",
+        );
+        assert(
+          !showsFreshTab(
+            [{ url: "https://a.example/", canGoBack: false }],
+            newTab,
+          ),
+          "the closed page is still there",
+        );
+        assert(
+          !showsFreshTab([{ url: "about:newtab", canGoBack: true }], newTab),
+          "a new tab with history",
+        );
+        assert(
+          !showsFreshTab([
+            { url: "about:newtab", canGoBack: false },
+            { url: "about:newtab", canGoBack: false },
+          ], newTab),
+          "several tabs",
+        );
+        assert(!showsFreshTab([], newTab), "no tab");
       },
     },
   ]);

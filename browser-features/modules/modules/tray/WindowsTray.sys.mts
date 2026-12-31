@@ -13,9 +13,11 @@
  */
 
 import {
+  hidesForLastTab,
   iconOutlivesClose,
   launchOnlyRestores,
   shouldHideOnClose,
+  showsFreshTab,
 } from "./tray-policy.ts";
 import { TrayIcon } from "./TrayIcon.sys.mts";
 import type { TrayMenuItem } from "./types.ts";
@@ -40,10 +42,34 @@ const MENU_OPEN = 1;
 const MENU_CLOSE_TO_TRAY = 2;
 const MENU_QUIT = 3;
 
+type TabbrowserTab = Element & {
+  hidden: boolean;
+  closing?: boolean;
+  linkedBrowser?: { currentURI?: nsIURI; canGoBack?: boolean } | null;
+};
+
+type CloseWindow = (
+  close: boolean,
+  promptFunction?: (() => boolean) | null,
+  source?: string,
+) => boolean;
+
 type BrowserWindow = Window & {
   toolbar: { visible: boolean };
   docShell: nsIDocShell;
+  closeWindow?: CloseWindow;
+  skipNextCanClose?: boolean;
+  BROWSER_NEW_TAB_URL?: string;
+  gBrowser?: {
+    tabs: TabbrowserTab[];
+    selectedTab: TabbrowserTab;
+    addTrustedTab(url: string, options: object): TabbrowserTab;
+    removeTabs(tabs: TabbrowserTab[], options: object): void;
+  };
 };
+
+/** Pages a fresh tab may show. */
+const FRESH_TAB_URLS = ["about:newtab", "about:home", "about:blank"];
 
 // js-ctypes values are untyped.
 // deno-lint-ignore no-explicit-any
@@ -233,21 +259,92 @@ class WindowsTrayService {
         this.onClose(win, event);
       }
     }, true);
+    // Ctrl+W on the last tab: the tabbrowser calls closeWindow() itself.
+    const closeWindow = win.closeWindow;
+    if (typeof closeWindow === "function") {
+      win.closeWindow = (close, promptFunction, source) => {
+        if (this.hideForLastTab(win, close, source)) return false;
+        return closeWindow.call(win, close, promptFunction, source);
+      };
+    }
+  }
+
+  /** Whether closing `win` now would hide it instead. */
+  private wouldHide(win: BrowserWindow): boolean {
+    if (!this.active) return false;
+    const others = this.browserWindows().filter((other) => other !== win);
+    return shouldHideOnClose(
+      this.closeToTray,
+      this.isOrdinary(win),
+      others.some((other) => this.isOrdinary(other)),
+    );
+  }
+
+  /**
+   * The last tab closed: hide the window as closing it would, and leave it
+   * on a fresh tab, so it comes back on a new tab, not on the closed page.
+   * False (the window closes as usual) when it would not hide.
+   */
+  private hideForLastTab(
+    win: BrowserWindow,
+    close: boolean,
+    source: string | undefined,
+  ): boolean {
+    try {
+      if (!hidesForLastTab(source, close, this.wouldHide(win))) return false;
+      // Set when the closing tabs were already asked about leaving; left
+      // set, it would skip that question at the next real close.
+      const askedToLeave = win.skipNextCanClose === true;
+      win.skipNextCanClose = false;
+      // Hidden at once when nothing is left to ask; else once the pages
+      // asked (beforeunload, in view) let their tabs go.
+      if (askedToLeave) this.hide(win);
+      // Once the tabbrowser is done with the close it started.
+      Services.tm.dispatchToMainThread(() => {
+        try {
+          const replaced = this.leaveFreshTab(win, askedToLeave);
+          if (!askedToLeave && replaced && !win.closed) this.hide(win);
+        } catch (error) {
+          console.error("[WindowsTray] Failed to reset the window", error);
+        }
+      });
+    } catch (error) {
+      console.error("[WindowsTray] Failed to hide the window", error);
+      return false;
+    }
+    return true;
+  }
+
+  /** Put a fresh tab in place of the closing ones; false if one stayed. */
+  private leaveFreshTab(win: BrowserWindow, askedToLeave: boolean): boolean {
+    const gBrowser = win.gBrowser;
+    if (win.closed || !gBrowser) return false;
+    const newTabUrl = win.BROWSER_NEW_TAB_URL ?? "about:newtab";
+    const visible = () =>
+      gBrowser.tabs.filter((tab) => !tab.hidden && !tab.closing);
+    const leaving = visible();
+    const fresh = showsFreshTab(
+      leaving.map((tab) => ({
+        url: tab.linkedBrowser?.currentURI?.spec ?? "",
+        canGoBack: tab.linkedBrowser?.canGoBack === true,
+      })),
+      [...FRESH_TAB_URLS, newTabUrl],
+    );
+    if (fresh) return true;
+    const tab = gBrowser.addTrustedTab(newTabUrl, { skipAnimation: true });
+    gBrowser.selectedTab = tab;
+    gBrowser.removeTabs(leaving, {
+      animate: false,
+      skipPermitUnload: askedToLeave,
+      closeWindowWithLastTab: false,
+    });
+    return visible().every((other) => other === tab);
   }
 
   private onClose(win: BrowserWindow, event: Event): void {
     if (!this.active) return;
     try {
-      const others = this.browserWindows().filter((other) => other !== win);
-      if (
-        !shouldHideOnClose(
-          this.closeToTray,
-          this.isOrdinary(win),
-          others.some((other) => this.isOrdinary(other)),
-        )
-      ) {
-        return;
-      }
+      if (!this.wouldHide(win)) return;
       this.hide(win);
     } catch (error) {
       // Never trap the user in a window that will not close.
