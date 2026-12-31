@@ -395,7 +395,8 @@
       "muteFor": "Silence this app (sound and count)",
       "unmuteApp": "Unsilence this app",
       "unmuteAppUntil": "Unsilence this app (silenced until {{time}})",
-      "allowInFocus": "Let through during Focus"
+      "allowInFocus": "Let through during Focus",
+      "popOut": "Pop out into a floating window"
     },
     "catalog": {
       "title": "Add an app",

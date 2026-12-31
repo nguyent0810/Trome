@@ -133,6 +133,61 @@ async function testHiddenPanelRunsInBackground(): Promise<void> {
   });
 }
 
+type SizedWindow = Window & {
+  windowState: number;
+  STATE_MINIMIZED: number;
+  minimize(): void;
+  restore(): void;
+};
+
+/**
+ * R10: a panel shown in a window the user minimizes must stop painting like
+ * a background tab, and its unread count must still reach the rail.
+ */
+async function testMinimizedWindowBackgroundsShownPanel(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const id = "web-panel-minimized-window";
+  const win = window as unknown as SizedWindow;
+  await withPanels([webPanel(id)], async () => {
+    controller.openPanel(id);
+    await waitFor(() => titleOf(id).endsWith(" visible"), "page visible");
+    const browser = getWebPanelContentBrowser(id) as TitledBrowser;
+    assertEquals(browser.docShellIsActive, true, "shown panel is active");
+    try {
+      win.minimize();
+      await waitFor(
+        () => win.windowState === win.STATE_MINIMIZED,
+        "window minimized",
+      );
+      await waitFor(
+        () => titleOf(id).endsWith(" hidden"),
+        "shown panel goes hidden with its window",
+      );
+      assertEquals(
+        browser.docShellIsActive,
+        false,
+        "panel in a minimized window runs like a background tab",
+      );
+      const before = counter(id);
+      await waitFor(
+        () => panelUnread(id).count >= before + 2,
+        "rail badge follows the title while minimized",
+      );
+    } finally {
+      win.restore();
+    }
+    await waitFor(
+      () => win.windowState !== win.STATE_MINIMIZED,
+      "window restored",
+    );
+    await waitFor(
+      () => titleOf(id).endsWith(" visible"),
+      "panel visible again after restore",
+    );
+    assertEquals(browser.docShellIsActive, true, "restored panel is active");
+  });
+}
+
 async function testPreloadStartsInBackground(): Promise<void> {
   const controller = PanelNavigator.gPanelSidebar!;
   const shown = "web-panel-background-shown";
@@ -287,6 +342,10 @@ export async function runAllTests(): Promise<void> {
     {
       name: "hidden panel is a background page whose badge still updates",
       fn: testHiddenPanelRunsInBackground,
+    },
+    {
+      name: "a minimized window puts its shown panel in the background",
+      fn: testMinimizedWindowBackgroundsShownPanel,
     },
     {
       name: "preloaded panel starts in the background",

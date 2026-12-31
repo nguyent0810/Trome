@@ -20,7 +20,7 @@ import {
   setPanelSidebarData,
   setSelectedPanelId,
 } from "../data/data.ts";
-import type { Panel } from "../utils/type.ts";
+import type { Panel, PanelPopOutResult } from "../utils/type.ts";
 import { createEffect, createSignal, on, onCleanup } from "solid-js";
 import { getExtensionSidebarAction } from "../extension-panels.ts";
 import { WebsitePanel } from "../website-panel-window-parent.ts";
@@ -529,6 +529,32 @@ export class CPanelSidebar {
       triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
       inBackground: false,
       userContextId: userContextId,
+    });
+  }
+
+  /**
+   * Open a web app in a small always-on-top window, in its container, and
+   * unload its panel (see panel-pop-out.ts). Loaded on first use.
+   */
+  public async popOutPanel(panelId: string): Promise<PanelPopOutResult | null> {
+    const panel = this.getPanelData(panelId);
+    if (!panel || panel.type !== "web") return null;
+    const { popOutPanel } = await import("../utils/panel-pop-out.ts");
+    return popOutPanel(panel, {
+      window: window as unknown as Parameters<
+        typeof popOutPanel
+      >[1]["window"],
+      currentUrl: (id) =>
+        (getWebPanelContentBrowser(id) as { currentURI?: nsIURI } | null)
+          ?.currentURI?.spec ?? null,
+      unloadPanel: (id) => {
+        if (id === selectedPanelId()) this.unloadPanel(id);
+        else this.unloadBackgroundPanel(id);
+      },
+      reloadPanel: (id) => {
+        const kept = this.getPanelData(id);
+        if (kept && id !== selectedPanelId()) this.preloadPanel(kept);
+      },
     });
   }
 

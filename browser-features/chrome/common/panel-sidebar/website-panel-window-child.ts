@@ -22,6 +22,10 @@ import { applyWebPanelUserAgent } from "./utils/web-panel-user-agent.ts";
 import { followPanelHostActivity } from "./utils/web-panel-activity.ts";
 import { forwardPanelLiveStateEvents } from "./utils/web-panel-live-events.ts";
 import { releaseWebPanelWindow } from "./utils/web-panel-teardown.ts";
+import {
+  dropNewTabPreloads,
+  type PreloadWindow,
+} from "./utils/web-panel-lean-window.ts";
 
 const PANEL_SIDEBAR_DATA_PREF_NAME = "floorp.panelSidebar.data";
 
@@ -327,6 +331,13 @@ export class WebsitePanelWindowChild {
       "chromehidden",
       "toolbar menubar directories extrachrome",
     );
+
+    // Before the container panel opens its replacement tab, which preloads.
+    try {
+      dropNewTabPreloads(globalThis as unknown as PreloadWindow);
+    } catch (error) {
+      console.error("[WebsitePanelWindowChild]", error);
+    }
 
     const browser = this.getContentBrowser();
     this.setUpContentBrowser(browser);

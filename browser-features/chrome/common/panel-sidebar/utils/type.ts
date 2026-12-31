@@ -109,6 +109,13 @@ export type UnreadState = {
   dot: boolean;
 };
 
+/** What `floorpPanelSidebarPopOut` did (see panel-pop-out.ts). */
+export type PanelPopOutResult = {
+  /** "mini-window": Gecko's Mini Window; "popup": a small always-on-top window. */
+  kind: "mini-window" | "popup";
+  window: Window;
+};
+
 /** What the rail shows for a loaded web panel. */
 export type WebPanelLiveState = {
   unread: UnreadState;

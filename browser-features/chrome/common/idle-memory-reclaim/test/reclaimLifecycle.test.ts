@@ -39,6 +39,7 @@ function fixture(shared: SharedReclaimStats = { value: { ...DEFAULT_STATS } }) {
     });
   };
   instance.isStillIdle = () => true;
+  instance.isMediaActive = () => false;
   instance.loadStats = () => ({ ...shared.value });
   instance.saveStats = (stats) => {
     shared.value = { ...stats };
@@ -212,11 +213,55 @@ async function testFailureReleasesGuard() {
   );
 }
 
+/** R9: music, a film or a call keeps automatic reclaims away. */
+async function testMediaBlocksAutomaticReclaim() {
+  const f = fixture();
+  f.instance.isMediaActive = () => true;
+  await f.instance.reclaimIfNeeded(true);
+  assertEquals(f.calls(), 0, "audio or WebRTC must block an idle reclaim");
+  assertEquals(
+    f.snapshots(),
+    0,
+    "no process snapshot is taken while media plays",
+  );
+  assertEquals(
+    f.shared.value.lastRunAt,
+    0,
+    "a skipped run must not reserve the throttle",
+  );
+  await f.instance.reclaimIfNeeded(false);
+  assertEquals(f.calls(), 1, "an explicit request still runs");
+}
+
+async function testMediaStartingDuringSnapshot() {
+  const f = fixture();
+  const snapshot = deferred<{ residentBytes: number; ghostWindows: number }>();
+  f.instance.takeSnapshot = () => snapshot.promise;
+  const pending = f.instance.reclaimIfNeeded(true);
+  // A call is picked up while the snapshot is gathered.
+  f.instance.isMediaActive = () => true;
+  snapshot.resolve({ residentBytes: 800 * BYTES_PER_MB, ghostWindows: 0 });
+  await pending;
+  assertEquals(f.calls(), 0, "media that starts mid-snapshot blocks reclaim");
+  assertEquals(f.instance.reclaiming, false, "the guard is released");
+  f.instance.isMediaActive = () => false;
+  await f.instance.reclaimIfNeeded(true);
+  assertEquals(f.calls(), 1, "reclaim resumes once media has stopped");
+}
+
 export async function runAllTests(): Promise<void> {
   await runTests("reclaimLifecycle.test.ts", [
     {
       name: "automatic reclaim requires explicit opt-in",
       fn: testDefaultsRequireOptIn,
+    },
+    {
+      name: "audio or WebRTC blocks automatic reclaim",
+      fn: testMediaBlocksAutomaticReclaim,
+    },
+    {
+      name: "media starting during the snapshot blocks reclaim",
+      fn: testMediaStartingDuringSnapshot,
     },
     {
       name: "state changes during snapshot prevent reclaim",

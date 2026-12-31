@@ -168,3 +168,17 @@ items:
     expect: {ready: true, sidebar_toggled: true}
     observation: With two loaded chat panels showing unread counts and one unloaded panel, press Alt+0; check the dialog lists the newest unread app first, the unloaded one as asleep with its time, and that the unloaded panel is still not loaded. Arrow keys move, Tab stays inside, Esc closes and gives focus back. Press Alt+U and check the app with the latest message opens. Right-click an app, Mute this app > 1 hour; check its sound stops, its badge turns grey and the Inbox total drops; unmute it. Press Alt+M, pick 25 minutes; check the band at the bottom of the page reads the end time and counts new messages; end it and check the Inbox opens once with what came in. Click a link that opens a new tab inside a chat panel with trome.peek.enabled on (Peek opens) and off (a tab opens). appMute.test.ts, focusSession.test.ts, panelLinkPeek.test.ts and keyboardShortcutInbox.test.ts cover the decisions.
     cleanup: Quit Floorp, reset trome.panelSidebar.appMutes, trome.panelSidebar.focusAllowed and the focus-mode prefs, and discard the profile.
+
+  - id: pop-out-and-lean-panels
+    spec: browser-features/chrome/common/panel-sidebar/test/panelPopOut.test.ts
+    purpose: An app pops out into a small always-on-top window in its container and comes back to the sidebar when closed; panel windows keep no New Tab preload and free their whole window when asleep.
+    modes: [pr, stable]
+    targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
+    exclusions: {}
+    required: true
+    automation: auto
+    fixture: fresh
+    steps: [startup, sidebar]
+    expect: {ready: true, sidebar_toggled: true}
+    observation: Right-click a chat app in a container (second account), choose "Pop out into a floating window"; check a phone-sized window opens bottom right above other windows, still logged in, at the open conversation, and the panel is unloaded. Close it with its close button and check a kept app loads back in the sidebar; pop out again, use "put back" and check it becomes a tab and the panel stays asleep. In about:memory, no about:newtab window and no floorpWebPanelId window remains for a panel put to sleep. panelPopOut.test.ts and webPanelLeanWindow.test.ts cover the automated part.
+    cleanup: Quit Floorp and discard the profile.

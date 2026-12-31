@@ -26,6 +26,9 @@
  *   window.floorpPanelSidebarSleepAll(): number   (only when given `unload`)
  *   window.floorpPanelSidebarSleepAllChats(): number   (same, kept apps too;
  *     callers confirm first: chat apps send no notifications while asleep)
+ *   window.floorpPanelSidebarPopOut(panelId): Promise<boolean>
+ *     ("Tách ra cửa sổ nổi": the web app in a small always-on-top window, in
+ *     its container; false for unknown or non-web panels)
  *
  * In focus mode the snapshot reports no unread counts for apps not allowed
  * through, as the rail does.
@@ -101,6 +104,7 @@ type RailApiWindow = Window & {
   floorpPanelSidebarShowCatalog?: () => void;
   floorpPanelSidebarSleepAll?: () => number;
   floorpPanelSidebarSleepAllChats?: () => number;
+  floorpPanelSidebarPopOut?: (panelId: string) => Promise<boolean>;
 };
 
 const API_KEYS = [
@@ -121,17 +125,20 @@ const API_KEYS = [
   "floorpPanelSidebarShowCatalog",
   "floorpPanelSidebarSleepAll",
   "floorpPanelSidebarSleepAllChats",
+  "floorpPanelSidebarPopOut",
 ] as const satisfies readonly (keyof RailApiWindow)[];
 
 /**
  * Publish the API on this window until the owning root is disposed.
  * `unloadPanel` removes a hidden panel's browser; without it there is no
- * "sleep all".
+ * "sleep all". `popOutPanel` opens a web app in a floating window; without
+ * it there is no pop-out.
  */
 export function installPanelRailApi(
   openPanel: (panelId: string) => void,
   togglePanel: (panelId: string) => void,
   unloadPanel?: (panelId: string) => void,
+  popOutPanel?: (panelId: string) => Promise<unknown>,
 ): void {
   const win = window as RailApiWindow;
   const isWebPanel = (panelId: string) =>
@@ -208,6 +215,17 @@ export function installPanelRailApi(
     };
     win.floorpPanelSidebarSleepAll = () => sleep(false);
     win.floorpPanelSidebarSleepAllChats = () => sleep(true);
+  }
+  if (popOutPanel) {
+    win.floorpPanelSidebarPopOut = async (panelId: string) => {
+      if (!isWebPanel(panelId)) return false;
+      try {
+        return !!(await popOutPanel(panelId));
+      } catch (error) {
+        console.error("[PanelRailApi] Pop-out failed:", error);
+        return false;
+      }
+    };
   }
   onCleanup(() => {
     for (const key of API_KEYS) delete win[key];
