@@ -2,6 +2,7 @@ import { TopSites } from "./TopSites/index.tsx";
 import { HomeHeader } from "./TromeHome/HomeHeader.tsx";
 import { HomeSearch } from "./TromeHome/HomeSearch.tsx";
 import { ContinueCard } from "./TromeHome/ContinueCard.tsx";
+import { ImportCard } from "./TromeHome/ImportCard.tsx";
 import { SocialApps } from "./SocialApps/index.tsx";
 import { WaitingCard } from "./SocialApps/WaitingCard.tsx";
 import { useSocialApps } from "./SocialApps/useSocialApps.ts";
@@ -10,7 +11,8 @@ import { useBackground } from "@/contexts/BackgroundContext.tsx";
 
 /**
  * Trome Home: greeting, clock and date, search, the "Waiting for you" and
- * "Continue" cards, then a row of quick links.
+ * "Continue" cards, the "bring your data over" card while it is useful, then
+ * a row of quick links.
  */
 export function DefaultLayout() {
   const { components } = useComponents();
@@ -44,6 +46,7 @@ export function DefaultLayout() {
             {showContinue && <ContinueCard />}
           </div>
         )}
+        <ImportCard />
         {showGrid && <SocialApps view={social} />}
         {components.topSites && (
           <div className="w-full">

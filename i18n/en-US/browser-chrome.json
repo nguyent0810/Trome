@@ -851,7 +851,9 @@
       "popOutPanel": "Pop Out App to a Floating Window",
       "popOutPanelDescription": "Move the open sidebar app to a small window of its own",
       "popOutTab": "Pop Out Tab to a Floating Window",
-      "popOutTabDescription": "Move this tab to a small window that stays on top"
+      "popOutTabDescription": "Move this tab to a small window that stays on top",
+      "importData": "Import from Chrome…",
+      "importDataDescription": "Bookmarks, passwords and history from Chrome, Edge, Brave, Opera or Vivaldi"
     }
   },
   "commandPaletteReadings": {},

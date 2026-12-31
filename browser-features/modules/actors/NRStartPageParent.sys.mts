@@ -5,6 +5,11 @@
 
 import { launchDevPorts } from "../common/dev-port-offset.ts";
 import { isTrustedStartPage } from "./NRStartPageGate.ts";
+import {
+  importStatus,
+  runImport,
+  writeCardState,
+} from "./NRStartPageImport.sys.mts";
 
 type RailEntry = { id: string; url: string; [key: string]: unknown };
 
@@ -186,6 +191,41 @@ export class NRStartPageParent extends JSWindowActorParent {
           console.error("[NRStartPageParent] Opening social app failed:", e);
         }
         this.replyTo("NRStartPage:OpenSocialApp", message.data, { opened });
+        break;
+      }
+
+      case "NRStartPage:ImportStatus": {
+        let reply: unknown = { state: "", busy: false, profiles: [] };
+        try {
+          reply = await importStatus(message.data?.force === true);
+        } catch (e) {
+          console.error("[NRStartPageParent] Import status failed:", e);
+        }
+        this.replyTo("NRStartPage:ImportStatus", message.data, reply);
+        break;
+      }
+
+      case "NRStartPage:ImportRun": {
+        const reply = await runImport(message.data?.request ?? null);
+        this.replyTo("NRStartPage:ImportRun", message.data, reply);
+        break;
+      }
+
+      case "NRStartPage:ImportSetState": {
+        const saved = writeCardState(message.data?.state);
+        this.replyTo("NRStartPage:ImportSetState", message.data, { saved });
+        break;
+      }
+
+      case "NRStartPage:OpenSync": {
+        try {
+          const win = this.browsingContext?.topChromeWindow as
+            | (Window & { openPreferences?: (pane: string) => void })
+            | null;
+          win?.openPreferences?.("paneSync");
+        } catch (e) {
+          console.error("[NRStartPageParent] Opening sync failed:", e);
+        }
         break;
       }
 

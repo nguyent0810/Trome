@@ -36,6 +36,7 @@ export const TROME_GROUPS: readonly TromeGroup[] = [
       { kind: "switch", id: "appSleepOnClose" },
       { kind: "switch", id: "pushSleep" },
       { kind: "link", id: "appRailSettings", to: "/features/sidebar" },
+      { kind: "link", id: "importData", to: "about:home#import" },
     ],
   },
   {

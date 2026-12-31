@@ -851,7 +851,9 @@
       "popOutPanel": "Tách app ra cửa sổ nổi",
       "popOutPanelDescription": "Đưa app đang mở ở thanh bên ra một cửa sổ nhỏ riêng",
       "popOutTab": "Tách thẻ ra cửa sổ nổi",
-      "popOutTabDescription": "Đưa thẻ này ra một cửa sổ nhỏ luôn nổi trên cùng"
+      "popOutTabDescription": "Đưa thẻ này ra một cửa sổ nhỏ luôn nổi trên cùng",
+      "importData": "Nhập từ Chrome…",
+      "importDataDescription": "Dấu trang, mật khẩu, lịch sử từ Chrome, Edge, Brave, Opera hay Vivaldi"
     }
   },
   "commandPaletteReadings": {},

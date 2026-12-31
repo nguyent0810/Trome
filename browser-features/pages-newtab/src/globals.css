@@ -282,6 +282,78 @@ body {
     outline-offset: 2px;
   }
 
+  /* "Bring your data over": one slim card; the sheet styles load with it
+     (importSheet.css). */
+  .trome-import-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 10px 10px 14px;
+  }
+  .trome-import-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: var(--trome-accent-text);
+    background: var(--trome-surface-hover);
+  }
+  .trome-import-title {
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .trome-import-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .trome-import-primary,
+  .trome-import-secondary {
+    min-height: 32px;
+    padding: 0 14px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color var(--dlm-duration) var(--dlm-ease);
+  }
+  .trome-import-primary {
+    color: #fff;
+    background: var(--trome-accent-strong);
+  }
+  .trome-import-primary:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .trome-import-secondary {
+    border: 1px solid var(--trome-border);
+    background: var(--trome-surface);
+  }
+  .trome-import-secondary:hover {
+    background: var(--trome-surface-hover);
+  }
+  .trome-import-dismiss {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--trome-muted);
+  }
+  .trome-import-dismiss:hover:not(:disabled) {
+    background: var(--trome-surface-hover);
+  }
+  .trome-import-primary:focus-visible,
+  .trome-import-secondary:focus-visible,
+  .trome-import-dismiss:focus-visible {
+    outline: 2px solid var(--trome-focus);
+    outline-offset: 2px;
+  }
+
   /* Reserved slot under the clock and date (e.g. the lunar date widget). */
   .trome-hero-extra:empty {
     display: none;
@@ -291,7 +363,9 @@ body {
     .trome-tile,
     .trome-search,
     .trome-row,
-    .trome-quick-tile {
+    .trome-quick-tile,
+    .trome-import-primary,
+    .trome-import-secondary {
       transition: none;
     }
     .trome-tile:active {

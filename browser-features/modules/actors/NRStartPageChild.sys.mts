@@ -48,6 +48,18 @@ export class NRStartPageChild extends JSWindowActorChild {
       Cu.exportFunction(this.OpenSocialApp.bind(this), window, {
         defineAs: "NROpenSocialApp",
       });
+      Cu.exportFunction(this.ImportStatus.bind(this), window, {
+        defineAs: "NRImportStatus",
+      });
+      Cu.exportFunction(this.ImportRun.bind(this), window, {
+        defineAs: "NRImportRun",
+      });
+      Cu.exportFunction(this.ImportSetState.bind(this), window, {
+        defineAs: "NRImportSetState",
+      });
+      Cu.exportFunction(this.OpenSync.bind(this), window, {
+        defineAs: "NROpenSync",
+      });
     }
   }
 
@@ -69,6 +81,45 @@ export class NRStartPageChild extends JSWindowActorChild {
     this.request("NRStartPage:OpenSocialApp", {
       panelId: String(panelId),
     }, callback);
+  }
+
+  /**
+   * Browsers and profiles Trome can import from, as JSON
+   * `{ state, busy, profiles }`. Names, types and open/closed only.
+   */
+  ImportStatus(force: boolean, callback: (data: string) => void = () => {}) {
+    this.request(
+      "NRStartPage:ImportStatus",
+      { force: force === true },
+      callback,
+    );
+  }
+
+  /**
+   * Import one profile. `requestJson` is `{ source, profileId, types,
+   * otherFolderLabel }`; the parent checks every field. Replies JSON
+   * `{ status, outcome?, results? }` with counts only.
+   */
+  ImportRun(requestJson: string, callback: (data: string) => void = () => {}) {
+    let request: unknown = null;
+    try {
+      request = JSON.parse(String(requestJson));
+    } catch {
+      // The parent refuses a null request.
+    }
+    this.request("NRStartPage:ImportRun", { request }, callback);
+  }
+
+  /** Home card state: "", "done" or "dismissed". Replies JSON `{ saved }`. */
+  ImportSetState(state: string, callback: (data: string) => void = () => {}) {
+    this.request("NRStartPage:ImportSetState", {
+      state: String(state),
+    }, callback);
+  }
+
+  /** Open Firefox Account sync settings. */
+  OpenSync() {
+    this.sendAsyncMessage("NRStartPage:OpenSync");
   }
 
   /** Replies matched by id, so overlapping or late answers never cross. */
@@ -154,7 +205,10 @@ export class NRStartPageChild extends JSWindowActorChild {
         break;
       }
       case "NRStartPage:GetSocialApps":
-      case "NRStartPage:OpenSocialApp": {
+      case "NRStartPage:OpenSocialApp":
+      case "NRStartPage:ImportStatus":
+      case "NRStartPage:ImportRun":
+      case "NRStartPage:ImportSetState": {
         this.settle(message.data);
         break;
       }

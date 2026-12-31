@@ -57,3 +57,79 @@ export type RelativeTime = {
   unit: "now" | "minutes" | "hours" | "yesterday" | "days";
   count: number;
 };
+
+// ---- "Bring your data over" (Home import card and sheet) -----------------
+
+/** Data types the sheet offers; cookies and sessions are never among them. */
+export type ImportType =
+  | "bookmarks"
+  | "passwords"
+  | "history"
+  | "formdata"
+  | "payments"
+  | "extensions";
+
+/** One profile of a browser Trome can import from. */
+export type ImportProfile = {
+  /** Firefox migrator key, e.g. "chrome", "chromium-edge". */
+  source: string;
+  profileId: string;
+  /** Browser name to show, e.g. "Chrome". */
+  browser: string;
+  /** Profile name to show, e.g. "Công việc". */
+  profile: string;
+  types: ImportType[];
+  /** The browser looks open. */
+  running: boolean;
+};
+
+export type ImportCardState = "" | "done" | "dismissed";
+
+export type ImportStatus = {
+  state: ImportCardState;
+  busy: boolean;
+  profiles: ImportProfile[];
+};
+
+export type ImportTypeResult = {
+  type: ImportType;
+  ok: boolean;
+  count: number | null;
+};
+
+export type ImportOutcome = "ok" | "partial" | "failed" | "close-browser";
+
+export type ImportRunReply = {
+  status: "done" | "busy" | "invalid" | "error";
+  outcome?: ImportOutcome;
+  results?: ImportTypeResult[];
+};
+
+/** Where one checked profile stands during and after a run. */
+export type ProfileRun =
+  | { phase: "waiting" }
+  | { phase: "running" }
+  | {
+    phase: "finished";
+    outcome: ImportOutcome | "error" | "busy";
+    results: ImportTypeResult[];
+  };
+
+export type ImportSheetState = {
+  phase: "pick" | "running" | "done";
+  profiles: ImportProfile[];
+  /** Keys (see `profileKey`) of the checked profiles. */
+  selected: string[];
+  types: ImportType[];
+  runs: Record<string, ProfileRun>;
+};
+
+export type ImportSheetAction =
+  | { kind: "toggleProfile"; key: string }
+  | { kind: "selectAll"; on: boolean }
+  | { kind: "toggleType"; type: ImportType }
+  | { kind: "start" }
+  | { kind: "profileStarted"; key: string }
+  | { kind: "profileFinished"; key: string; reply: ImportRunReply | null }
+  | { kind: "finish" }
+  | { kind: "retryFailed" };

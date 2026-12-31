@@ -99,6 +99,58 @@
                 "yesterday": "hôm qua",
                 "days_other": "{{count}} ngày trước"
             }
+        },
+        "import": {
+            "card": {
+                "title": "Chuyển dữ liệu từ {{browser}}",
+                "titleGeneric": "Chuyển dữ liệu từ trình duyệt khác",
+                "body_other": "Dấu trang, mật khẩu, lịch sử · {{count}} hồ sơ",
+                "open": "Chọn hồ sơ…",
+                "sync": "Đồng bộ bằng tài khoản Mozilla",
+                "dismiss": "Ẩn thẻ này"
+            },
+            "sheet": {
+                "title": "Nhập dữ liệu từ trình duyệt khác",
+                "close": "Đóng",
+                "profiles": "Hồ sơ",
+                "selectAll": "Chọn tất cả",
+                "selectNone": "Bỏ chọn",
+                "isOpen": "{{browser}} đang mở",
+                "data": "Dữ liệu",
+                "closeFirst": "Nên đóng {{browser}} trước khi nhập, nếu không lịch sử và mật khẩu có thể bị khoá.",
+                "cookies": "Đăng nhập trên các trang web (cookie) không chuyển được: bạn sẽ đăng nhập lại từng trang một lần, mật khẩu sẽ tự điền.",
+                "folders": "Dấu trang của mỗi hồ sơ nằm trong một thư mục riêng trên thanh dấu trang.",
+                "empty": "Không tìm thấy Chrome, Edge, Brave, Opera hay Vivaldi có dữ liệu trên máy này.",
+                "cancel": "Huỷ",
+                "start": "Nhập",
+                "startCount_other": "Nhập {{count}} hồ sơ",
+                "retry": "Thử lại hồ sơ lỗi",
+                "done": "Xong"
+            },
+            "types": {
+                "bookmarks": "Dấu trang",
+                "passwords": "Mật khẩu",
+                "history": "Lịch sử",
+                "formdata": "Biểu mẫu",
+                "payments": "Thẻ thanh toán",
+                "extensions": "Tiện ích"
+            },
+            "status": {
+                "waiting": "Đang chờ",
+                "running": "Đang nhập…",
+                "ok": "Xong",
+                "partial": "Xong một phần",
+                "failed": "Không nhập được",
+                "close-browser": "Đóng {{browser}} rồi thử lại",
+                "error": "Có lỗi, hãy thử lại",
+                "busy": "Đang có lần nhập khác"
+            },
+            "result": {
+                "count": "{{type}}: {{count}}",
+                "done": "{{type}}: xong",
+                "failed": "{{type}}: lỗi"
+            },
+            "otherFolder": "Dấu trang khác"
         }
     }
 }
