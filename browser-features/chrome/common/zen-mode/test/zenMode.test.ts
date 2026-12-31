@@ -5,8 +5,10 @@ import { createRoot } from "solid-js";
 import { render } from "@nora/solid-xul";
 import {
   attachZenModeToWindow,
+  COMPACT_MODE_KEY_ID,
   destroyZenModeForWindow,
   getZenModeController,
+  installCompactModeKey,
   toggleZenModeForWindow,
   ZEN_MODE_HIDE_DELAY_MS,
   ZEN_MODE_PREF,
@@ -25,6 +27,8 @@ type TestWindowBundle = {
   doc: Document;
   toolbox: Element;
   dispatchWindowEvent: (event: Event) => boolean;
+  /** Window listeners currently attached, by event type. */
+  listeners: () => Record<string, number>;
 };
 
 function makeRect(
@@ -68,19 +72,27 @@ function createTestWindow(): TestWindowBundle {
   doc.body!.appendChild(toolbox);
 
   const hostWindow = window;
+  const counts: Record<string, number> = {};
   const win = {
     document: doc,
     closed: false,
     innerWidth: 1000,
     innerHeight: 800,
     MutationObserver,
-    ResizeObserver,
-    requestAnimationFrame: hostWindow.requestAnimationFrame.bind(hostWindow),
-    cancelAnimationFrame: hostWindow.cancelAnimationFrame.bind(hostWindow),
     setTimeout: hostWindow.setTimeout.bind(hostWindow),
     clearTimeout: hostWindow.clearTimeout.bind(hostWindow),
-    addEventListener: windowEvents.addEventListener.bind(windowEvents),
-    removeEventListener: windowEvents.removeEventListener.bind(windowEvents),
+    addEventListener: (
+      type: string,
+      listener: EventListener,
+      options?: AddEventListenerOptions,
+    ) => {
+      counts[type] = (counts[type] ?? 0) + 1;
+      windowEvents.addEventListener(type, listener, options);
+    },
+    removeEventListener: (type: string, listener: EventListener) => {
+      counts[type] = Math.max(0, (counts[type] ?? 0) - 1);
+      windowEvents.removeEventListener(type, listener);
+    },
     get gNavToolbox() {
       throw new Error("Zen mode must leave the native lazy getter untouched");
     },
@@ -91,6 +103,7 @@ function createTestWindow(): TestWindowBundle {
     doc,
     toolbox,
     dispatchWindowEvent: (event) => windowEvents.dispatchEvent(event),
+    listeners: () => ({ ...counts }),
   };
 }
 
@@ -139,34 +152,39 @@ function trackObservers(win: Window): () => number {
 
 const tests: TestCase[] = [
   {
-    name: "a window with Zen off does not observe document mutations",
+    name: "compact mode off costs no pointer listener, observer or timer",
     async fn() {
-      await withSeed(false, async () => {
+      await withSeed(false, () => {
         const bundle = createTestWindow();
+        const urlbar = bundle.doc.createElement("div");
+        urlbar.id = "urlbar";
+        bundle.doc.body!.appendChild(urlbar);
         const activeObservers = trackObservers(bundle.win);
         const controller = attachZenModeToWindow(bundle.win);
         assert(controller !== null, "controller should exist");
-        assertEquals(activeObservers(), 0, "Zen off: no document observer");
-
-        // A sidebar that mounts while Zen is off is measured on enable.
-        const sidebar = bundle.doc.createElement("div");
-        sidebar.id = "panel-sidebar-box";
-        setRect(sidebar, 300, 600);
-        bundle.doc.body!.appendChild(sidebar);
-        await wait(0);
+        assertEquals(activeObservers(), 0, "off: no observer");
+        assertEquals(
+          bundle.listeners().mousemove ?? 0,
+          0,
+          "off: no pointer listener",
+        );
 
         controller.setEnabledFromUser(true);
-        assertEquals(activeObservers(), 1, "Zen on: one document observer");
+        assertEquals(activeObservers(), 1, "on: the urlbar is watched");
+        assertEquals(bundle.listeners().mousemove, 1, "on: one listener");
         assertEquals(
-          (bundle.doc.documentElement as HTMLElement).style.getPropertyValue(
-            "--zenmode-sidebar-width",
-          ),
-          "300px",
-          "elements mounted while off are picked up on enable",
+          bundle.doc.documentElement!.getAttribute("zenmode-column"),
+          "left",
+          "the tab column side is recorded",
         );
 
         controller.setEnabledFromUser(false);
-        assertEquals(activeObservers(), 0, "Zen off again: observer released");
+        assertEquals(activeObservers(), 0, "off again: observer released");
+        assertEquals(
+          bundle.listeners().mousemove,
+          0,
+          "off again: listener released",
+        );
         destroyZenModeForWindow(bundle.win);
       });
     },
@@ -199,6 +217,15 @@ const tests: TestCase[] = [
         assert(
           css.includes("prefers-reduced-motion: reduce"),
           "the owned stylesheet should honor reduced motion",
+        );
+        assert(
+          css.includes("translateX(-100%)"),
+          "the tab column slides away by its own width",
+        );
+        assert(
+          !/backdrop-filter\s*:/.test(css) &&
+            !/margin-inline-start\s*:/.test(css),
+          "only transform and opacity animate: no blur, no layout",
         );
 
         destroyZenModeForWindow(bundle.win);
@@ -311,56 +338,61 @@ const tests: TestCase[] = [
     },
   },
   {
-    name: "late sidebar mounts use only positive rendered measurements",
+    name: "the left edge shows the tab column until the pointer leaves it",
     async fn() {
       await withSeed(true, async () => {
         const bundle = createTestWindow();
+        const column = bundle.doc.createElement("div");
+        column.id = "sidebar-container";
+        setRect(column, 240, 800, 0, 0);
+        bundle.doc.body!.appendChild(column);
         const controller = attachZenModeToWindow(bundle.win);
         assert(controller !== null, "controller should exist");
+        const root = bundle.doc.documentElement!;
+        const move = (clientX: number, clientY: number, buttons = 0) =>
+          bundle.dispatchWindowEvent(
+            new MouseEvent("mousemove", { clientX, clientY, buttons }),
+          );
 
-        const sidebar = bundle.doc.createElement("div");
-        sidebar.id = "panel-sidebar-box";
-        setRect(sidebar, 284, 600);
-        bundle.doc.body!.appendChild(sidebar);
-
-        const selectBox = bundle.doc.createElement("div");
-        selectBox.id = "panel-sidebar-select-box";
-        setRect(selectBox, 44, 600);
-        bundle.doc.body!.appendChild(selectBox);
-
-        const statusbar = bundle.doc.createElement("div");
-        statusbar.id = "nora-statusbar";
-        setRect(statusbar, 1000, 32, 0, 768);
-        bundle.doc.body!.appendChild(statusbar);
-
-        await wait(0);
-        const root = bundle.doc.documentElement as HTMLElement;
-        assertEquals(
-          root.style.getPropertyValue("--zenmode-sidebar-width"),
-          "284px",
-          "late sidebar should establish a rendered width",
-        );
-        assertEquals(
-          root.style.getPropertyValue("--zenmode-selectbox-width"),
-          "44px",
-          "late select box should establish a rendered width",
-        );
-
-        setRect(sidebar, 0, 0);
-        sidebar.remove();
-        bundle.doc.body!.appendChild(sidebar);
-        await wait(0);
-        assertEquals(
-          root.style.getPropertyValue("--zenmode-sidebar-width"),
-          "284px",
-          "a zero-sized render must not poison the last positive width",
-        );
-
-        const css = bundle.doc.getElementById(ZEN_MODE_STYLE_ID)?.textContent ??
-          "";
+        move(500, 400, 1);
+        move(0, 400, 1);
         assert(
-          css.includes(":root[zenmode] #nora-statusbar"),
-          "late statusbar should already be covered by owned Zen CSS",
+          !root.hasAttribute("zenmode-reveal-side"),
+          "a drag to the edge (text selection) reveals nothing",
+        );
+
+        move(0, 400);
+        assert(root.hasAttribute("zenmode-reveal-side"), "edge reveals");
+        move(120, 400);
+        await wait(ZEN_MODE_HIDE_DELAY_MS + 60);
+        assert(
+          root.hasAttribute("zenmode-reveal-side"),
+          "the column stays while the pointer is on it",
+        );
+
+        move(600, 400);
+        await wait(ZEN_MODE_HIDE_DELAY_MS / 2);
+        assert(
+          root.hasAttribute("zenmode-reveal-side"),
+          "the column lingers for the hide delay",
+        );
+        move(120, 400);
+        await wait(ZEN_MODE_HIDE_DELAY_MS);
+        assert(
+          root.hasAttribute("zenmode-reveal-side"),
+          "coming back cancels the pending hide",
+        );
+        move(600, 400);
+        await wait(ZEN_MODE_HIDE_DELAY_MS + 60);
+        assert(
+          !root.hasAttribute("zenmode-reveal-side"),
+          "the column hides once the pointer has left it for the delay",
+        );
+
+        move(1000, 400);
+        assert(
+          !root.hasAttribute("zenmode-reveal-side"),
+          "the right edge is the app rail's, not a reveal zone",
         );
 
         destroyZenModeForWindow(bundle.win);
@@ -443,7 +475,7 @@ const tests: TestCase[] = [
   },
   {
     name:
-      "destroy removes attributes variables observers listeners and registry state",
+      "destroy removes attributes observers listeners and registry state",
     async fn() {
       await withSeed(false, () => {
         const bundle = createTestWindow();
@@ -455,9 +487,6 @@ const tests: TestCase[] = [
         root.setAttribute("zenmode-reveal-top", "");
         root.setAttribute("zenmode-reveal-bottom", "");
         root.setAttribute("zenmode-reveal-side", "");
-        root.setAttribute("zenmode-rebase", "");
-        root.style.setProperty("--zenmode-sidebar-width", "300px");
-        root.style.setProperty("--zenmode-statusbar-height", "30px");
 
         destroyZenModeForWindow(bundle.win);
         for (
@@ -466,26 +495,12 @@ const tests: TestCase[] = [
             "zenmode-reveal-top",
             "zenmode-reveal-bottom",
             "zenmode-reveal-side",
-            "zenmode-rebase",
+            "zenmode-column",
           ]
         ) {
           assert(
             !root.hasAttribute(attribute),
             `destroy should remove ${attribute}`,
-          );
-        }
-        for (
-          const property of [
-            "--zenmode-toolbox-height",
-            "--zenmode-sidebar-width",
-            "--zenmode-selectbox-width",
-            "--zenmode-statusbar-height",
-          ]
-        ) {
-          assertEquals(
-            root.style.getPropertyValue(property),
-            "",
-            `destroy should remove ${property}`,
           );
         }
         assertEquals(
@@ -562,6 +577,92 @@ const tests: TestCase[] = [
     },
   },
 ];
+
+tests.push({
+  name: "Ctrl+Alt+C is a XUL key that toggles its own window",
+  async fn() {
+    await withSeed(false, () => {
+      const bundle = createTestWindow();
+      const keyset = bundle.doc.createElement("div");
+      keyset.id = "mainKeyset";
+      bundle.doc.body!.appendChild(keyset);
+      (bundle.doc as unknown as { createXULElement: (n: string) => Element })
+        .createXULElement = (name: string) => bundle.doc.createElement(name);
+      const controller = attachZenModeToWindow(bundle.win);
+      assert(controller !== null, "controller should exist");
+
+      const remove = installCompactModeKey(bundle.win);
+      const key = bundle.doc.getElementById(COMPACT_MODE_KEY_ID);
+      assert(key !== null, "the key is in the keyset");
+      assertEquals(key.getAttribute("key"), "C", "key C");
+      assertEquals(key.getAttribute("modifiers"), "accel,alt", "Ctrl+Alt");
+      installCompactModeKey(bundle.win);
+      assertEquals(
+        bundle.doc.querySelectorAll(`#${COMPACT_MODE_KEY_ID}`).length,
+        1,
+        "installing twice keeps one key",
+      );
+      bundle.doc.getElementById(COMPACT_MODE_KEY_ID)!.dispatchEvent(
+        new Event("command"),
+      );
+      assertEquals(controller.enabled(), true, "the key turns compact mode on");
+
+      remove();
+      destroyZenModeForWindow(bundle.win);
+    });
+  },
+});
+
+tests.push({
+  name: "a focused urlbar keeps the toolbars after Esc closes its results",
+  async fn() {
+    await withSeed(false, async () => {
+      const bundle = createTestWindow();
+      const urlbar = bundle.doc.createElement("div");
+      urlbar.id = "urlbar";
+      bundle.toolbox.appendChild(urlbar);
+      const controller = attachZenModeToWindow(bundle.win);
+      assert(controller !== null, "controller should exist");
+      controller.setEnabledFromUser(true);
+      const root = bundle.doc.documentElement!;
+
+      urlbar.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      urlbar.setAttribute("open", "true");
+      await wait(0);
+      urlbar.removeAttribute("open"); // Esc: results close, focus stays.
+      await wait(0);
+      bundle.dispatchWindowEvent(
+        new MouseEvent("mousemove", { clientX: 100, clientY: 400 }),
+      );
+      await wait(ZEN_MODE_HIDE_DELAY_MS + 60);
+      assert(
+        root.hasAttribute("zenmode-reveal-top"),
+        "the toolbars stay while the urlbar has focus",
+      );
+
+      urlbar.setAttribute("open", "true"); // Typing reopens results.
+      await wait(0);
+      assert(root.hasAttribute("zenmode-reveal-top"), "still in view");
+      urlbar.removeAttribute("open");
+      urlbar.dispatchEvent(
+        new FocusEvent("focusout", { bubbles: true, relatedTarget: null }),
+      );
+      await wait(ZEN_MODE_HIDE_DELAY_MS + 60);
+      assert(
+        !root.hasAttribute("zenmode-reveal-top"),
+        "the toolbars go once focus has left them",
+      );
+
+      const css = bundle.doc.getElementById(ZEN_MODE_STYLE_ID)?.textContent ??
+        "";
+      assert(
+        !/#sidebar-box[^{]*\{[^}]*display:\s*none/.test(css),
+        "Ctrl+B and Ctrl+H can still open the sidebar panel",
+      );
+      destroyZenModeForWindow(bundle.win);
+    });
+  },
+});
 
 export async function runAllTests(): Promise<void> {
   await runTests("zenMode.test.ts", tests);

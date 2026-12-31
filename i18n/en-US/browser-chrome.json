@@ -603,7 +603,10 @@
   "zen-mode": {
     "label": "Zen Mode",
     "tooltiptext": "Toggle Zen Mode",
-    "menu-label": "Toggle Zen Mode"
+    "menu-label": "Toggle Zen Mode",
+    "compact-label": "Compact Mode",
+    "compact-tooltiptext": "Compact Mode (Ctrl+Alt+C): hide the tabs and toolbars",
+    "compact-menu-label": "Compact Mode"
   },
   "ipProtection": {
     "title": "Browser VPN",
@@ -815,7 +818,25 @@
     "splitWithTab": "Split with Tab…",
     "splitWithTabDescription": "Show an open tab beside the current one",
     "splitWithTabStepLabel": "Choose a tab to show beside this one",
-    "splitWithTabStepPlaceholder": "Type a tab name…"
+    "splitWithTabStepPlaceholder": "Type a tab name…",
+    "trome": {
+      "compactMode": "Toggle Compact Mode",
+      "compactModeDescription": "Hide the tab column and toolbars; point at the left or top edge to show them",
+      "tabNote": "Note on This Page",
+      "tabNoteDescription": "Jot down a note that shows again when you come back to this page",
+      "readerEnter": "Reader View",
+      "readerEnterDescription": "Show only the article, without ads and menus",
+      "readerExit": "Close Reader View",
+      "readerExitDescription": "Back to the original page",
+      "translate": "Translate Page to Vietnamese",
+      "translateDescription": "Translated on this computer; the page is not sent anywhere",
+      "translateRestore": "Show the Original Page",
+      "translateRestoreDescription": "Remove the Vietnamese translation",
+      "popOutPanel": "Pop Out App to a Floating Window",
+      "popOutPanelDescription": "Move the open sidebar app to a small window of its own",
+      "popOutTab": "Pop Out Tab to a Floating Window",
+      "popOutTabDescription": "Move this tab to a small window that stays on top"
+    }
   },
   "commandPaletteReadings": {},
   "tab-sleep": {

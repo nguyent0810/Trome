@@ -133,6 +133,12 @@ export interface TabSleepState {
   discarded: boolean;
   /** Marked undiscardable by something other than the always-awake list. */
   undiscardable: boolean;
+  /**
+   * The site is allowed to show desktop notifications (`desktop-notification`
+   * granted), so the user expects to hear from it while it is in the
+   * background, like Facebook or Zalo opened as a tab.
+   */
+  notificationsAllowed: boolean;
 }
 
 /** Why a tab stays awake. `null` from the decision means it may sleep. */
@@ -150,6 +156,7 @@ export type KeepAwakeReason =
   | "private"
   | "undiscardable"
   | "alwaysAwake"
+  | "notifications"
   | "recentlyUsed";
 
 /** The user's choices that shape the decision. */
@@ -200,6 +207,8 @@ export interface SleepableTab {
     isConnected?: boolean;
     docShellIsActive?: boolean;
     currentURI?: { spec: string };
+    /** The page's principal, the key of its site permissions. */
+    contentPrincipal?: unknown;
     browsingContext?: {
       currentWindowGlobal?: { hasActivePeerConnections?: () => boolean };
     };
@@ -213,6 +222,8 @@ export interface GeckoHelpers {
   webrtcUI?: { browserHasStreams(browser: unknown): boolean };
   privateBrowsing?: { isBrowserPrivate(browser: unknown): boolean };
   sessionStore?: { getTabState(tab: unknown): string };
+  /** Whether a page principal holds an allowed `desktop-notification`. */
+  notifications?: { allowed(principal: unknown): boolean };
 }
 
 /** Session restore's record of typed form input on one page or frame. */

@@ -3,44 +3,44 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+/**
+ * Compact mode ("Chế độ gọn"), Trome's take on Floorp's Zen mode: the
+ * toolbars and the tab column slide away, and come back while the pointer is
+ * at the top or the column's edge of the window. The app rail stays, so
+ * unread badges stay in view.
+ *
+ * Off costs nothing: no pointer, focus or mutation listener and no timer
+ * exist until compact mode turns on in that window.
+ */
+
 import { type Accessor, createSignal, type Setter } from "solid-js";
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
 import i18next from "i18next";
 import zenModeStyle from "./zen-mode.css?inline";
+import { edgeActions } from "./edges.ts";
+import type { CompactLayout, EdgeAction, EdgeReveal } from "./types.ts";
 
 export const ZEN_MODE_PREF = "floorp.zenmode.enabled";
 export const ZEN_MODE_STYLE_ID = "floorp-zen-mode-style";
 
-const EDGE_THRESHOLD = 10;
-export const ZEN_MODE_HIDE_DELAY_MS = 500;
+/** How long a revealed part lingers after the pointer leaves it. */
+export const ZEN_MODE_HIDE_DELAY_MS = 1000;
 
 const ZEN_MODE_ATTRIBUTES = [
   "zenmode",
   "zenmode-reveal-top",
   "zenmode-reveal-bottom",
   "zenmode-reveal-side",
-  "zenmode-rebase",
+  "zenmode-column",
 ] as const;
 
-const ZEN_MODE_CSS_VARIABLES = [
-  "--zenmode-toolbox-height",
-  "--zenmode-sidebar-width",
-  "--zenmode-selectbox-width",
-  "--zenmode-statusbar-height",
-] as const;
+type Part = keyof EdgeReveal;
 
-const MEASURED_ELEMENTS = [
-  {
-    id: "panel-sidebar-box",
-    property: "--zenmode-sidebar-width",
-  },
-  {
-    id: "panel-sidebar-select-box",
-    property: "--zenmode-selectbox-width",
-  },
-] as const;
-
-type MeasuredElement = (typeof MEASURED_ELEMENTS)[number];
+const REVEAL_ATTRIBUTE: Record<Part, string> = {
+  top: "zenmode-reveal-top",
+  side: "zenmode-reveal-side",
+  bottom: "zenmode-reveal-bottom",
+};
 
 type BrowserWindowWithZenController = Window & {
   __floorpZenModeController?: ZenModeController;
@@ -62,13 +62,28 @@ function persistSeed(enabled: boolean): void {
   try {
     Services.prefs.setBoolPref(ZEN_MODE_PREF, enabled);
   } catch (error) {
-    console.error("[zen-mode] Failed to persist Zen mode seed:", error);
+    console.error("[zen-mode] Failed to persist compact mode seed:", error);
   }
 }
 
 /**
- * Owns every piece of Zen state and chrome integration for one browser window.
- * The preference is read once, at construction, and is never observed.
+ * The window edge the tab column sits on: Firefox's sidebar position,
+ * mirrored in a right-to-left locale.
+ */
+function readColumnSide(): "left" | "right" {
+  try {
+    const start = Services.prefs.getBoolPref("sidebar.position_start", true);
+    const rtl = Services.locale.isAppLocaleRTL;
+    return start !== rtl ? "left" : "right";
+  } catch {
+    return "left";
+  }
+}
+
+/**
+ * Owns every piece of compact mode state and chrome integration for one
+ * browser window. The preference is read once, at construction, and is never
+ * observed.
  */
 export class ZenModeController {
   public readonly enabled: Accessor<boolean>;
@@ -79,17 +94,23 @@ export class ZenModeController {
   private readonly onDestroyed: ControllerDestroyedCallback;
 
   private destroyed = false;
+  /** Pointer and focus listeners are attached only while compact mode is on. */
+  private listening = false;
+  /**
+   * Focus is in the toolbars (the urlbar after Esc closed its results): they
+   * stay until focus leaves, or the user would type into a hidden urlbar.
+   */
+  private toolbarFocused = false;
   private styleElement: HTMLStyleElement | null = null;
-  private domObserver: MutationObserver | null = null;
-  private resizeObserver: ResizeObserver | null = null;
-  private readonly observedElements = new Map<string, Element>();
+  private urlbarObserver: MutationObserver | null = null;
   private customizationTarget: EventTarget | null = null;
+  private columnSide: "left" | "right" = "left";
 
-  private topHideTimer: number | null = null;
-  private bottomHideTimer: number | null = null;
-  private sideHideTimer: number | null = null;
-  private rebaseRafOne: number | null = null;
-  private rebaseRafTwo: number | null = null;
+  private readonly hideTimers: Record<Part, number | null> = {
+    top: null,
+    side: null,
+    bottom: null,
+  };
 
   constructor(
     public readonly targetWindow: Window,
@@ -98,7 +119,7 @@ export class ZenModeController {
     const targetDocument = targetWindow.document;
     const root = targetDocument?.documentElement as HTMLElement | null;
     if (!targetDocument || !root) {
-      throw new Error("Zen mode requires a browser window document");
+      throw new Error("Compact mode requires a browser window document");
     }
 
     this.document = targetDocument;
@@ -121,7 +142,7 @@ export class ZenModeController {
     return this.destroyed;
   }
 
-  /** Toggle from a menu, toolbar button, or mouse gesture. */
+  /** Toggle from a menu, toolbar button, key, palette or mouse gesture. */
   public toggleFromUser(): boolean {
     return this.setEnabledFromUser(!this.enabled());
   }
@@ -150,29 +171,12 @@ export class ZenModeController {
     }
     this.destroyed = true;
 
-    this.targetWindow.removeEventListener("mousemove", this.handleMouseMove);
+    this.setListening(false);
     this.targetWindow.removeEventListener("unload", this.handleWindowUnload);
-    this.document.removeEventListener("focusin", this.handleUrlbarFocusIn);
-    this.document.removeEventListener("focusout", this.handleUrlbarFocusOut);
-
     this.setCustomizationTarget(null);
-
-    this.domObserver?.disconnect();
-    this.domObserver = null;
-    this.resizeObserver?.disconnect();
-    this.resizeObserver = null;
-    this.observedElements.clear();
-
-    this.clearTopTimer();
-    this.clearBottomTimer();
-    this.clearSideTimer();
-    this.cancelRebaseFrames();
 
     for (const attribute of ZEN_MODE_ATTRIBUTES) {
       this.root.removeAttribute(attribute);
-    }
-    for (const property of ZEN_MODE_CSS_VARIABLES) {
-      this.root.style.removeProperty(property);
     }
 
     this.styleElement?.remove();
@@ -183,49 +187,15 @@ export class ZenModeController {
 
   private initialize(): void {
     this.ensureStyleElement();
-
-    this.targetWindow.addEventListener("mousemove", this.handleMouseMove);
     this.targetWindow.addEventListener("unload", this.handleWindowUnload, {
       once: true,
     });
-    this.document.addEventListener("focusin", this.handleUrlbarFocusIn);
-    this.document.addEventListener("focusout", this.handleUrlbarFocusOut);
-
-    const ResizeObserverConstructor = this.targetWindow.ResizeObserver;
-    if (typeof ResizeObserverConstructor === "function") {
-      this.resizeObserver = new ResizeObserverConstructor(
-        this.handleMeasuredElementResize,
-      );
-    }
-
-    this.syncOwnedElements();
+    // Reading Gecko's lazy gNavToolbox getter before the parser creates the
+    // toolbox would cache null for the rest of this window's startup.
+    this.setCustomizationTarget(
+      this.document.getElementById("navigator-toolbox"),
+    );
     this.applyEnabledState(this.enabled());
-  }
-
-  /**
-   * The whole-document observer only serves an enabled Zen mode (late
-   * sidebar mounts, urlbar popup closing). Zen is off by default, so keep it
-   * disconnected then instead of running on every DOM insertion.
-   */
-  private setDocumentObserved(observed: boolean): void {
-    if (!observed || this.destroyed) {
-      this.domObserver?.disconnect();
-      return;
-    }
-    let observer = this.domObserver;
-    if (!observer) {
-      const MutationObserverConstructor = this.targetWindow.MutationObserver;
-      if (typeof MutationObserverConstructor !== "function") return;
-      observer = new MutationObserverConstructor(this.handleDocumentMutation);
-      this.domObserver = observer;
-    }
-    if (!observer) return;
-    observer.observe(this.root, {
-      attributes: true,
-      attributeFilter: ["open"],
-      childList: true,
-      subtree: true,
-    });
   }
 
   private setLocalEnabled(enabled: boolean): void {
@@ -234,23 +204,63 @@ export class ZenModeController {
   }
 
   private applyEnabledState(enabled: boolean): void {
-    this.setDocumentObserved(enabled);
     if (enabled) {
-      // Pick up elements mounted while the observer was disconnected.
-      this.syncOwnedElements(false);
+      this.ensureStyleElement();
+      this.setCustomizationTarget(
+        this.document.getElementById("navigator-toolbox"),
+      );
+      this.columnSide = readColumnSide();
+      this.root.setAttribute("zenmode-column", this.columnSide);
       this.root.setAttribute("zenmode", "");
+      this.setListening(true);
       return;
     }
 
-    this.clearTopTimer();
-    this.clearBottomTimer();
-    this.clearSideTimer();
-    this.cancelRebaseFrames();
-    this.root.removeAttribute("zenmode");
-    this.root.removeAttribute("zenmode-reveal-top");
-    this.root.removeAttribute("zenmode-reveal-bottom");
-    this.root.removeAttribute("zenmode-reveal-side");
-    this.root.removeAttribute("zenmode-rebase");
+    this.setListening(false);
+    for (const attribute of ZEN_MODE_ATTRIBUTES) {
+      this.root.removeAttribute(attribute);
+    }
+  }
+
+  /** Attaches the pointer, focus and urlbar watchers, or removes them all. */
+  private setListening(on: boolean): void {
+    if (on === this.listening) return;
+    this.listening = on;
+    const win = this.targetWindow;
+    if (on) {
+      win.addEventListener("mousemove", this.handleMouseMove);
+      this.document.addEventListener("focusin", this.handleUrlbarFocusIn);
+      this.document.addEventListener("focusout", this.handleUrlbarFocusOut);
+      this.observeUrlbar();
+      return;
+    }
+    win.removeEventListener("mousemove", this.handleMouseMove);
+    this.document.removeEventListener("focusin", this.handleUrlbarFocusIn);
+    this.document.removeEventListener("focusout", this.handleUrlbarFocusOut);
+    this.urlbarObserver?.disconnect();
+    this.urlbarObserver = null;
+    this.toolbarFocused = false;
+    for (const part of ["top", "side", "bottom"] as const) {
+      this.clearHideTimer(part);
+    }
+  }
+
+  /** A closing urlbar view lets the toolbars go; only its `open` is watched. */
+  private observeUrlbar(): void {
+    const urlbar = this.document.getElementById("urlbar");
+    const MutationObserverConstructor = this.targetWindow.MutationObserver;
+    if (!urlbar || typeof MutationObserverConstructor !== "function") return;
+    const observer = new MutationObserverConstructor(() => {
+      if (!this.listening) return;
+      if (urlbar.hasAttribute("open")) {
+        // Results opened by typing: the toolbars must be in view.
+        this.reveal("top");
+      } else if (this.root.hasAttribute(REVEAL_ATTRIBUTE.top)) {
+        this.scheduleHide("top");
+      }
+    });
+    observer.observe(urlbar, { attributes: true, attributeFilter: ["open"] });
+    this.urlbarObserver = observer;
   }
 
   private ensureStyleElement(): void {
@@ -297,156 +307,12 @@ export class ZenModeController {
     );
   }
 
-  private syncOwnedElements(rebase = this.enabled()): void {
-    if (this.destroyed) {
-      return;
-    }
-
-    this.ensureStyleElement();
-
-    // Reading Gecko's lazy gNavToolbox getter before the parser creates the
-    // toolbox would cache null for the rest of this window's startup.
-    this.setCustomizationTarget(
-      this.document.getElementById("navigator-toolbox"),
-    );
-
-    for (const measured of MEASURED_ELEMENTS) {
-      const previous = this.observedElements.get(measured.id) ?? null;
-      const current = this.document.getElementById(measured.id);
-
-      if (previous && previous !== current) {
-        this.resizeObserver?.unobserve(previous);
-        this.observedElements.delete(measured.id);
-      }
-
-      if (current && previous !== current) {
-        this.observedElements.set(measured.id, current);
-        this.resizeObserver?.observe(current);
-      }
-    }
-
-    this.measureCurrentElements(rebase);
-  }
-
-  private readonly handleDocumentMutation: MutationCallback = (mutations) => {
-    if (this.destroyed) {
-      return;
-    }
-
-    let shouldSyncElements = false;
-    for (const mutation of mutations) {
-      if (mutation.type === "childList") {
-        shouldSyncElements = true;
-        continue;
-      }
-
-      if (
-        mutation.type === "attributes" &&
-        mutation.attributeName === "open" &&
-        mutation.target === this.document.getElementById("urlbar") &&
-        !(mutation.target as Element).hasAttribute("open") &&
-        this.enabled()
-      ) {
-        this.scheduleTopHide();
-      }
-    }
-
-    if (shouldSyncElements) {
-      this.syncOwnedElements();
-    }
-  };
-
-  private readonly handleMeasuredElementResize: ResizeObserverCallback = (
-    entries,
-  ) => {
-    if (this.destroyed) {
-      return;
-    }
-
-    const elements = entries
-      .map((entry) => entry.target)
-      .filter((element) => element.ownerDocument === this.document);
-    this.applyMeasurements(elements, this.enabled());
-  };
-
-  private measureCurrentElements(rebase: boolean): void {
-    const elements = MEASURED_ELEMENTS.map((measured) =>
-      this.document.getElementById(measured.id)
-    ).filter((element): element is HTMLElement => element !== null);
-    this.applyMeasurements(elements, rebase);
-  }
-
-  private applyMeasurements(elements: Element[], rebase: boolean): void {
-    const updates: Array<{ measured: MeasuredElement; value: string }> = [];
-
-    for (const element of elements) {
-      const measured = MEASURED_ELEMENTS.find(({ id }) => id === element.id);
-      if (!measured || this.document.getElementById(measured.id) !== element) {
-        continue;
-      }
-
-      const width = element.getBoundingClientRect().width;
-      if (!Number.isFinite(width) || width <= 0) {
-        continue;
-      }
-
-      const value = `${width}px`;
-      if (this.root.style.getPropertyValue(measured.property) !== value) {
-        updates.push({ measured, value });
-      }
-    }
-
-    if (updates.length === 0) {
-      return;
-    }
-
-    if (rebase) {
-      this.beginRebase();
-    }
-    for (const update of updates) {
-      this.root.style.setProperty(update.measured.property, update.value);
-    }
-  }
-
-  private beginRebase(): void {
-    if (!this.enabled() || this.destroyed) {
-      return;
-    }
-
-    this.cancelRebaseFrames(false);
-    this.root.setAttribute("zenmode-rebase", "");
-    this.rebaseRafOne = this.targetWindow.requestAnimationFrame(() => {
-      this.rebaseRafOne = null;
-      if (this.destroyed) {
-        return;
-      }
-      this.rebaseRafTwo = this.targetWindow.requestAnimationFrame(() => {
-        this.rebaseRafTwo = null;
-        if (!this.destroyed) {
-          this.root.removeAttribute("zenmode-rebase");
-        }
-      });
-    });
-  }
-
-  private cancelRebaseFrames(removeAttribute = true): void {
-    if (this.rebaseRafOne !== null) {
-      this.targetWindow.cancelAnimationFrame(this.rebaseRafOne);
-      this.rebaseRafOne = null;
-    }
-    if (this.rebaseRafTwo !== null) {
-      this.targetWindow.cancelAnimationFrame(this.rebaseRafTwo);
-      this.rebaseRafTwo = null;
-    }
-    if (removeAttribute) {
-      this.root.removeAttribute("zenmode-rebase");
-    }
-  }
-
-  private isOwnedTopPopupOpen(): boolean {
+  /** A menu or panel of this window is open, so nothing may slide away. */
+  private isOwnedPopupOpen(): boolean {
     const selectors = [
       "#navigator-toolbox menupopup[open]",
       "#navigator-toolbox panel[open]",
+      "#sidebar-container menupopup[open]",
       "#mainPopupSet menupopup[open]",
       "#mainPopupSet panel[open]",
     ];
@@ -461,142 +327,126 @@ export class ZenModeController {
       false;
   }
 
-  private isOrContainsUrlbar(target: EventTarget | null): boolean {
+  /** The node is in the toolbars or the urlbar (a top-layer popover). */
+  private isInToolbars(target: EventTarget | null): boolean {
     const node = target as Node | null;
     if (!node || node.ownerDocument !== this.document) {
       return false;
     }
-
-    const urlbar = this.document.getElementById("urlbar");
-    return urlbar !== null && (urlbar === node || urlbar.contains(node));
+    return ["navigator-toolbox", "urlbar"].some((id) => {
+      const element = this.document.getElementById(id);
+      return element !== null && (element === node || element.contains(node));
+    });
   }
 
-  private readonly tryHideTop = (): void => {
-    if (!this.enabled() || this.destroyed) {
-      this.topHideTimer = null;
-      return;
+  private isRevealed(part: Part): boolean {
+    return this.root.hasAttribute(REVEAL_ATTRIBUTE[part]);
+  }
+
+  private reveal(part: Part): void {
+    this.clearHideTimer(part);
+    this.root.setAttribute(REVEAL_ATTRIBUTE[part], "");
+  }
+
+  /** Hides `part` after the delay, unless a menu or the urlbar holds it. */
+  private scheduleHide(part: Part): void {
+    if (this.hideTimers[part] !== null) return;
+    this.hideTimers[part] = this.targetWindow.setTimeout(() => {
+      this.hideTimers[part] = null;
+      if (!this.listening || this.destroyed) return;
+      // Focus leaving the toolbars schedules the hide again; no polling.
+      if (part === "top" && this.toolbarFocused) return;
+      const held = this.isOwnedPopupOpen() ||
+        (part === "top" && this.isUrlbarOpen());
+      if (held) {
+        this.scheduleHide(part);
+        return;
+      }
+      this.root.removeAttribute(REVEAL_ATTRIBUTE[part]);
+    }, ZEN_MODE_HIDE_DELAY_MS);
+  }
+
+  private clearHideTimer(part: Part): void {
+    const timer = this.hideTimers[part];
+    if (timer !== null) {
+      this.targetWindow.clearTimeout(timer);
+      this.hideTimers[part] = null;
     }
+  }
 
-    if (this.isOwnedTopPopupOpen() || this.isUrlbarOpen()) {
-      this.topHideTimer = this.targetWindow.setTimeout(
-        this.tryHideTop,
-        ZEN_MODE_HIDE_DELAY_MS,
-      );
-      return;
+  private apply(part: Part, action: EdgeAction): void {
+    switch (action) {
+      case "reveal":
+        this.reveal(part);
+        break;
+      case "stay":
+        this.clearHideTimer(part);
+        break;
+      case "hide":
+        this.scheduleHide(part);
+        break;
+      case "none":
+        break;
     }
+  }
 
-    this.root.removeAttribute("zenmode-reveal-top");
-    this.topHideTimer = null;
-  };
-
-  private scheduleTopHide(): void {
-    this.clearTopTimer();
-    this.topHideTimer = this.targetWindow.setTimeout(
-      this.tryHideTop,
-      ZEN_MODE_HIDE_DELAY_MS,
-    );
+  /** Reads only what a revealed part needs: hidden parts cost no layout. */
+  private readLayout(revealed: EdgeReveal): CompactLayout {
+    const rect = (id: string) =>
+      this.document.getElementById(id)?.getBoundingClientRect() ?? null;
+    const column = revealed.side ? rect("sidebar-container") : null;
+    return {
+      width: this.targetWindow.innerWidth,
+      height: this.targetWindow.innerHeight,
+      columnSide: this.columnSide,
+      toolboxBottom: revealed.top
+        ? rect("navigator-toolbox")?.bottom ?? null
+        : null,
+      columnInnerEdge: column
+        ? (this.columnSide === "left" ? column.right : column.left)
+        : null,
+      statusbarTop: revealed.bottom
+        ? rect("nora-statusbar")?.top ?? null
+        : null,
+    };
   }
 
   private readonly handleMouseMove = (event: MouseEvent): void => {
-    if (!this.enabled() || this.destroyed) {
+    if (!this.listening || this.destroyed) {
       return;
     }
-
-    const { clientX, clientY } = event;
-    const windowWidth = this.targetWindow.innerWidth;
-    const windowHeight = this.targetWindow.innerHeight;
-
-    if (clientY <= EDGE_THRESHOLD) {
-      this.clearTopTimer();
-      this.root.setAttribute("zenmode-reveal-top", "");
-    } else if (this.root.hasAttribute("zenmode-reveal-top")) {
-      const toolbox = this.document.getElementById("navigator-toolbox");
-      if (!toolbox || clientY > toolbox.getBoundingClientRect().bottom) {
-        this.scheduleTopHide();
-      } else {
-        this.clearTopTimer();
-      }
-    }
-
-    if (clientY >= windowHeight - EDGE_THRESHOLD) {
-      this.clearBottomTimer();
-      this.root.setAttribute("zenmode-reveal-bottom", "");
-    } else if (this.root.hasAttribute("zenmode-reveal-bottom")) {
-      const statusbar = this.document.getElementById("nora-statusbar");
-      if (!statusbar || clientY < statusbar.getBoundingClientRect().top) {
-        this.clearBottomTimer();
-        this.bottomHideTimer = this.targetWindow.setTimeout(() => {
-          this.root.removeAttribute("zenmode-reveal-bottom");
-          this.bottomHideTimer = null;
-        }, ZEN_MODE_HIDE_DELAY_MS);
-      } else {
-        this.clearBottomTimer();
-      }
-    }
-
-    if (clientX <= EDGE_THRESHOLD || clientX >= windowWidth - EDGE_THRESHOLD) {
-      this.clearSideTimer();
-      this.root.setAttribute("zenmode-reveal-side", "");
-    } else if (this.root.hasAttribute("zenmode-reveal-side")) {
-      const panelSidebar = this.document.getElementById("panel-sidebar-box");
-      const panelSelectBox = this.document.getElementById(
-        "panel-sidebar-select-box",
-      );
-      const insideSidebar = [panelSidebar, panelSelectBox].some((element) => {
-        if (!element) {
-          return false;
-        }
-        const rect = element.getBoundingClientRect();
-        return clientX >= rect.left && clientX <= rect.right;
-      });
-
-      if (!insideSidebar) {
-        this.clearSideTimer();
-        this.sideHideTimer = this.targetWindow.setTimeout(() => {
-          this.root.removeAttribute("zenmode-reveal-side");
-          this.sideHideTimer = null;
-        }, ZEN_MODE_HIDE_DELAY_MS);
-      } else {
-        this.clearSideTimer();
-      }
-    }
+    const revealed: EdgeReveal = {
+      top: this.isRevealed("top"),
+      side: this.isRevealed("side"),
+      bottom: this.isRevealed("bottom"),
+    };
+    const actions = edgeActions(
+      { x: event.clientX, y: event.clientY, buttons: event.buttons ?? 0 },
+      this.readLayout(revealed),
+      revealed,
+    );
+    this.apply("top", actions.top);
+    this.apply("side", actions.side);
+    this.apply("bottom", actions.bottom);
   };
 
   private readonly handleUrlbarFocusIn = (event: FocusEvent): void => {
-    if (!this.enabled() || !this.isOrContainsUrlbar(event.target)) {
+    if (!this.isInToolbars(event.target)) {
       return;
     }
-    this.clearTopTimer();
-    this.root.setAttribute("zenmode-reveal-top", "");
+    this.toolbarFocused = true;
+    this.reveal("top");
   };
 
   private readonly handleUrlbarFocusOut = (event: FocusEvent): void => {
-    if (!this.enabled() || !this.isOrContainsUrlbar(event.target)) {
+    if (
+      !this.isInToolbars(event.target) || this.isInToolbars(event.relatedTarget)
+    ) {
       return;
     }
-    this.scheduleTopHide();
+    this.toolbarFocused = false;
+    this.scheduleHide("top");
   };
-
-  private clearTopTimer(): void {
-    if (this.topHideTimer !== null) {
-      this.targetWindow.clearTimeout(this.topHideTimer);
-      this.topHideTimer = null;
-    }
-  }
-
-  private clearBottomTimer(): void {
-    if (this.bottomHideTimer !== null) {
-      this.targetWindow.clearTimeout(this.bottomHideTimer);
-      this.bottomHideTimer = null;
-    }
-  }
-
-  private clearSideTimer(): void {
-    if (this.sideHideTimer !== null) {
-      this.targetWindow.clearTimeout(this.sideHideTimer);
-      this.sideHideTimer = null;
-    }
-  }
 }
 
 const zenModeControllers = new Map<Window, ZenModeController>();
@@ -682,16 +532,15 @@ export function destroyZenModeForWindow(
   controller.destroy();
 }
 
+const menuLabel = () =>
+  i18next.t("zen-mode.compact-menu-label", { defaultValue: "Compact Mode" });
+
 export function ZenModeMenuElement(props: { targetWindow: Window }) {
   const controller = attachZenModeToWindow(props.targetWindow);
-  const [label, setLabel] = createSignal(
-    i18next.t("zen-mode.menu-label", { defaultValue: "Toggle Zen Mode" }),
-  );
+  const [label, setLabel] = createSignal(menuLabel());
 
   addI18nObserver(() => {
-    setLabel(
-      i18next.t("zen-mode.menu-label", { defaultValue: "Toggle Zen Mode" }),
-    );
+    setLabel(menuLabel());
   });
 
   const handleCommand = (event?: Event) => {
@@ -711,4 +560,31 @@ export function ZenModeMenuElement(props: { targetWindow: Window }) {
       accesskey="Z"
     />
   );
+}
+
+/** The `<key>` that toggles compact mode: Ctrl+Alt+C (Cmd+Option+C). */
+export const COMPACT_MODE_KEY_ID = "key_tromeCompactMode";
+
+/**
+ * Adds the compact mode key to the window's keyset. A XUL key costs nothing
+ * until pressed, unlike a keydown listener. Returns its removal.
+ */
+export function installCompactModeKey(win: Window): () => void {
+  const doc = win.document;
+  const keyset = doc.getElementById("mainKeyset");
+  if (!keyset) return () => {};
+  doc.getElementById(COMPACT_MODE_KEY_ID)?.remove();
+  const key = doc.createXULElement("key");
+  key.id = COMPACT_MODE_KEY_ID;
+  key.setAttribute("key", "C");
+  key.setAttribute("modifiers", "accel,alt");
+  const onCommand = () => {
+    toggleZenModeForWindow(win);
+  };
+  key.addEventListener("command", onCommand);
+  keyset.appendChild(key);
+  return () => {
+    key.removeEventListener("command", onCommand);
+    key.remove();
+  };
 }

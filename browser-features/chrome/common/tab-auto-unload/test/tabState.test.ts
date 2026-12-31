@@ -2,11 +2,14 @@
 // @colocated-env browser
 
 import {
+  ARMING_HELPERS,
   type GeckoHelpers,
   hasTypedFormData,
   readTabState,
   type SleepableTab,
 } from "../tab-state.ts";
+import { nextCheckDelayMs } from "../decision.ts";
+import type { SleepPolicy } from "../types.ts";
 import {
   assertEquals,
   runTests,
@@ -205,8 +208,129 @@ function testTypedInputIsReadOnRequest(): void {
   );
 }
 
+/**
+ * A site allowed to show notifications (Facebook, Zalo in a tab) is read off
+ * the page's principal; an unreadable permission counts as no permission, so
+ * one broken lookup cannot keep every tab awake.
+ */
+function testNotificationPermission(): void {
+  const principal = { origin: "https://www.facebook.com" };
+  const asked: unknown[] = [];
+  const helpers: GeckoHelpers = {
+    notifications: {
+      allowed: (p) => {
+        asked.push(p);
+        return p === principal;
+      },
+    },
+  };
+  const fb = fakeTab();
+  fb.linkedBrowser!.contentPrincipal = principal;
+  assertEquals(
+    readTabState("k", fb, helpers, NOW, false).notificationsAllowed,
+    true,
+    "a site allowed to notify",
+  );
+  assertEquals(asked[0], principal, "asked about the page's principal");
+  assertEquals(
+    readTabState("k", fakeTab(), helpers, NOW, false).notificationsAllowed,
+    false,
+    "a site without the permission",
+  );
+  assertEquals(
+    readTabState("k", fakeTab(), {}, NOW, false).notificationsAllowed,
+    false,
+    "no permission manager",
+  );
+  const throwing: GeckoHelpers = {
+    notifications: {
+      allowed: () => {
+        throw new Error("gone");
+      },
+    },
+  };
+  assertEquals(
+    readTabState("k", fb, throwing, NOW, false).notificationsAllowed,
+    false,
+    "an error is no permission",
+  );
+}
+
+/**
+ * A pending about:preferences tab restored by session restore has no
+ * document, so its contentPrincipal getter throws. Reading it must not
+ * throw out of readTabState: that would stop tab sleep for the window.
+ */
+function testThrowingPrincipalIsNoPermission(): void {
+  const pending = fakeTab();
+  Object.defineProperty(pending.linkedBrowser!, "contentPrincipal", {
+    get() {
+      throw new TypeError("contentDocument is null");
+    },
+  });
+  const helpers: GeckoHelpers = { notifications: { allowed: () => true } };
+  assertEquals(
+    readTabState("k", pending, helpers, NOW, false).notificationsAllowed,
+    false,
+    "a throwing principal getter reads as no permission",
+  );
+  assertEquals(
+    readTabState("k", pending, ARMING_HELPERS, NOW, false)
+      .notificationsAllowed,
+    false,
+    "the real lookup survives it too",
+  );
+}
+
+/**
+ * The check timer is armed from the same permission lookup, so a window
+ * whose only background tab may notify lets the timer stop.
+ */
+function testArmingSeesNotificationPermission(): void {
+  const origin = "https://trome-notify-test.example";
+  const principal = Services.scriptSecurityManager
+    .createContentPrincipalFromOrigin(origin);
+  Services.perms.addFromPrincipal(
+    principal,
+    "desktop-notification",
+    Services.perms.ALLOW_ACTION ?? 1,
+  );
+  try {
+    const chat = fakeTab({ lastAccessed: NOW - 60_000 });
+    chat.linkedBrowser!.contentPrincipal = principal;
+    const front = fakeTab({ selected: true, lastAccessed: NOW });
+    const policy: SleepPolicy = {
+      mode: "balanced",
+      customInactiveMinutes: 10,
+      minuteMs: 60_000,
+      alwaysAwake: [],
+    };
+    const states = [
+      readTabState("front", front, ARMING_HELPERS, NOW, false),
+      readTabState("chat", chat, ARMING_HELPERS, NOW, false),
+    ];
+    assertEquals(states[1].notificationsAllowed, true, "permission seen");
+    assertEquals(
+      nextCheckDelayMs({ enabled: true, tabs: states, policy }),
+      null,
+      "no timer for a window whose background tab may notify",
+    );
+  } finally {
+    Services.perms.removeFromPrincipal(principal, "desktop-notification");
+  }
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
+    {
+      name: "a throwing principal is no permission",
+      fn: testThrowingPrincipalIsNoPermission,
+    },
+    {
+      name: "arming sees the notification permission",
+      fn: testArmingSeesNotificationPermission,
+    },
+    { name: "notification permission", fn: testNotificationPermission },
     { name: "typed form data", fn: testTypedFormData },
     { name: "Gecko flags are read", fn: testReadsGeckoFlags },
     { name: "WebRTC fails closed", fn: testWebRTCFailsClosed },

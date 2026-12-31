@@ -253,3 +253,52 @@ export interface SocialInboxStrings {
   muteForever: string;
   unmute: string;
 }
+
+// --- Page tools (Trome) ---
+
+/** Palette rows that drive Gecko's own page tools. */
+export type PageToolId =
+  | "trome-tab-note"
+  | "trome-reader-view"
+  | "trome-translate-vi"
+  | "trome-pop-out";
+
+/**
+ * What the palette needs to know about the selected tab and the sidebar app
+ * to decide which page tools apply, read once when the palette opens.
+ */
+export interface PageToolState {
+  /** Firefox Tab Notes are on (`browser.tabs.notes.enabled`). */
+  notesEnabled: boolean;
+  /** The selected tab has a canonical URL a note can attach to. */
+  noteEligible: boolean;
+  /** Reader View found an article on the page. */
+  readerArticle: boolean;
+  /** The page is shown in Reader View right now. */
+  inReader: boolean;
+  /** Translations are on and the engine runs on this machine. */
+  translationsEnabled: boolean;
+  /** A top-level web page Translations may translate (no PDF, no about:). */
+  translatable: boolean;
+  /** The page's language when already detected, else null. */
+  pageLanguage: string | null;
+  /** The language the page is translated to right now, else null. */
+  translatedTo: string | null;
+  /** The sidebar rail publishes `floorpPanelSidebarPopOut`. */
+  panelPopOut: boolean;
+  /** Focus was inside the sidebar app when the palette opened. */
+  panelFocused: boolean;
+  /** A sidebar app is shown beside the page. */
+  panelShown: boolean;
+  /** Firefox Mini Window is on (`browser.mini-window.enabled`). */
+  miniWindow: boolean;
+  /** The selected tab is a web page that can move to a Mini Window. */
+  tabPoppable: boolean;
+}
+
+/** One page tool to offer, with what running it will do. */
+export type PageToolPlan =
+  | { id: "trome-tab-note" }
+  | { id: "trome-reader-view"; action: "enter" | "exit" }
+  | { id: "trome-translate-vi"; action: "translate" | "restore" }
+  | { id: "trome-pop-out"; target: "panel" | "tab" };
