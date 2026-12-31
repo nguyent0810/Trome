@@ -93,3 +93,13 @@ Chưa build chính Trome. Chỉ ảnh hưởng người đang có panel này.
 - Test `panelSnapshot` đôi khi lỗi khi chạy cả bộ, chạy riêng thì qua.
 
 **Hai mục đã loại:** đồng ý cả hai.
+
+**Cập nhật CI sau lần push đầu**
+- Docs pipeline: đã xanh.
+- `smoke` vượt qua bước `test:smoke` nhưng lại đỏ ở bước `test:host`. Nguyên nhân là test CSP của trang New Tab vẫn chờ `https:` trong `img-src`, trong khi `15e0ad8f` đã cố ý bỏ nó (Trome Home chỉ dùng ảnh local). Đã sửa test ở `eb004b7d`.
+  - Ở máy local còn đúng 2 test symlink lỗi, do Windows từ chối quyền (lỗi 1314). Trên Linux sẽ không lỗi.
+- `infrastructure / measure`: không phải lỗi code.
+  - `infra_checks.py` yêu cầu cha thứ nhất của merge commit phải trùng `pull_request.base.sha`.
+  - PR này vẫn ghi base là `7b1e19a0`, còn GitHub tạo merge commit trên `social` mới. Vì vậy hàm `bind()` dừng trước khi ghi `qa-infrastructure.json`.
+  - Đã giả lập bước này ở local với merge commit đúng: 17/18 probe đạt. Probe `order` lỗi vì đọc `/proc`, Windows không có.
+  - Cách gỡ: trên GitHub đổi base của PR sang nhánh khác rồi đổi lại `social`, hoặc tạo lại PR. Cả hai cách đều làm mới base sha.
