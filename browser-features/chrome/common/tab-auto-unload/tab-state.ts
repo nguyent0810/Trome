@@ -95,6 +95,25 @@ function usesWebRTC(tab: SleepableTab, helpers: GeckoHelpers): boolean {
 }
 
 /**
+ * Whether the page's site may show desktop notifications. An error counts as
+ * no permission: one broken lookup must not keep every tab awake for good.
+ */
+function allowsNotifications(
+  tab: SleepableTab,
+  helpers: GeckoHelpers,
+): boolean {
+  const principal = tab.linkedBrowser?.contentPrincipal;
+  if (!principal || !helpers.notifications) {
+    return false;
+  }
+  try {
+    return helpers.notifications.allowed(principal);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * What the decision needs to know about one tab. `withTypedInput` also reads
  * session restore's form data, which is costly, so only for a tab about to
  * sleep.
@@ -140,5 +159,6 @@ export function readTabState(
       !browser?.isConnected,
     undiscardable: Boolean(tab.undiscardable) &&
       tab.getAttribute(EXCLUDED_ATTRIBUTE) !== "true",
+    notificationsAllowed: allowsNotifications(tab, helpers),
   };
 }

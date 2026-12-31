@@ -56,7 +56,9 @@ function pressureLimitMs(policy: SleepPolicy): number {
  * States that keep a tab awake however long it sat idle, in the order they
  * are reported. The first group matches the NEVER_DISCARD criteria of Gecko's
  * TabUnloader (`about:unloads`); pinned, typed input and loading are Trome's
- * additions, after Chrome's Memory Saver exceptions.
+ * additions, after Chrome's Memory Saver exceptions. A site allowed to send
+ * notifications never sleeps either: asleep, it would stay silent until
+ * opened, which is the one thing a chat tab must not do.
  */
 const PROTECTED_STATES: [keyof TabSleepState, KeepAwakeReason][] = [
   ["discarded", "asleep"],
@@ -71,6 +73,7 @@ const PROTECTED_STATES: [keyof TabSleepState, KeepAwakeReason][] = [
   ["pinned", "pinned"],
   ["hasUnsavedInput", "unsavedInput"],
   ["loading", "loading"],
+  ["notificationsAllowed", "notifications"],
 ];
 
 /** Why `tab` must stay awake for an idle limit of `limitMs`, or null. */
@@ -129,7 +132,9 @@ const CHECK_INTERVAL_MINUTES = 1;
 /**
  * Reasons that keep a tab awake until something the feature hears about
  * changes: pinning fires an event, the list and private mode come from
- * settings. Every other reason can end silently, so it keeps the timer on.
+ * settings. A notification permission is rarely revoked, and only by the
+ * user; the next tab event re-arms the timer then.
+ * Every other reason can end silently, so it keeps the timer on.
  */
 const LASTING_REASONS: ReadonlySet<KeepAwakeReason> = new Set([
   "asleep",
@@ -138,6 +143,7 @@ const LASTING_REASONS: ReadonlySet<KeepAwakeReason> = new Set([
   "private",
   "undiscardable",
   "alwaysAwake",
+  "notifications",
 ]);
 
 /**

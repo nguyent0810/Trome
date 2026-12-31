@@ -91,6 +91,14 @@ function loadGeckoHelpers(): GeckoHelpers {
   helpers.sessionStore = (globalThis as unknown as {
     SessionStore?: GeckoHelpers["sessionStore"];
   }).SessionStore;
+  helpers.notifications = {
+    // Exact match, as the site panel shows it: a grant is per origin.
+    allowed: (principal) =>
+      Services.perms.testExactPermissionFromPrincipal(
+        principal as nsIPrincipal,
+        "desktop-notification",
+      ) === Services.perms.ALLOW_ACTION,
+  };
   return helpers;
 }
 

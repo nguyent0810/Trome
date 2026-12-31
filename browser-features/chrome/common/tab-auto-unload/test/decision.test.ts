@@ -44,6 +44,7 @@ function tab(
     privateBrowsing: false,
     discarded: false,
     undiscardable: false,
+    notificationsAllowed: false,
     ...overrides,
   };
 }
@@ -99,6 +100,7 @@ function testProtectedTabsStayAwake(): void {
     [{ loading: true }, "loading"],
     [{ privateBrowsing: true }, "private"],
     [{ undiscardable: true }, "undiscardable"],
+    [{ notificationsAllowed: true }, "notifications"],
   ];
   for (const [state, reason] of cases) {
     const protectedTab = tab("p", 120, state);
@@ -267,6 +269,11 @@ function testCheckDelay(): void {
     ),
     null,
     "only an always-awake site in the background",
+  );
+  assertEquals(
+    delay([front, tab("fb", 1, { notificationsAllowed: true })]),
+    null,
+    "only a site allowed to notify in the background",
   );
   assertEquals(
     delay([front, tab("music", 1, { soundPlaying: true })]),

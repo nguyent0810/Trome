@@ -205,8 +205,57 @@ function testTypedInputIsReadOnRequest(): void {
   );
 }
 
+/**
+ * A site allowed to show notifications (Facebook, Zalo in a tab) is read off
+ * the page's principal; an unreadable permission counts as no permission, so
+ * one broken lookup cannot keep every tab awake.
+ */
+function testNotificationPermission(): void {
+  const principal = { origin: "https://www.facebook.com" };
+  const asked: unknown[] = [];
+  const helpers: GeckoHelpers = {
+    notifications: {
+      allowed: (p) => {
+        asked.push(p);
+        return p === principal;
+      },
+    },
+  };
+  const fb = fakeTab();
+  fb.linkedBrowser!.contentPrincipal = principal;
+  assertEquals(
+    readTabState("k", fb, helpers, NOW, false).notificationsAllowed,
+    true,
+    "a site allowed to notify",
+  );
+  assertEquals(asked[0], principal, "asked about the page's principal");
+  assertEquals(
+    readTabState("k", fakeTab(), helpers, NOW, false).notificationsAllowed,
+    false,
+    "a site without the permission",
+  );
+  assertEquals(
+    readTabState("k", fakeTab(), {}, NOW, false).notificationsAllowed,
+    false,
+    "no permission manager",
+  );
+  const throwing: GeckoHelpers = {
+    notifications: {
+      allowed: () => {
+        throw new Error("gone");
+      },
+    },
+  };
+  assertEquals(
+    readTabState("k", fb, throwing, NOW, false).notificationsAllowed,
+    false,
+    "an error is no permission",
+  );
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
+    { name: "notification permission", fn: testNotificationPermission },
     { name: "typed form data", fn: testTypedFormData },
     { name: "Gecko flags are read", fn: testReadsGeckoFlags },
     { name: "WebRTC fails closed", fn: testWebRTCFailsClosed },
