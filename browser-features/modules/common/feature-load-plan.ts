@@ -212,3 +212,44 @@ export function planStartupPhases(
   }
   return plan;
 }
+
+/** CustomizableUI area of the Trome status bar (statusbar-manager.tsx). */
+export const STATUSBAR_AREA = "nora-statusbar";
+const OVERFLOW_PANEL_AREA = "widget-overflow-fixed-list";
+
+/**
+ * Whether a toolbar widget will show at startup, read from the saved
+ * `browser.uiCustomization.state` (CustomizableUI cannot answer before the
+ * status bar registers its area, nor for a widget never created yet).
+ * - No saved state, or a widget CustomizableUI has not seen: it is placed in
+ *   its default toolbar area when created, so it shows.
+ * - Placed in the status bar: shows when the status bar is on.
+ * - In the overflow panel or the palette: hidden.
+ * Unreadable state counts as shown, so nothing pops in late by mistake.
+ */
+export function isWidgetShownAtStartup(
+  savedState: string,
+  widgetId: string,
+  statusbarOn: boolean,
+): boolean {
+  if (!savedState) return true;
+  let state: { placements?: unknown; seen?: unknown };
+  try {
+    state = JSON.parse(savedState);
+  } catch {
+    return true;
+  }
+  if (!state || typeof state !== "object") return true;
+  if (!Array.isArray(state.seen) || !state.seen.includes(widgetId)) {
+    return true;
+  }
+  const placements = state.placements;
+  if (!placements || typeof placements !== "object") return true;
+  for (const [area, ids] of Object.entries(placements)) {
+    if (!Array.isArray(ids) || !ids.includes(widgetId)) continue;
+    if (area === OVERFLOW_PANEL_AREA) return false;
+    if (area === STATUSBAR_AREA) return statusbarOn;
+    return true;
+  }
+  return false;
+}

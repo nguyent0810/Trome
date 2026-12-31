@@ -20,6 +20,7 @@ import {
   featuresNotLoaded,
   type HeldBackFeature,
   IDLE_FEATURES,
+  isWidgetShownAtStartup,
   parseDisabledFeatures,
   planFeatureLoading,
   planStartupPhases,
@@ -182,20 +183,12 @@ type IdleModule = { key: string; load: () => Promise<unknown> };
 
 /** Reads what the user sees at startup, for features that may wait. */
 const startupProbe: StartupProbe = {
-  isWidgetPlaced(widgetId) {
-    try {
-      const { CustomizableUI } = ChromeUtils.importESModule(
-        "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
-      );
-      // false: also find widgets that this session has not created yet.
-      const placement = CustomizableUI.getPlacementOfWidget(widgetId, false);
-      return placement !== null &&
-        placement.area !== CustomizableUI.AREA_FIXED_OVERFLOW_PANEL;
-    } catch (e) {
-      console.error(`[noraneko] Failed to read placement of ${widgetId}:`, e);
-      return true;
-    }
-  },
+  isWidgetPlaced: (widgetId) =>
+    isWidgetShownAtStartup(
+      Services.prefs.getStringPref("browser.uiCustomization.state", ""),
+      widgetId,
+      Services.prefs.getBoolPref("noraneko.statusbar.enable", false),
+    ),
   readBool: (pref, fallback) => Services.prefs.getBoolPref(pref, fallback),
 };
 

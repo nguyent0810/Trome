@@ -718,6 +718,28 @@ async function initializeExperiments() {
   setupBrowserOSComponents();
 })().catch(console.error);
 
+/**
+ * Firefox's language-detection worker (cld2, ~17 MB in the main process) is
+ * only released after a detection of 1.5 MB of text or more, so in practice
+ * it lives forever once Translations ran. With LARGE_STRING at 0 every
+ * detection schedules the worker's release after its 10 s idle timeout, and
+ * the next detection starts a new one. The module is small and creates no
+ * worker on import; it is imported when the parent process is first idle.
+ */
+export function releaseLanguageDetectorWhenIdle(): void {
+  try {
+    const { workerManager } = ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/translations/LanguageDetector.sys.mjs",
+    ) as { workerManager?: { LARGE_STRING?: number } };
+    if (workerManager && typeof workerManager.LARGE_STRING === "number") {
+      workerManager.LARGE_STRING = 0;
+    }
+  } catch (error) {
+    console.error("[NoranekoStartup] LanguageDetector setup failed:", error);
+  }
+}
+
 if (isMainBrowser) {
   Services.obs.addObserver(onFinalUIStartup, "final-ui-startup");
+  ChromeUtils.idleDispatch(releaseLanguageDetectorWhenIdle);
 }

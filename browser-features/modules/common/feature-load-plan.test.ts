@@ -12,6 +12,7 @@ import {
   featureNameOf,
   featuresNotLoaded,
   IDLE_FEATURES,
+  isWidgetShownAtStartup,
   parseDisabledFeatures,
   planFeatureLoading,
   planStartupPhases,
@@ -250,7 +251,32 @@ function testWindowCriticalFeaturesAreNeverIdle(): void {
   }
 }
 
+function testWidgetVisibilityFromSavedState(): void {
+  const state = JSON.stringify({
+    placements: {
+      "nav-bar": ["back-button", "undo-closed-tab"],
+      "nora-statusbar": ["profile-manager-button"],
+      "widget-overflow-fixed-list": ["qr-x"],
+    },
+    seen: ["undo-closed-tab", "profile-manager-button", "qr-x", "palette-x"],
+  });
+  const shown = (id: string, statusbarOn = false, raw = state) =>
+    isWidgetShownAtStartup(raw, id, statusbarOn);
+  assertEquals(shown("undo-closed-tab"), true, "in the nav bar");
+  assertEquals(shown("profile-manager-button"), false, "status bar off");
+  assertEquals(shown("profile-manager-button", true), true, "status bar on");
+  assertEquals(shown("qr-x"), false, "overflow panel is hidden");
+  assertEquals(shown("palette-x"), false, "seen but in the palette");
+  assertEquals(shown("new-widget"), true, "unseen: goes to its default area");
+  assertEquals(shown("undo-closed-tab", false, ""), true, "fresh profile");
+  assertEquals(shown("undo-closed-tab", false, "{"), true, "broken state");
+}
+
 const tests: TestCase[] = [
+  {
+    name: "widget visibility comes from the saved toolbar state",
+    fn: testWidgetVisibilityFromSavedState,
+  },
   { name: "web apps are off by default", fn: testWebAppsAreOffByDefault },
   {
     name: "the QR generator is disabled by default",

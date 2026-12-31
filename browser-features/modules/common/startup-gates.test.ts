@@ -86,8 +86,29 @@ function testExperimentsStartOnlyWhenNeeded(): void {
   );
 }
 
+async function testLanguageDetectorWorkerIsReleasedWhenIdle(): Promise<void> {
+  const { workerManager } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/translations/LanguageDetector.sys.mjs",
+  ) as { workerManager: { LARGE_STRING: number; IDLE_TIMEOUT: number } };
+  // NoranekoStartup sets it on the first idle after startup.
+  const deadline = Date.now() + 10_000;
+  while (workerManager.LARGE_STRING !== 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assertEquals(
+    workerManager.LARGE_STRING,
+    0,
+    "every detection schedules the cld2 worker's release",
+  );
+  assertEquals(workerManager.IDLE_TIMEOUT, 10_000, "after the stock timeout");
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
+    {
+      name: "language detector worker is released when idle",
+      fn: testLanguageDetectorWorkerIsReleasedWhenIdle,
+    },
     {
       name: "auto-enabled web apps without apps turn off",
       fn: testAutoEnabledWebAppsWithoutAppsTurnOff,
