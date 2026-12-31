@@ -1,6 +1,6 @@
 {
   "aboutDialog": {
-    "ariaLabel": "Về Floorp",
+    "ariaLabel": "Về Trome",
     "version": "Phiên bản",
     "channel": {
       "nightly": "Nightly",
@@ -23,24 +23,24 @@
       "restartToApply": "Khởi động lại để áp dụng bản cập nhật"
     },
     "community": {
-      "title": "Tham gia cộng đồng"
+      "title": "Cộng đồng Floorp (dự án gốc)"
     },
     "help": {
       "title": "Trợ giúp & hỗ trợ",
       "support": "Hỗ trợ"
     },
     "sponsor": {
-      "title": "Ủng hộ dự án",
-      "button": "Trở thành nhà tài trợ"
+      "title": "Ủng hộ Floorp (dự án gốc)",
+      "button": "Tài trợ Floorp"
     },
     "links": {
       "releaseNotes": "Ghi chú phát hành",
-      "help": "Trợ giúp Floorp",
+      "help": "Trợ giúp Firefox",
       "feedback": "Gửi phản hồi",
       "licensing": "Giấy phép",
       "terms": "Điều khoản dịch vụ",
       "privacy": "Chính sách quyền riêng tư"
     },
-    "trademark": "Tên Floorp là một nhãn hiệu tại Nhật Bản."
+    "trademark": "Trome là bản tuỳ biến cá nhân của Floorp và Firefox, không liên kết với hai dự án này. Floorp là nhãn hiệu tại Nhật Bản; Firefox là nhãn hiệu của Mozilla Foundation."
   }
 }

@@ -25,6 +25,19 @@ import type { TromeSwitchAdapter, TromeSwitchId } from "./types.ts";
 export const MEMORY_INDICATOR_PREF = "trome.tabs.memoryIndicator";
 /** Pref of "Ghé xem" (Peek); the switch shows only once it exists. */
 export const PEEK_PREF = "trome.peek.enabled";
+/**
+ * Firefox's address bar autofill (default on). Unikey/EVKey type a mark by
+ * sending Backspace then the new letter; while autofill has selected the
+ * rest of an address, that Backspace deletes the selection instead, so
+ * "dd" becomes "dđ". Turning autofill off is the fix that does not guess.
+ */
+/**
+ * Compact mode (Ctrl+Alt+C hides the tab column and top bar): this pref says
+ * whether new windows start compact. Optional: hidden when the pref is
+ * missing.
+ */
+export const COMPACT_MODE_PREF = "floorp.zenmode.enabled";
+export const URL_AUTOFILL_PREF = "browser.urlbar.autoFill";
 
 /** A plain boolean pref. `fallback` is used when the pref has no value. */
 function boolPref(
@@ -72,4 +85,6 @@ export const TROME_SWITCHES: Record<TromeSwitchId, TromeSwitchAdapter> = {
     },
   },
   keyboardShortcuts: boolPref("floorp.keyboardshortcut.enabled", true),
+  urlAutofill: boolPref(URL_AUTOFILL_PREF, true),
+  compactMode: boolPref(COMPACT_MODE_PREF, null),
 };

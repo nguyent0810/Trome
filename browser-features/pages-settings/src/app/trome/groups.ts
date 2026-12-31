@@ -4,7 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * What the "Trome" settings page shows: five groups of shortcuts to the
+ * What the "Trome" settings page shows: six groups of shortcuts to the
  * existing settings pages and switches for existing prefs. The switches are
  * wired in `switches.ts`; nothing here holds settings logic of its own.
  */
@@ -20,6 +20,7 @@ export const TROME_GROUPS: readonly TromeGroup[] = [
     id: "appearance",
     items: [
       { kind: "switch", id: "verticalTabs" },
+      { kind: "switch", id: "compactMode", optional: true },
       { kind: "link", id: "design", to: "/features/design" },
       {
         kind: "link",
@@ -63,6 +64,13 @@ export const TROME_GROUPS: readonly TromeGroup[] = [
       { kind: "switch", id: "keyboardShortcuts" },
       { kind: "link", id: "shortcutEditor", to: "/features/shortcuts" },
       { kind: "link", id: "commandPalette", to: "/features/command-palette" },
+    ],
+  },
+  {
+    id: "typing",
+    items: [
+      { kind: "switch", id: "urlAutofill" },
+      { kind: "link", id: "addressBar", to: "about:preferences#search" },
     ],
   },
 ];

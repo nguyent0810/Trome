@@ -90,6 +90,31 @@ console.log(JSON.stringify(values));
         for name, value in expected.items():
             self.assertEqual(values.get(name), value, name)
 
+    def test_r6_lighter_defaults(self):
+        values = self.run_fixture((ROOT / "override.ini").read_text())
+        expected = {
+            # Firefox AI features off; Translations does not use the ML engine.
+            "browser.ml.chat.enabled": False,
+            "browser.ml.linkPreview.enabled": False,
+            "browser.tabs.groups.smart.enabled": False,
+            "browser.ml.enable": False,
+            # Translations stays available on demand.
+            "browser.translations.automaticallyPopup": False,
+            "browser.sessionstore.interval": 30000,
+            "browser.newtabpage.activity-stream.discoverystream.shortcuts"
+            ".personalization.enabled": False,
+            "browser.mini-window.enabled": True,
+            "browser.tabs.notes.enabled": True,
+        }
+        for name, value in expected.items():
+            self.assertEqual(values.get(name), value, name)
+        # Never weakened: security and the on-demand translation feature.
+        for name in ("browser.translations.enable", "fission.autostart",
+                     "browser.safebrowsing.malware.enabled",
+                     "browser.safebrowsing.phishing.enabled",
+                     "security.sandbox.content.level", "app.update.auto"):
+            self.assertNotIn(name, values, name)
+
     def test_each_pref_is_set_once(self):
         names = []
         for line in (ROOT / "override.ini").read_text().splitlines():

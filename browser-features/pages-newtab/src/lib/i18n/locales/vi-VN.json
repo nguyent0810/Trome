@@ -47,7 +47,7 @@
         "unblock": "Bỏ ẩn",
         "noBlockedSites": "Chưa ẩn trang nào.",
         "continueCard": "Mục “Tiếp tục” (tab gần đây)",
-        "appGrid": "Hiện lưới ứng dụng"
+        "appGrid": "Hiện lưới app"
     },
     "searchBar": {
         "searchOrEnterUrl": "Tìm kiếm hoặc nhập địa chỉ",
@@ -60,7 +60,7 @@
         "close": "Đóng"
     },
     "home": {
-        "paletteHint": "Nhấn {{key}} để mở bảng lệnh · gõ @a để tìm ứng dụng",
+        "paletteHint": "Nhấn {{key}} để mở bảng lệnh · gõ @a để tìm app",
         "greeting": {
             "morning": "Chào buổi sáng",
             "noon": "Chào buổi trưa",
@@ -69,7 +69,7 @@
             "night": "Khuya rồi, nghỉ ngơi nhé"
         },
         "social": {
-            "title": "Ứng dụng của bạn",
+            "title": "App của bạn",
             "totalUnread_other": "{{count}} tin chưa đọc",
             "unreadCount_other": "{{count}} tin chưa đọc",
             "unreadNew": "Có tin mới",

@@ -11,22 +11,22 @@
   },
   "setupV5": {
     "back": "Quay lại",
-    "backupTitle": "Sao lưu thẻ và không gian làm việc",
-    "backupDescription": "{{productName}} định kỳ lưu các thẻ đang mở và không gian làm việc để bạn khôi phục lại sau. Tính năng này bật sẵn.",
-    "backupEnable": "Tự động sao lưu thẻ và không gian làm việc",
+    "backupTitle": "Sao lưu thẻ và không gian",
+    "backupDescription": "{{productName}} định kỳ lưu các thẻ đang mở và không gian để bạn khôi phục lại sau. Tính năng này bật sẵn.",
+    "backupEnable": "Tự động sao lưu thẻ và không gian",
     "backupDetails": "Dữ liệu lưu gồm địa chỉ, tiêu đề, trạng thái ghim, ngăn chứa và lịch sử của thẻ, đặt trong thư mục hồ sơ (workspaces/backup). Nội dung biểu mẫu và session storage không được lưu. Bản sao lưu quá thời hạn giữ sẽ tự xóa. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
     "backupOpenSettings": "Mở cài đặt sao lưu",
     "supportLabels": {
       "disabled": "Không tự động mở",
       "blocking": "Mở với cài đặt trình chặn của tôi",
-      "support": "Cho phép quảng cáo để ủng hộ Floorp"
+      "support": "Cho phép quảng cáo để ủng hộ Floorp (dự án gốc)"
     },
-    "supportNotice": "Đây là lựa chọn nháp. Lựa chọn sẽ có hiệu lực khi bạn nhấn “Bắt đầu dùng Floorp” ở trang tiếp theo. Nếu đóng phần thiết lập trước đó, cài đặt hiện tại của bạn sẽ được giữ nguyên.",
+    "supportNotice": "Đây là lựa chọn nháp. Lựa chọn sẽ có hiệu lực khi bạn nhấn “Bắt đầu dùng Trome” ở trang tiếp theo. Nếu đóng phần thiết lập trước đó, cài đặt hiện tại của bạn sẽ được giữ nguyên.",
     "steps": [
       "Chào mừng",
       "Ngôn ngữ",
       "Tính năng",
-      "Trome Hub",
+      "Cài đặt Trome",
       "Giao diện",
       "Riêng tư",
       "Hoàn tất"
@@ -34,7 +34,7 @@
     "pages": [
       {
         "title": "Chào mừng\nđến với {{productName}}.",
-        "description": "Trình duyệt nhẹ, nhanh, xoay quanh những ứng dụng bạn dùng mỗi ngày.",
+        "description": "Trình duyệt nhẹ, nhanh, xoay quanh những app bạn dùng mỗi ngày.",
         "hint": "Vài bước ngắn giúp bạn chọn thiết lập đầu tiên."
       },
       {
@@ -44,18 +44,18 @@
       },
       {
         "title": "Khám phá\n{{productName}} làm được gì.",
-        "description": "Tách việc theo không gian làm việc, mở trang song song và thao tác nhanh hơn. Xem những tính năng bạn quan tâm.",
+        "description": "Tách việc theo Không gian, mở trang song song và thao tác nhanh hơn. Xem những tính năng bạn quan tâm.",
         "hint": "Bạn có thể chỉnh các tính năng này sau trong Cài đặt."
       },
       {
-        "title": "Mọi thiết lập\ntrong {{productName}} Hub.",
+        "title": "Mọi thiết lập\ntrong Cài đặt {{productName}}.",
         "description": "Chỉnh các tính năng riêng của {{productName}} ở một nơi.",
-        "hint": "Bạn có thể mở Hub bất cứ lúc nào sau khi thiết lập."
+        "hint": "Bạn có thể mở Cài đặt {{productName}} bất cứ lúc nào sau khi thiết lập."
       },
       {
         "title": "Giao diện và\ntìm kiếm theo ý bạn.",
         "description": "Chọn sáng hoặc tối và công cụ tìm kiếm bạn dùng hằng ngày.",
-        "hint": "Bạn có thể đổi lại sau trong {{productName}} Hub hoặc Cài đặt Firefox."
+        "hint": "Bạn có thể đổi lại sau trong Cài đặt {{productName}} hoặc Cài đặt Firefox."
       },
       {
         "title": "Chọn mức\nriêng tư.",
@@ -97,7 +97,7 @@
         "description": "Bố cục thẻ và diện mạo trình duyệt"
       },
       {
-        "title": "Không gian làm việc",
+        "title": "Không gian",
         "description": "Chuyển việc nhanh và sắp xếp thẻ"
       },
       {
@@ -105,7 +105,7 @@
         "description": "Lối tắt tới các thao tác hay dùng"
       }
     ],
-    "openHub": "Mở {{productName}} Hub",
+    "openHub": "Mở Cài đặt {{productName}}",
     "openPreferences": "Mở Cài đặt Firefox",
     "newTab": "Mở trong thẻ mới.",
     "hubAddress": "Bạn cũng có thể gõ about:hub vào thanh địa chỉ.",
@@ -118,7 +118,7 @@
     "defaultTitle": "Dùng {{productName}} làm trình duyệt hằng ngày",
     "defaultHint": "Mở mọi liên kết bằng {{productName}}.",
     "getStarted": "Bắt đầu dùng {{productName}}",
-    "finishNotice": "Bạn có thể đổi mọi lựa chọn này sau trong {{productName}} Hub."
+    "finishNotice": "Bạn có thể đổi mọi lựa chọn này sau trong Cài đặt {{productName}}."
   },
   "releaseNotes": {
     "prompt": {
@@ -160,8 +160,8 @@
     "languageSupport": "Ngôn ngữ",
     "features": "Tính năng",
     "featureIntroduction": "",
-    "hub": "{{productName}} Hub",
-    "hubIntro": "Về {{productName}} Hub",
+    "hub": "Cài đặt {{productName}}",
+    "hubIntro": "Về Cài đặt {{productName}}",
     "customize": "Tùy chỉnh",
     "initialSettings": "",
     "complete": "Xong",
@@ -170,13 +170,13 @@
     "privacy": "Riêng tư"
   },
   "hubPage": {
-    "title": "Về {{productName}} Hub",
+    "title": "Về Cài đặt {{productName}}",
     "subtitle": "Nơi tập trung các cài đặt riêng của {{productName}}",
-    "sectionTitle": "{{productName}} Hub",
-    "description": "{{productName}} Hub là trang cài đặt riêng của {{productName}}. Mở bằng cách gõ \"about:hub\" vào thanh địa chỉ, hoặc từ thanh bên trái của trang Cài đặt Firefox \"about:preferences\".",
+    "sectionTitle": "Cài đặt {{productName}}",
+    "description": "Cài đặt {{productName}} là trang cài đặt riêng của {{productName}}. Mở bằng cách gõ \"about:hub\" vào thanh địa chỉ, hoặc từ thanh bên trái của trang Cài đặt Firefox \"about:preferences\".",
     "openHub": "Mở about:hub",
     "openPreferences": "Mở cài đặt (about:preferences)",
-    "tip": "Mẹo: bạn cũng có thể mở {{productName}} Hub từ thanh bên của Cài đặt Firefox.",
+    "tip": "Mẹo: bạn cũng có thể mở Cài đặt {{productName}} từ thanh bên của Cài đặt Firefox.",
     "features": {
       "dedicated": "Trung tâm cài đặt riêng cho {{productName}}",
       "accessible": "Mở từ about:hub hoặc Cài đặt Firefox",
@@ -185,7 +185,7 @@
   },
   "customize": {
     "title": "Tùy chỉnh {{productName}}",
-    "description": "Chọn thiết lập bạn thích. Bạn luôn có thể đổi lại sau trong {{productName}} Hub hoặc trang cài đặt.",
+    "description": "Chọn thiết lập bạn thích. Bạn luôn có thể đổi lại sau trong Cài đặt {{productName}} hoặc trang cài đặt.",
     "appearance": {
       "title": "Giao diện",
       "description": "Tùy chỉnh giao diện {{productName}} theo ý bạn: chọn chủ đề sáng, tối hoặc tự động theo hệ thống."
@@ -207,8 +207,8 @@
       "noEnginesFound": "Không tìm thấy công cụ tìm kiếm."
     },
     "floorpHub": {
-      "title": "{{productName}} Hub",
-      "description": "{{productName}} Hub là trang cài đặt riêng của {{productName}}. Bạn có thể mở bằng cách đi tới \"about:hub\". Bạn cũng có thể truy cập bằng thanh bên trái của trang cài đặt Firefox \"about:preferences\".",
+      "title": "Cài đặt {{productName}}",
+      "description": "Cài đặt {{productName}} là trang cài đặt riêng của {{productName}}. Bạn có thể mở bằng cách đi tới \"about:hub\". Bạn cũng có thể truy cập bằng thanh bên trái của trang cài đặt Firefox \"about:preferences\".",
       "openHub": "Mở about:hub",
       "openPreferences": "Mở cài đặt (about:preferences)"
     }
@@ -286,8 +286,8 @@
       ]
     },
     "workspaces": {
-      "title": "Không gian làm việc",
-      "description": "Sắp xếp nhiều nhóm thẻ để làm việc gọn gàng. Chuyển nhanh giữa các không gian làm việc nhờ biểu tượng và tên riêng. Mở bằng nút không gian làm việc trên thanh công cụ.",
+      "title": "Không gian",
+      "description": "Sắp xếp nhiều nhóm thẻ để làm việc gọn gàng. Chuyển nhanh giữa các không gian nhờ biểu tượng và tên riêng. Mở bằng nút không gian trên thanh công cụ.",
       "features": [
         "Phân loại theo mục đích: công việc, cá nhân, v.v.",
         "Nhận biết nhanh bằng biểu tượng riêng",
@@ -333,7 +333,7 @@
     "tags": {
       "settings": "Cài đặt",
       "productivity": "Năng suất",
-      "workspaces": "Không gian làm việc",
+      "workspaces": "Không gian",
       "pwa": "Ứng dụng web",
       "gestures": "Cử chỉ"
     },
@@ -341,7 +341,7 @@
       "follow": "Theo dõi",
       "terms": "Điều khoản dịch vụ",
       "privacy": "Chính sách quyền riêng tư",
-      "about": "Tài liệu Floorp",
+      "about": "Tài liệu Floorp (dự án gốc)",
       "copyright": "Trome — dựa trên Floorp (MPL-2.0)"
     }
   },
@@ -365,8 +365,8 @@
     "play": "Xem cử chỉ",
     "replay": "Xem lại",
     "workspaces": {
-      "title": "Chuyển không gian làm việc",
-      "instruction": "Mở nút không gian làm việc ở góc trên bên trái, rồi chọn một không gian.",
+      "title": "Chuyển không gian",
+      "instruction": "Mở nút không gian ở góc trên bên trái, rồi chọn một không gian.",
       "names": [
         "Công việc",
         "Cá nhân",

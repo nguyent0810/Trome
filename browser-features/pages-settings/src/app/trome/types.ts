@@ -8,18 +8,21 @@ export type TromeGroupId =
   | "apps"
   | "notifications"
   | "memory"
-  | "shortcuts";
+  | "shortcuts"
+  | "typing";
 
 /** Switches on the Trome page; each drives an existing setting. */
 export type TromeSwitchId =
   | "verticalTabs"
+  | "compactMode"
   | "appRail"
   | "appSleepOnClose"
   | "peek"
   | "smartSleep"
   | "memoryIndicator"
   | "idleReclaim"
-  | "keyboardShortcuts";
+  | "keyboardShortcuts"
+  | "urlAutofill";
 
 export interface TromeSwitchItem {
   kind: "switch";

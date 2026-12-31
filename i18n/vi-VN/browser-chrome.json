@@ -16,12 +16,12 @@
     "tooltiptext": "Mở lại thẻ vừa đóng {{shortcut}}"
   },
   "floorpHubWarning": {
-    "message": "Các cài đặt riêng của Floorp như thanh bên, Không gian làm việc, và cử chỉ chuột được quản lý trong Floorp Hub.",
-    "openButton": "Mở Floorp Hub"
+    "message": "Các cài đặt riêng của Trome như thanh app, Không gian và cử chỉ chuột nằm trong Cài đặt Trome.",
+    "openButton": "Mở Cài đặt Trome"
   },
   "floorpStartWarning": {
-    "message": "Để thay đổi cài đặt “Trang chủ”, hãy tắt Floorp Start trong Floorp Hub (about:hub#/features/design).",
-    "openButton": "Open Floorp Hub — Thiết kế"
+    "message": "Để đổi cài đặt “Trang chủ”, hãy tắt Trang chủ Trome trong Cài đặt Trome › Thiết kế (about:hub#/features/design).",
+    "openButton": "Mở Cài đặt Trome › Thiết kế"
   },
   "workspaces": {
     "trome": {
@@ -31,12 +31,12 @@
     },
     "modal": {
       "name": "Tên",
-      "name-placeholder": "Nhập tên cho không gian làm việc",
+      "name-placeholder": "Nhập tên cho không gian",
       "container": "Ngăn chứa",
       "no-container": "Không ngăn chứa",
       "unavailable-container": "Ngăn chứa không khả dụng (ID {{id}})",
       "icon": "Biểu tượng",
-      "edit-title": "Chỉnh không gian làm việc",
+      "edit-title": "Chỉnh không gian",
       "save": "Lưu thay đổi",
       "cancel": "Hủy"
     },
@@ -77,41 +77,41 @@
       "user": "Người dùng"
     },
     "service": {
-      "new-workspace": "Không gian làm việc mới ({{count}})"
+      "new-workspace": "Không gian mới ({{count}})"
     },
     "sync": {
-      "help": "Đồng bộ không gian làm việc này và các thẻ web của nó với tài khoản Mozilla của bạn.",
-      "error-title": "Đồng bộ không gian làm việc",
+      "help": "Đồng bộ không gian này và các thẻ web của nó với tài khoản Mozilla của bạn.",
+      "error-title": "Đồng bộ không gian",
       "incoming-failed": "Không thể đọc một số dữ liệu đã đồng bộ. Các thẻ hiện có được giữ nguyên cho đến khi đồng bộ thành công.",
-      "invalid-workspace": "Không thể đồng bộ không gian làm việc này. Hãy dùng tên và biểu tượng tối đa 256 ký tự, rồi thử lại. Các không gian làm việc khác vẫn tiếp tục đồng bộ.",
-      "deleted-workspace": "Không gian làm việc này đã bị xóa khỏi Sync. Hãy khôi phục nó từ bản lưu trữ hoặc tạo không gian làm việc mới để đồng bộ lại.",
-      "indicator-selected": "{{name}} — Đã bao gồm trong đồng bộ không gian làm việc",
-      "indicator-attention": "{{name}} — Lỗi đồng bộ không gian làm việc: {{error}}",
+      "invalid-workspace": "Không thể đồng bộ không gian này. Hãy dùng tên và biểu tượng tối đa 256 ký tự, rồi thử lại. Các không gian khác vẫn tiếp tục đồng bộ.",
+      "deleted-workspace": "Không gian này đã bị xóa khỏi Sync. Hãy khôi phục nó từ bản lưu trữ hoặc tạo không gian mới để đồng bộ lại.",
+      "indicator-selected": "{{name}} — Đã bao gồm trong đồng bộ không gian",
+      "indicator-attention": "{{name}} — Lỗi đồng bộ không gian: {{error}}",
       "status-selected": "Đã bao gồm trong đồng bộ",
       "status-error": "Lỗi đồng bộ",
       "status-paused": "Đã tạm dừng đồng bộ",
-      "indicator-paused": "{{name}} — Đã tạm dừng đồng bộ không gian làm việc: {{error}}",
-      "engine-disabled": "Đồng bộ không gian làm việc đang tắt. Chọn Tiếp tục đồng bộ không gian làm việc trong menu không gian làm việc để đồng bộ các không gian làm việc bạn đã chọn."
+      "indicator-paused": "{{name}} — Đã tạm dừng đồng bộ không gian: {{error}}",
+      "engine-disabled": "Đồng bộ không gian đang tắt. Chọn Tiếp tục đồng bộ không gian trong menu không gian để đồng bộ các không gian bạn đã chọn."
     },
     "context-menu": {
-      "move-up": "Đẩy không gian làm việc lên",
-      "move-down": "Đẩy không gian làm việc xuống",
+      "move-up": "Đẩy không gian lên",
+      "move-down": "Đẩy không gian xuống",
       "delete": "Xóa không gian",
       "manage": "Quản lý không gian",
-      "archive": "Lưu trữ không gian làm việc",
-      "sync": "Đồng bộ không gian làm việc này và các thẻ của nó",
-      "sync-paused": "Đồng bộ không gian làm việc cần chú ý",
-      "sync-resume": "Tiếp tục đồng bộ không gian làm việc"
+      "archive": "Lưu trữ không gian",
+      "sync": "Đồng bộ không gian này và các thẻ của nó",
+      "sync-paused": "Đồng bộ không gian cần chú ý",
+      "sync-resume": "Tiếp tục đồng bộ không gian"
     },
     "popup": {
-      "create-new": "Tạo không gian làm việc mới...",
+      "create-new": "Tạo không gian mới...",
       "manage": "Quản lý các không gian",
-      "restore": "Hiện không gian làm việc đã lưu trữ",
+      "restore": "Hiện không gian đã lưu trữ",
       "restore-cancel": "Thoát chế độ khôi phục",
-      "restore-title": "Không gian làm việc đã lưu trữ",
-      "restore-loading": "Đang tải không gian làm việc đã lưu trữ…",
-      "restore-empty": "Không có không gian làm việc đã lưu trữ",
-      "restore-error": "Không thể tải không gian làm việc đã lưu trữ",
+      "restore-title": "Không gian đã lưu trữ",
+      "restore-loading": "Đang tải không gian đã lưu trữ…",
+      "restore-empty": "Không có không gian đã lưu trữ",
+      "restore-error": "Không thể tải không gian đã lưu trữ",
       "restore-tooltip": "Bật/tắt chế độ khôi phục",
       "restore-item": "Khôi phục \"{{name}}\"",
       "restore-delete-tooltip": "Xóa bản lưu trữ này",
@@ -128,42 +128,42 @@
     "menu": {
       "moveTabToAnotherWorkspace": "Di chuyển thẻ sang không gian khác",
       "moveTabToAnotherWorkspaceAccessKey": "K",
-      "openLinkInWorkspace": "Mở liên kết trong không gian làm việc khác",
-      "noOtherWorkspace": "Không có không gian làm việc nào khác"
+      "openLinkInWorkspace": "Mở liên kết trong không gian khác",
+      "noOtherWorkspace": "Không có không gian nào khác"
     },
     "error": {
       "invalidWorkspaceID": "ID không hợp lệ cho không gian (có thể vị trí chưa được cập nhật)"
     },
     "containers": {
-      "title": "Ngăn chứa của không gian làm việc",
-      "setup": "Thiết lập ngăn chứa cho không gian làm việc…",
+      "title": "Ngăn chứa của không gian",
+      "setup": "Thiết lập ngăn chứa cho không gian…",
       "reopen": "Mở lại thẻ trong ngăn chứa đã đồng bộ của nó…",
       "status-pending": "Cần thiết lập ngăn chứa",
-      "choose-new-tab": "Ngăn chứa mặc định của không gian làm việc không khả dụng. Hãy chọn một ngăn chứa cho thẻ này. Các phiên đăng nhập hiện có trong ngăn chứa đó sẽ được sử dụng.",
+      "choose-new-tab": "Ngăn chứa mặc định của không gian không khả dụng. Hãy chọn một ngăn chứa cho thẻ này. Các phiên đăng nhập hiện có trong ngăn chứa đó sẽ được sử dụng.",
       "indicator-pending": "{{name}} — Cần thiết lập ngăn chứa: {{error}}",
       "definition-missing": "Thông tin ngăn chứa chưa được nhận. Các thẻ sẽ mở khi thông tin sẵn sàng.",
-      "legacy-unresolved": "Một số thẻ đồng bộ cũ chưa được gán ngăn chứa. Hãy dùng Thiết lập ngăn chứa cho không gian làm việc để chọn nơi mở chúng.",
+      "legacy-unresolved": "Một số thẻ đồng bộ cũ chưa được gán ngăn chứa. Hãy dùng Thiết lập ngăn chứa cho không gian để chọn nơi mở chúng.",
       "confirmation": "Chọn ngăn chứa để dùng cho “{{name}}”. Các phiên đăng nhập hiện có của nó sẽ được sử dụng trên thiết bị này.",
-      "deleted": "Ngăn chứa liên kết với “{{name}}” đã bị xóa. Hãy liên kết ngăn chứa khác, tạo ngăn chứa mới hoặc ngừng đồng bộ không gian làm việc này.",
-      "creating": "Đang tạo ngăn chứa cho không gian làm việc. Các thẻ của nó đang chờ.",
+      "deleted": "Ngăn chứa liên kết với “{{name}}” đã bị xóa. Hãy liên kết ngăn chứa khác, tạo ngăn chứa mới hoặc ngừng đồng bộ không gian này.",
+      "creating": "Đang tạo ngăn chứa cho không gian. Các thẻ của nó đang chờ.",
       "disabled": "Ngăn chứa đang bị tắt trên thiết bị này. Hãy bật ngăn chứa để mở các thẻ này.",
       "deleting": "Đang gỡ ngăn chứa đã liên kết. Các thẻ của nó đang chờ.",
       "creation-failed": "Không thể tạo hoặc lưu ngăn chứa “{{name}}”. Hãy chọn một ngăn chứa có sẵn hoặc thử tạo lại.",
       "confirm": "Dùng ngăn chứa có sẵn “{{name}}” cho ngăn chứa đã đồng bộ này? Các thẻ sẽ dùng phiên đăng nhập của nó trên thiết bị này.",
       "create": "Tạo ngăn chứa “{{name}}” mới (cần đăng nhập)",
-      "unsubscribe": "Ngừng đồng bộ không gian làm việc này",
-      "operation-failed": "Không thể hoàn tất thao tác với ngăn chứa. Hãy kiểm tra trạng thái trong menu không gian làm việc và thử lại.",
-      "reopen-needed": "Một số thẻ hiện có cần được mở lại trong ngăn chứa đã đồng bộ. Hãy chọn thao tác mở lại trong menu không gian làm việc.",
+      "unsubscribe": "Ngừng đồng bộ không gian này",
+      "operation-failed": "Không thể hoàn tất thao tác với ngăn chứa. Hãy kiểm tra trạng thái trong menu không gian và thử lại.",
+      "reopen-needed": "Một số thẻ hiện có cần được mở lại trong ngăn chứa đã đồng bộ. Hãy chọn thao tác mở lại trong menu không gian.",
       "reopen-select": "Chọn thẻ để mở lại trong ngăn chứa đã đồng bộ của nó.",
       "reopen-confirm": "Mở lại thẻ này trong ngăn chứa đã đồng bộ? Thẻ hiện tại sẽ được thay thế sau khi trang mới tải xong. Dữ liệu biểu mẫu chưa lưu và trạng thái trang có thể bị mất.",
-      "default-unavailable": "Ngăn chứa — hãy dùng Thiết lập ngăn chứa cho không gian làm việc trong menu không gian làm việc trước.",
-      "legacy-scope": "Cần đặt những mục gán ngăn chứa còn thiếu nào? Thẻ nghĩa là mọi thẻ trong không gian làm việc này mà ngăn chứa vẫn chưa xác định.",
-      "legacy-scope-default": "Chỉ mặc định của không gian làm việc",
+      "default-unavailable": "Ngăn chứa — hãy dùng Thiết lập ngăn chứa cho không gian trong menu không gian trước.",
+      "legacy-scope": "Cần đặt những mục gán ngăn chứa còn thiếu nào? Thẻ nghĩa là mọi thẻ trong không gian này mà ngăn chứa vẫn chưa xác định.",
+      "legacy-scope-default": "Chỉ mặc định của không gian",
       "legacy-scope-tabs": "Mọi thẻ có ngăn chứa chưa xác định",
-      "legacy-scope-all": "Mặc định của không gian làm việc và mọi thẻ có ngăn chứa chưa xác định",
+      "legacy-scope-all": "Mặc định của không gian và mọi thẻ có ngăn chứa chưa xác định",
       "legacy-target": "Chọn ngăn chứa cho các mục gán đã chọn. Các phiên đăng nhập hiện có trên thiết bị này sẽ được sử dụng.",
       "legacy-none": "Không có ngăn chứa (duyệt web thông thường)",
-      "legacy-create": "Tạo ngăn chứa theo tên không gian làm việc (cần đăng nhập)"
+      "legacy-create": "Tạo ngăn chứa theo tên không gian (cần đăng nhập)"
     }
   },
   "profile-manager-button": {
@@ -260,7 +260,7 @@
       "gecko-toggle-bookmark-toolbar": "Bật/tắt thanh dấu trang",
       "gecko-open-general-preferences": "Mở cài đặt chung",
       "gecko-open-privacy-preferences": "Mở cài đặt quyền riêng tư",
-      "gecko-open-workspaces-preferences": "Mở cài đặt không gian làm việc",
+      "gecko-open-workspaces-preferences": "Mở cài đặt không gian",
       "gecko-open-containers-preferences": "Mở cài đặt ngăn chứa",
       "gecko-open-search-preferences": "Mở cài đặt tìm kiếm",
       "gecko-open-sync-preferences": "Mở cài đặt đồng bộ",
@@ -286,12 +286,12 @@
       "gecko-scroll-left": "Cuộn trái",
       "gecko-scroll-to-top": "Cuộn lên đầu",
       "gecko-scroll-to-bottom": "Cuộn xuống cuối",
-      "gecko-workspace-next": "Chuyển sang không gian làm việc tiếp theo",
-      "gecko-workspace-previous": "Chuyển sang không gian làm việc trước",
+      "gecko-workspace-next": "Chuyển sang không gian tiếp theo",
+      "gecko-workspace-previous": "Chuyển sang không gian trước",
       "floorp-toggle-zen-mode": "Bật/tắt chế độ Zen",
       "floorp-toggle-command-palette": "Bật/tắt bảng lệnh",
       "floorp-open-settings": "Mở cài đặt",
-      "floorp-open-hub": "Mở Floorp Hub",
+      "floorp-open-hub": "Mở Cài đặt Trome",
       "floorp-toggle-share-mode": "Bật/tắt chế độ chia sẻ",
       "floorp-copy-page-url-as-markdown": "Sao chép URL trang dạng Markdown",
       "floorp-split-view-open-left": "Chia đôi màn hình bên trái",
@@ -320,8 +320,8 @@
       "gecko-restore-last-tab": "Mở lại thẻ đóng gần nhất",
       "floorp-toggle-zen-mode": "Bật/tắt chế độ Zen để ẩn mọi thành phần giao diện, duyệt web không bị xao nhãng",
       "floorp-toggle-command-palette": "Mở hoặc đóng bảng lệnh để tìm và thực thi lệnh",
-      "floorp-open-settings": "Mở trang cài đặt Floorp",
-      "floorp-open-hub": "Mở trang Floorp Hub",
+      "floorp-open-settings": "Mở trang Cài đặt Firefox",
+      "floorp-open-hub": "Mở trang Cài đặt Trome",
       "floorp-toggle-share-mode": "Bật/tắt chế độ chia sẻ để thu gọn giao diện khi chia sẻ màn hình và thuyết trình",
       "floorp-copy-page-url-as-markdown": "Sao chép tiêu đề và URL trang hiện tại dưới dạng liên kết Markdown: [Title](URL)",
       "floorp-split-view-open-left": "Mở thẻ hiện tại ở bên trái khi chia đôi màn hình",
@@ -519,7 +519,7 @@
   },
   "chromeWebStore": {
     "button": {
-      "addToFloorp": "Thêm vào Floorp",
+      "addToFloorp": "Thêm vào Trome",
       "installing": "Đang cài đặt...",
       "success": "Đã thêm!",
       "error": "Đã xảy ra lỗi",
@@ -527,7 +527,7 @@
     },
     "error": {
       "title": "Lỗi cài đặt",
-      "compatibilityNote": "Tiện ích này có thể không tương thích với Firefox/Floorp.",
+      "compatibilityNote": "Tiện ích này có thể không tương thích với Firefox/Trome.",
       "alreadyInstalled": "Tiện ích này đã được cài đặt ({{name}})",
       "downloadFailed": "Không thể tải xuống tệp CRX",
       "conversionFailed": "Không thể chuyển đổi tiện ích: {{error}}",
@@ -549,7 +549,7 @@
       "downloadFailed": "Tải xuống thất bại",
       "signatureVerifyFailed": "Không thể xác minh chữ ký tiện ích",
       "corruptOrIncompatible": "Tiện ích bị hỏng hoặc không tương thích",
-      "incompatible": "Tiện ích này không tương thích với Floorp",
+      "incompatible": "Tiện ích này không tương thích với Trome",
       "blocked": "Tiện ích này đã bị chặn",
       "timeout": "Cài đặt tiện ích quá thời gian chờ",
       "installFailed": "Cài đặt tiện ích thất bại",
@@ -569,7 +569,7 @@
   },
   "hub": {
     "menu": {
-      "title": "Trung tâm Floorp"
+      "title": "Cài đặt Trome"
     }
   },
   "splitView": {
@@ -611,7 +611,7 @@
   "ipProtection": {
     "title": "VPN trình duyệt",
     "toolbar": {
-      "activeTooltip": "VPN trình duyệt đang bật cho lưu lượng duyệt web đủ điều kiện trong Floorp",
+      "activeTooltip": "VPN trình duyệt đang bật cho lưu lượng duyệt web đủ điều kiện trong Trome",
       "inactiveTooltip": "VPN trình duyệt đang tắt — lưu lượng duyệt web không được bảo vệ",
       "excludedTooltip": "VPN trình duyệt đang tắt cho trang này — trang này không được bảo vệ",
       "pausedTooltip": "VPN trình duyệt đang tạm dừng — lưu lượng duyệt web không được bảo vệ",
@@ -619,15 +619,15 @@
       "helpTooltip": "Mở trang hỗ trợ VPN trình duyệt"
     },
     "scope": {
-      "summary": "Khi hoạt động, VPN trình duyệt có thể bảo vệ lưu lượng duyệt web đủ điều kiện trong Floorp. Phạm vi của nó không bao gồm hệ điều hành hay các ứng dụng khác của bạn.",
-      "fullDisclosure": "Tính năng này sử dụng tài khoản Mozilla và hạ tầng dịch vụ của Mozilla. Floorp là một dự án độc lập, không liên kết, không được Mozilla xác nhận hay tài trợ. Khả năng sử dụng phụ thuộc vào khu vực, trạng thái tài khoản của bạn và các điều kiện sử dụng dịch vụ của Mozilla."
+      "summary": "Khi hoạt động, VPN trình duyệt có thể bảo vệ lưu lượng duyệt web đủ điều kiện trong Trome. Phạm vi của nó không bao gồm hệ điều hành hay các ứng dụng khác của bạn.",
+      "fullDisclosure": "Tính năng này sử dụng tài khoản Mozilla và hạ tầng dịch vụ của Mozilla. Trome và Floorp là các dự án độc lập, không liên kết, không được Mozilla xác nhận hay tài trợ. Khả năng sử dụng phụ thuộc vào khu vực, trạng thái tài khoản của bạn và các điều kiện sử dụng dịch vụ của Mozilla."
     },
     "unauthenticated": {
       "title": "Dùng thử VPN trình duyệt"
     },
     "settings": {
       "promoHeading": "Dùng thử VPN trình duyệt",
-      "promoMessage": "Bảo vệ lưu lượng duyệt web đủ điều kiện trong Floorp sau khi đăng nhập và xác nhận dịch vụ khả dụng."
+      "promoMessage": "Bảo vệ lưu lượng duyệt web đủ điều kiện trong Trome sau khi đăng nhập và xác nhận dịch vụ khả dụng."
     },
     "terms": {
       "prefix": "Bằng cách tiếp tục, bạn đồng ý với ",
@@ -655,14 +655,14 @@
       "window": "Cửa sổ",
       "tools": "Công cụ",
       "downloads": "Tải xuống",
-      "workspace": "Không gian làm việc",
-      "floorp": "Floorp",
+      "workspace": "Không gian",
+      "floorp": "Trome",
       "media": "Đa phương tiện",
       "open-tabs": "Thẻ đang mở",
       "switcher": "Chuyển đổi",
       "history-suggestions": "Lịch sử (tìm kiếm động)",
       "bookmark-suggestions": "Dấu trang (tìm kiếm động)",
-      "social": "Ứng dụng trên thanh app",
+      "social": "App trên thanh app",
       "commands": "Lệnh",
       "keyboard-shortcuts": "Phím tắt"
     },
@@ -673,8 +673,8 @@
     "openUrl": "Mở URL",
     "openUrlContainerStepLabel": "Mở trong ngăn chứa",
     "openUrlContainerStepPlaceholder": "Chọn một ngăn chứa...",
-    "openUrlContainerWorkspaceDefault": "Mặc định của không gian làm việc",
-    "openUrlContainerWorkspaceDefaultDesc": "Dùng ngữ cảnh mặc định của không gian làm việc",
+    "openUrlContainerWorkspaceDefault": "Mặc định của không gian",
+    "openUrlContainerWorkspaceDefaultDesc": "Dùng ngữ cảnh mặc định của không gian",
     "openUrlDescription": "Mở URL trong thẻ mới",
     "openUrlStepLabel": "Nhập URL để mở",
     "openUrlStepPlaceholder": "https://example.com",
@@ -757,7 +757,7 @@
       "reservedTabSearch": "Tìm thẻ đang mở",
       "reservedBookmarkSearch": "Tìm dấu trang",
       "reservedHistorySearch": "Tìm kiếm lịch sử",
-      "reservedAppSearch": "Tìm ứng dụng trên thanh app",
+      "reservedAppSearch": "Tìm app trên thanh app",
       "commandMode": "Chỉ tìm lệnh",
       "shortcutMode": "Xem phím tắt"
     },
@@ -768,16 +768,16 @@
       "jumpToUnreadTargetDot": "{{name}} · có hoạt động mới",
       "noUnread": "Không có tin chưa đọc",
       "toggleFocus": "Bật/tắt Tĩnh",
-      "toggleFocusDescription": "Ẩn số tin chưa đọc và tắt tiếng các ứng dụng trên thanh app",
+      "toggleFocusDescription": "Ẩn số tin chưa đọc và tắt tiếng các app trên thanh app",
       "addAccount": "Thêm tài khoản cho…",
-      "addAccountDescription": "Đăng nhập thêm một tài khoản khác của ứng dụng trên thanh app",
-      "addAccountStepLabel": "Chọn ứng dụng",
-      "addAccountStepPlaceholder": "Chọn ứng dụng cần thêm tài khoản...",
-      "openCatalog": "Mở danh mục ứng dụng",
-      "openCatalogDescription": "Thêm Zalo, Messenger, Gmail và các ứng dụng khác vào thanh bên",
-      "sleepAll": "Cho tất cả ứng dụng ngủ",
-      "sleepAllDescription": "Dỡ các ứng dụng đang ẩn không được giữ chạy để giải phóng bộ nhớ",
-      "sleepChats": "Cho tất cả ứng dụng ngủ, kể cả app chat",
+      "addAccountDescription": "Đăng nhập thêm một tài khoản khác của app trên thanh app",
+      "addAccountStepLabel": "Chọn app",
+      "addAccountStepPlaceholder": "Chọn app cần thêm tài khoản...",
+      "openCatalog": "Mở danh mục app",
+      "openCatalogDescription": "Thêm Zalo, Messenger, Gmail và các app khác vào thanh app",
+      "sleepAll": "Cho tất cả app ngủ",
+      "sleepAllDescription": "Cho các app đang ẩn (trừ app được giữ chạy) ngủ để giải phóng bộ nhớ",
+      "sleepChats": "Cho tất cả app ngủ, kể cả app chat",
       "sleepChatsDescription": "Dỡ luôn các app chat; chúng sẽ không báo tin nhắn cho đến khi bạn mở lại",
       "sleepChatsConfirmLabel": "Cho cả app chat ngủ?",
       "sleepChatsConfirmPlaceholder": "App chat sẽ không báo tin nhắn cho đến khi bạn mở lại",

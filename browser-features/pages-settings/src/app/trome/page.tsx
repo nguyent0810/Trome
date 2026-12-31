@@ -4,7 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * "Trome": the first settings page. Five groups of switches and shortcuts
+ * "Trome": the first settings page. Six groups of switches and shortcuts
  * over the existing settings; the full Floorp pages stay under "Nâng cao".
  */
 
