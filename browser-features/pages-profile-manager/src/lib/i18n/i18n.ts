@@ -1,11 +1,18 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
+import { lazyLocaleBackend } from "./lazy-locales.ts";
 
-const translations = import.meta.glob("./locales/*.json", {
-  eager: true,
-  import: "default",
-});
+// vi-VN and en-US are bundled eagerly; other locales load on demand through
+// lazyLocaleBackend (see lazy-locales.ts).
+const translations = import.meta.glob(
+  ["./locales/vi-VN.json", "./locales/en-US.json"],
+  { eager: true, import: "default" },
+);
+const lazyTranslations = import.meta.glob(
+  ["./locales/*.json", "!./locales/vi-VN.json", "!./locales/en-US.json"],
+  { import: "default" },
+);
 
 // Convert glob imports to the format expected by i18next
 const modules: Record<string, Record<string, object>> = {};
@@ -17,7 +24,10 @@ for (const [path, content] of Object.entries(translations)) {
 }
 
 export async function initI18nextInstance() {
-  i18n.use(LanguageDetector).use(initReactI18next);
+  i18n
+    .use(lazyLocaleBackend(lazyTranslations))
+    .use(LanguageDetector)
+    .use(initReactI18next);
   // Determine the initial language depending on environment.
   // - In development use the window actor API (NRI18n) provided by actors/NRI18nChild.sys.mts
   // - In production (real chrome environment) use I18n-Utils via ChromeUtils.importESModule
@@ -65,6 +75,7 @@ export async function initI18nextInstance() {
     lng: initialLng,
     debug: false,
     resources: modules,
+    partialBundledLanguages: true,
     defaultNS: "translations",
     ns: ["translations"],
     fallbackLng: "en-US",
