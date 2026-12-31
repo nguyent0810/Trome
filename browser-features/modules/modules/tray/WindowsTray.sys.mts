@@ -7,18 +7,18 @@
  * instead, so chat panels keep receiving messages; the icon brings it back
  * and its menu quits.
  *
- * Gecko has no tray API on Windows, so this calls Win32 through js-ctypes.
- * TrayWorker.sys.mts owns the icon on its own thread; this side owns the
- * browser windows and the menu's contents.
+ * TrayIcon.sys.mts puts up the icon through Gecko; this side owns the
+ * browser windows and the menu's contents. Hiding and showing windows still
+ * calls Win32 through js-ctypes, only from JS, never as a callback.
  */
 
-import { launchOnlyRestores, shouldHideOnClose } from "./tray-policy.ts";
 import {
-  type TrayWorkerEvent,
-  type TrayWorkerInit,
-  WM_TRAY_CLOSE,
-  WM_TRAY_MENU,
-} from "./types.ts";
+  iconOutlivesClose,
+  launchOnlyRestores,
+  shouldHideOnClose,
+} from "./tray-policy.ts";
+import { TrayIcon } from "./TrayIcon.sys.mts";
+import type { TrayMenuItem } from "./types.ts";
 
 const { ctypes } = ChromeUtils.importESModule(
   "resource://gre/modules/ctypes.sys.mjs",
@@ -33,13 +33,8 @@ const { I18nUtils } = ChromeUtils.importESModule(
 export const TRAY_ENABLED_PREF = "floorp.tray.enabled";
 export const CLOSE_TO_TRAY_PREF = "floorp.tray.closeToTray";
 
-const WORKER_URL = "resource://noraneko/modules/tray/TrayWorker.sys.mjs";
-
 const SW_HIDE = 0;
 const SW_RESTORE = 9;
-const MF_STRING = 0x0;
-const MF_CHECKED = 0x8;
-const MF_SEPARATOR = 0x800;
 
 const MENU_OPEN = 1;
 const MENU_CLOSE_TO_TRAY = 2;
@@ -56,24 +51,13 @@ type CType = any;
 
 function openWin32() {
   const user32 = ctypes.open("user32.dll");
-  const {
-    voidptr_t: PTR,
-    int32_t: INT,
-    uint32_t: UINT,
-    uintptr_t: WPARAM,
-    intptr_t: LPARAM,
-  } = ctypes;
-  const WSTR = ctypes.char16_t.ptr;
+  const { voidptr_t: PTR, int32_t: INT } = ctypes;
   const u = (name: string, ...types: CType[]) =>
     user32.declare(name, ctypes.winapi_abi, ...types);
   return {
-    PostMessageW: u("PostMessageW", INT, PTR, UINT, WPARAM, LPARAM),
     ShowWindow: u("ShowWindow", INT, PTR, INT),
     IsWindowVisible: u("IsWindowVisible", INT, PTR),
     SetForegroundWindow: u("SetForegroundWindow", INT, PTR),
-    CreatePopupMenu: u("CreatePopupMenu", PTR),
-    AppendMenuW: u("AppendMenuW", INT, PTR, UINT, WPARAM, WSTR),
-    DestroyMenu: u("DestroyMenu", INT, PTR),
   };
 }
 
@@ -105,36 +89,35 @@ function brandName(): string {
 
 class WindowsTrayService {
   private win32: ReturnType<typeof openWin32> | null = null;
-  private worker: Worker | null = null;
-  /** The worker's window; set while the icon is up. */
-  private trayWindow: CType = null;
-  private menu: CType = null;
-  private quitting = false;
+  private icon: TrayIcon | null = null;
+  private iconUp = false;
 
   /** Windows may only hide while the icon is there to bring them back. */
   get active(): boolean {
-    return this.trayWindow !== null;
+    return this.iconUp;
   }
 
   init(): void {
-    if (this.worker || !Services.prefs.getBoolPref(TRAY_ENABLED_PREF, true)) {
+    if (this.icon || !Services.prefs.getBoolPref(TRAY_ENABLED_PREF, true)) {
       return;
     }
     this.win32 = openWin32();
-    this.worker = new ChromeWorker(WORKER_URL, { type: "module" });
-    this.worker.onmessage = (event: MessageEvent<TrayWorkerEvent>) =>
-      this.onWorkerEvent(event.data);
-    this.worker.onerror = (event: ErrorEvent) => {
-      console.error("[WindowsTray] Worker failed:", event.message);
-      this.trayWindow = null;
-    };
-    this.worker.postMessage(
-      {
-        exePath: Services.dirsvc.get("XREExeF", Ci.nsIFile).path,
-        tooltip: brandName(),
-      } satisfies TrayWorkerInit,
+    const icon = this.icon = new TrayIcon({
+      exePath: Services.dirsvc.get("XREExeF", Ci.nsIFile).path,
+      tooltip: brandName(),
+      onActivate: () => this.restore(),
+      menuItems: () => this.menuItems(),
+      onCommand: (id) => this.onCommand(id),
+    });
+    icon.ready.then(
+      () => this.iconUp = this.icon === icon,
+      (error) => {
+        console.error("[WindowsTray] No tray icon:", error);
+        this.removeIcon();
+      },
     );
     Services.obs.addObserver(this, "browser-delayed-startup-finished");
+    Services.obs.addObserver(this, "domwindowclosed");
     Services.obs.addObserver(this, "quit-application");
     for (const win of this.browserWindows()) this.watch(win);
   }
@@ -142,80 +125,56 @@ class WindowsTrayService {
   observe(subject: unknown, topic: string): void {
     if (topic === "browser-delayed-startup-finished") {
       this.watch(subject as BrowserWindow);
+    } else if (topic === "domwindowclosed") {
+      const closed = subject as Window;
+      const isBrowser = closed.document?.documentElement?.getAttribute(
+        "windowtype",
+      ) === "navigator:browser";
+      const othersOpen = this.browserWindows().some((win) =>
+        (win as Window) !== closed
+      );
+      if (!iconOutlivesClose(isBrowser, othersOpen)) this.shutdown();
     } else if (topic === "quit-application") {
-      Services.obs.removeObserver(this, "browser-delayed-startup-finished");
-      Services.obs.removeObserver(this, "quit-application");
-      this.quitting = true;
-      this.closeWorker();
+      this.shutdown();
     }
   }
 
-  /** The worker blocks in its message loop, so it must be told to leave. */
-  private closeWorker(): void {
-    if (this.trayWindow) {
-      this.win32!.PostMessageW(this.trayWindow, WM_TRAY_CLOSE, 0, 0);
-      this.trayWindow = null;
-    }
+  private shutdown(): void {
+    Services.obs.removeObserver(this, "browser-delayed-startup-finished");
+    Services.obs.removeObserver(this, "domwindowclosed");
+    Services.obs.removeObserver(this, "quit-application");
+    this.removeIcon();
   }
 
-  private onWorkerEvent(event: TrayWorkerEvent): void {
-    switch (event.type) {
-      case "ready":
-        this.trayWindow = toPointer(event.hwnd);
-        if (this.quitting) this.closeWorker();
-        break;
-      case "failed":
-        console.error("[WindowsTray] No tray icon:", event.message);
-        this.trayWindow = null;
-        break;
-      case "activate":
-        this.restore();
-        break;
-      case "menu":
-        this.openMenu();
-        break;
-      case "menu-closed":
-        this.onMenuClosed(event.command);
-        break;
-    }
+  private removeIcon(): void {
+    this.iconUp = false;
+    this.icon?.remove();
+    this.icon = null;
   }
 
-  private openMenu(): void {
-    const w = this.win32!;
-    if (!this.trayWindow || this.menu) return;
-    const menu = this.menu = w.CreatePopupMenu();
-    w.AppendMenuW(
-      menu,
-      MF_STRING,
-      MENU_OPEN,
-      translate("tray.open", "Open Trome"),
-    );
-    w.AppendMenuW(
-      menu,
-      MF_STRING | (this.closeToTray ? MF_CHECKED : 0),
-      MENU_CLOSE_TO_TRAY,
-      translate("tray.closeToTray", "Keep running when closed"),
-    );
-    w.AppendMenuW(menu, MF_SEPARATOR, 0, null);
-    w.AppendMenuW(
-      menu,
-      MF_STRING,
-      MENU_QUIT,
-      translate("tray.quit", "Quit Trome"),
-    );
-    w.PostMessageW(
-      this.trayWindow,
-      WM_TRAY_MENU,
-      ctypes.cast(menu, ctypes.uintptr_t),
-      0,
-    );
+  private menuItems(): TrayMenuItem[] {
+    return [
+      {
+        type: "item",
+        id: MENU_OPEN,
+        label: translate("tray.open", "Open Trome"),
+      },
+      {
+        type: "item",
+        id: MENU_CLOSE_TO_TRAY,
+        label: translate("tray.closeToTray", "Keep running when closed"),
+        checked: this.closeToTray,
+      },
+      { type: "separator" },
+      {
+        type: "item",
+        id: MENU_QUIT,
+        label: translate("tray.quit", "Quit Trome"),
+      },
+    ];
   }
 
-  private onMenuClosed(command: number): void {
-    if (this.menu) {
-      this.win32!.DestroyMenu(this.menu);
-      this.menu = null;
-    }
+  private onCommand(command: number): void {
     if (command === MENU_OPEN) {
       this.restore();
     } else if (command === MENU_CLOSE_TO_TRAY) {

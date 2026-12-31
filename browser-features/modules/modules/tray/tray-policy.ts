@@ -25,3 +25,15 @@ export function launchOnlyRestores(
 ): boolean {
   return hiddenWindow && isRemoteLaunch && argumentCount === 0;
 }
+
+/**
+ * Whether the icon stays after a window closes. The icon's own window would
+ * keep Trome running, so it goes with the last browser window; a hidden one
+ * still counts as open.
+ */
+export function iconOutlivesClose(
+  closedBrowserWindow: boolean,
+  otherBrowserWindowOpen: boolean,
+): boolean {
+  return !closedBrowserWindow || otherBrowserWindowOpen;
+}
