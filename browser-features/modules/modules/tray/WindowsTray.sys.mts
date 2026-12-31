@@ -91,17 +91,32 @@ class WindowsTrayService {
   private win32: ReturnType<typeof openWin32> | null = null;
   private icon: TrayIcon | null = null;
   private iconUp = false;
+  private started = false;
+  private quitting = false;
+  private watched = new WeakSet<BrowserWindow>();
 
   /** Windows may only hide while the icon is there to bring them back. */
   get active(): boolean {
     return this.iconUp;
   }
 
+  /** Call once the first browser window has finished starting up. */
   init(): void {
-    if (this.icon || !Services.prefs.getBoolPref(TRAY_ENABLED_PREF, true)) {
+    if (this.started || !Services.prefs.getBoolPref(TRAY_ENABLED_PREF, true)) {
       return;
     }
+    this.started = true;
     this.win32 = openWin32();
+    Services.obs.addObserver(this, "browser-delayed-startup-finished");
+    Services.obs.addObserver(this, "domwindowclosed");
+    Services.obs.addObserver(this, "quit-application");
+    for (const win of this.browserWindows()) this.watch(win);
+    this.addIcon();
+  }
+
+  /** Again after the icon went with the last browser window. */
+  private addIcon(): void {
+    if (this.icon || this.quitting) return;
     const icon = this.icon = new TrayIcon({
       exePath: Services.dirsvc.get("XREExeF", Ci.nsIFile).path,
       tooltip: brandName(),
@@ -113,18 +128,15 @@ class WindowsTrayService {
       () => this.iconUp = this.icon === icon,
       (error) => {
         console.error("[WindowsTray] No tray icon:", error);
-        this.removeIcon();
+        if (this.icon === icon) this.removeIcon();
       },
     );
-    Services.obs.addObserver(this, "browser-delayed-startup-finished");
-    Services.obs.addObserver(this, "domwindowclosed");
-    Services.obs.addObserver(this, "quit-application");
-    for (const win of this.browserWindows()) this.watch(win);
   }
 
   observe(subject: unknown, topic: string): void {
     if (topic === "browser-delayed-startup-finished") {
       this.watch(subject as BrowserWindow);
+      this.addIcon();
     } else if (topic === "domwindowclosed") {
       const closed = subject as Window;
       const isBrowser = closed.document?.documentElement?.getAttribute(
@@ -133,17 +145,14 @@ class WindowsTrayService {
       const othersOpen = this.browserWindows().some((win) =>
         (win as Window) !== closed
       );
-      if (!iconOutlivesClose(isBrowser, othersOpen)) this.shutdown();
+      if (!iconOutlivesClose(isBrowser, othersOpen)) this.removeIcon();
     } else if (topic === "quit-application") {
-      this.shutdown();
+      this.quitting = true;
+      Services.obs.removeObserver(this, "browser-delayed-startup-finished");
+      Services.obs.removeObserver(this, "domwindowclosed");
+      Services.obs.removeObserver(this, "quit-application");
+      this.removeIcon();
     }
-  }
-
-  private shutdown(): void {
-    Services.obs.removeObserver(this, "browser-delayed-startup-finished");
-    Services.obs.removeObserver(this, "domwindowclosed");
-    Services.obs.removeObserver(this, "quit-application");
-    this.removeIcon();
   }
 
   private removeIcon(): void {
@@ -180,7 +189,12 @@ class WindowsTrayService {
     } else if (command === MENU_CLOSE_TO_TRAY) {
       Services.prefs.setBoolPref(CLOSE_TO_TRAY_PREF, !this.closeToTray);
     } else if (command === MENU_QUIT) {
-      Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+      // As File > Exit does: quit prompts and observers may cancel it.
+      const cancel = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
+        Ci.nsISupportsPRBool,
+      );
+      Services.obs.notifyObservers(cancel, "quit-application-requested");
+      if (!cancel.data) Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit!);
     }
   }
 
@@ -205,6 +219,8 @@ class WindowsTrayService {
   }
 
   private watch(win: BrowserWindow): void {
+    if (this.watched.has(win)) return;
+    this.watched.add(win);
     // The titlebar button and Ctrl+Shift+W run a command; Alt+F4 and the
     // taskbar send a close event.
     win.addEventListener("command", (event: Event) => {

@@ -657,12 +657,14 @@ function registerSsbCommandLineHandler(): void {
   });
 }
 
-/** Notification-area icon; closing the last window keeps Trome running. */
+/**
+ * Notification-area icon; closing the last window keeps Trome running.
+ * Nothing loads before the first browser window has started up, and nothing
+ * at all for a launch that opens no window.
+ */
 function initializeWindowsTray(): void {
   executeOnce("initialize-windows-tray", () => {
-    const { TrayCommandLineHandler, WindowsTray } = ChromeUtils.importESModule(
-      "resource://noraneko/modules/tray/WindowsTray.sys.mjs",
-    );
+    const TRAY_URL = "resource://noraneko/modules/tray/WindowsTray.sys.mjs";
     const contractId = "@noraneko.org/commandlinehandler/tray;1";
     const registrar = getComponentRegistrar();
     if (!registrar) {
@@ -677,7 +679,24 @@ function initializeWindowsTray(): void {
       contractId,
       {
         createInstance<T extends nsIID>(iid: T): nsQIResult<T> {
-          return new TrayCommandLineHandler().QueryInterface(iid);
+          const handler = {
+            QueryInterface: ChromeUtils.generateQI(["nsICommandLineHandler"]),
+            helpInfo: "",
+            handle(cmdLine: nsICommandLine): void {
+              // Only a second launch can find a window hidden to the tray.
+              if (
+                cmdLine.state ===
+                  (Ci.nsICommandLine.STATE_INITIAL_LAUNCH as number)
+              ) {
+                return;
+              }
+              const { TrayCommandLineHandler } = ChromeUtils.importESModule(
+                TRAY_URL,
+              );
+              new TrayCommandLineHandler().handle(cmdLine);
+            },
+          };
+          return handler.QueryInterface(iid) as nsQIResult<T>;
         },
       },
     );
@@ -689,7 +708,18 @@ function initializeWindowsTray(): void {
       false,
       true,
     );
-    WindowsTray.init();
+    const onFirstWindow = () => {
+      Services.obs.removeObserver(
+        onFirstWindow,
+        "browser-delayed-startup-finished",
+      );
+      try {
+        ChromeUtils.importESModule(TRAY_URL).WindowsTray.init();
+      } catch (error) {
+        console.error("[NoranekoStartup] Tray setup failed:", error);
+      }
+    };
+    Services.obs.addObserver(onFirstWindow, "browser-delayed-startup-finished");
   });
 }
 

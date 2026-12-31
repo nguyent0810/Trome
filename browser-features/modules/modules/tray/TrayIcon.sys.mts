@@ -14,7 +14,8 @@
  *
  * Gecko shows the menu as a XUL popup, and refuses popups of a minimized
  * window, which is what a window hidden to the tray is. So the menu lives in
- * a window of its own that is never shown, nor minimized.
+ * a window of its own that is never shown, nor minimized. Services.appShell
+ * has no hidden window on Windows to use instead.
  */
 
 import type { TrayIconOptions, TrayMenuItem } from "./types.ts";
@@ -37,15 +38,15 @@ function exeIconURL(exePath: string): string {
   return `moz-icon://${Services.io.newFileURI(file).spec}?size=32`;
 }
 
-/**
- * A blank XHTML chrome document that toolkit ships (for page thumbnails).
- * Gecko sets up XUL's custom elements in it; toolkit's own win.xhtml has no
- * XUL or XHTML root, so its menus lay out wrong.
- */
-const HOST_URL = "chrome://global/content/backgroundPageThumbs.xhtml";
+/** A blank chrome page that loads the system menu styles. */
+const HOST_URL = "chrome://noraneko-skin/content/trome/tray/tray-host.xhtml";
 
-/** A top-level chrome window that is never shown. */
-async function openHostWindow(): Promise<Window> {
+/**
+ * A top-level chrome window that is never shown. Like macOS's hidden window
+ * it stays out of the window mediator: toolkit counts the windows there to
+ * decide whether closing one quits (closeWindow in globalOverlay.js).
+ */
+async function openHostWindow(): Promise<[nsIAppWindow, Window]> {
   const appWindow = Services.appShell.createTopLevelWindow(
     null as unknown as nsIAppWindow,
     Services.io.newURI(HOST_URL),
@@ -53,9 +54,9 @@ async function openHostWindow(): Promise<Window> {
     1,
     1,
   );
+  Services.appShell.unregisterTopLevelWindow(appWindow);
   const win = appWindow.docShell!.domWindow as Window & {
     windowRoot: EventTarget;
-    windowUtils: nsIDOMWindowUtils;
   };
   // The window starts on about:blank; its root sees the real page's load.
   await new Promise<void>((resolve) => {
@@ -66,15 +67,12 @@ async function openHostWindow(): Promise<Window> {
     };
     win.windowRoot.addEventListener("load", onLoad, true);
   });
-  // Menus look like the system's own. (The page's CSP blocks <link>.)
-  win.windowUtils.loadSheetUsingURIString(
-    "chrome://global/skin/global.css",
-    win.windowUtils.AUTHOR_SHEET!,
-  );
-  return win;
+  return [appWindow, win];
 }
 
 export class TrayIcon {
+  /** Out of the mediator nothing else holds it, so this keeps it open. */
+  private appWindow: nsIAppWindow | null = null;
   private host: Window | null = null;
   private menu: Element | null = null;
   private popup: Element | null = null;
@@ -88,11 +86,12 @@ export class TrayIcon {
   }
 
   private async open(): Promise<void> {
-    const host = await openHostWindow();
+    const [appWindow, host] = await openHostWindow();
     if (this.closed) {
       host.close();
       return;
     }
+    this.appWindow = appWindow;
     this.host = host;
     const doc = host.document;
     const menu = this.menu = doc.createXULElement("menu");
@@ -148,5 +147,6 @@ export class TrayIcon {
     }
     this.host?.close();
     this.host = null;
+    this.appWindow = null;
   }
 }
