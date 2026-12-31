@@ -295,10 +295,12 @@ class WindowsTrayService {
       // Set when the closing tabs were already asked about leaving; left
       // set, it would skip that question at the next real close.
       const askedToLeave = win.skipNextCanClose === true;
-      win.skipNextCanClose = false;
       // Hidden at once when nothing is left to ask; else once the pages
-      // asked (beforeunload, in view) let their tabs go.
+      // asked (beforeunload, in view) let their tabs go. The flag is
+      // cleared only after hiding worked: if hide() throws, the stock close
+      // goes on and must not ask about leaving a second time.
       if (askedToLeave) this.hide(win);
+      win.skipNextCanClose = false;
       // Once the tabbrowser is done with the close it started.
       Services.tm.dispatchToMainThread(() => {
         try {
