@@ -41,6 +41,8 @@ import {
 import { markPanelHostActive } from "../utils/web-panel-activity.ts";
 import {
   focusPoppedOut,
+  panelToRestoreOnClose,
+  POPPED_IN_TOPIC,
   POPPED_OUT_TOPIC,
   poppedOutWindow,
 } from "../utils/popped-out.ts";
@@ -158,17 +160,44 @@ export class CPanelSidebar {
       };
       Services.obs.addObserver(memoryPressure, "memory-pressure");
       // An app popped out from any window runs there only: drop this copy.
+      // When it stops running there, the copies this window dropped come
+      // back, kept apps only, out of view.
+      const droppedForPopOut = new Set<string>();
+      const restore = (panelId: string) => {
+        if (!droppedForPopOut.delete(panelId) || window.closed) return;
+        const panel = this.getPanelData(panelId);
+        if (panel?.keepAlive === true && panelId !== selectedPanelId()) {
+          this.preloadPanel(panel);
+        }
+      };
       const poppedOut = {
-        observe: (_subject: unknown, _topic: string, panelId: string) => {
+        observe: (subject: unknown, topic: string, panelId: string) => {
+          if (topic === "domwindowclosed") {
+            const closedPanel = panelToRestoreOnClose(subject);
+            if (closedPanel) {
+              // Once the floating window no longer counts as open.
+              setTimeout(() => restore(closedPanel), 0);
+            }
+            return;
+          }
+          if (topic === POPPED_IN_TOPIC) {
+            restore(panelId);
+            return;
+          }
           if (!this.isPanelLoaded(panelId)) return;
+          droppedForPopOut.add(panelId);
           if (panelId === selectedPanelId()) this.unloadPanel(panelId);
           else this.unloadBackgroundPanel(panelId);
         },
       };
       Services.obs.addObserver(poppedOut, POPPED_OUT_TOPIC);
+      Services.obs.addObserver(poppedOut, POPPED_IN_TOPIC);
+      Services.obs.addObserver(poppedOut, "domwindowclosed");
       onCleanup(() => {
         Services.obs.removeObserver(memoryPressure, "memory-pressure");
         Services.obs.removeObserver(poppedOut, POPPED_OUT_TOPIC);
+        Services.obs.removeObserver(poppedOut, POPPED_IN_TOPIC);
+        Services.obs.removeObserver(poppedOut, "domwindowclosed");
         document?.removeEventListener("visibilitychange", onWindowVisibility);
         window.removeEventListener("sizemodechange", onWindowVisibility);
         window.removeEventListener("occlusionstatechange", onWindowVisibility);
@@ -570,10 +599,6 @@ export class CPanelSidebar {
       currentUrl: (id) =>
         (getWebPanelContentBrowser(id) as { currentURI?: nsIURI } | null)
           ?.currentURI?.spec ?? null,
-      reloadPanel: (id) => {
-        const kept = this.getPanelData(id);
-        if (kept && id !== selectedPanelId()) this.preloadPanel(kept);
-      },
     });
   }
 

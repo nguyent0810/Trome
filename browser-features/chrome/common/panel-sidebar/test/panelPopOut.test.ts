@@ -18,6 +18,7 @@ import {
   POP_OUT_HEIGHT,
   POP_OUT_MAX_WIDTH,
   POP_OUT_MIN_WIDTH,
+  popOutPanel,
   popOutPosition,
   popOutSize,
   popOutUrl,
@@ -374,7 +375,6 @@ async function testOriginClosingDoesNotSaveTab(): Promise<void> {
       !JSON.stringify(state.windows[0].tabs).includes(id),
       "the session has no tab of the app",
     );
-    assert(!controller.isPanelLoaded(id), "nothing reloads while closing");
   });
 }
 
@@ -400,6 +400,81 @@ async function testNewTabsGoToMainWindow(): Promise<void> {
     await waitFor(() =>
       floating.closed, "closed");
     main().gBrowser.removeTab(link);
+  });
+}
+
+type RailWindow = Window & {
+  floorpPanelSidebarPopOut?: (id: string) => Promise<boolean>;
+  floorpPanelSidebarSnapshot?: () => Array<{ id: string }>;
+  OpenBrowserWindow?: () => Window;
+};
+
+/**
+ * N1: popped out from window B, B then closed. A's kept copy, dropped at
+ * pop-out, loads back once the floating window is gone.
+ */
+async function testSourceWindowClosedRestoresOthers(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const id = "web-panel-pop-out-two-windows";
+  await withPanel(id, async () => {
+    controller.openPanel(id);
+    await waitFor(() => controller.isPanelLoaded(id), "loaded in window A");
+    controller.closePanel();
+    const other = (window as RailWindow).OpenBrowserWindow!() as RailWindow;
+    try {
+      await waitFor(
+        () =>
+          !!other.floorpPanelSidebarSnapshot?.().some((entry) =>
+            entry.id === id
+          ),
+        "window B knows the app",
+      );
+      assertEquals(
+        await other.floorpPanelSidebarPopOut!(id),
+        true,
+        "popped out from window B",
+      );
+      const floating = poppedOutWindow(id);
+      assert(floating, "floating window open");
+      assert(!controller.isPanelLoaded(id), "window A dropped its copy");
+      other.close();
+      await waitFor(() => other.closed, "window B closed");
+      await waitFor(() => floating!.closed, "the floating app ends with B");
+      await waitFor(
+        () => controller.isPanelLoaded(id),
+        "window A loads its kept copy back",
+      );
+      assertEquals(selectedPanelId(), null, "out of view");
+    } finally {
+      if (!other.closed) other.close();
+    }
+  });
+}
+
+/** N2: Mini Window fails to open; the copies dropped come back. */
+async function testFailedPopOutRestores(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const id = "web-panel-pop-out-fails";
+  await withPanel(id, async () => {
+    controller.openPanel(id);
+    await waitFor(() => controller.isPanelLoaded(id), "loaded");
+    controller.closePanel();
+    const before = main().gBrowser.tabs.length;
+    const result = await popOutPanel(controller.getPanelData(id)!, {
+      window: window as unknown as Parameters<typeof popOutPanel>[1]["window"],
+      currentUrl: () => null,
+      miniWindow: () => ({
+        manager: { popTab: () => Promise.reject(new Error("no window")) },
+        utils: null,
+      }),
+    });
+    assertEquals(result, null, "nothing opened");
+    await waitFor(
+      () => controller.isPanelLoaded(id),
+      "the kept copy loads back",
+    );
+    assertEquals(main().gBrowser.tabs.length, before, "no stray tab");
+    assertEquals(poppedOutWindow(id), null, "not recorded as popped out");
   });
 }
 
@@ -432,5 +507,13 @@ export async function runAllTests(): Promise<void> {
       fn: testOriginClosingDoesNotSaveTab,
     },
     { name: "new tabs go to the main window", fn: testNewTabsGoToMainWindow },
+    {
+      name: "closing the window it was popped from restores other windows",
+      fn: testSourceWindowClosedRestoresOthers,
+    },
+    {
+      name: "a failed pop-out restores the copies",
+      fn: testFailedPopOutRestores,
+    },
   ]);
 }

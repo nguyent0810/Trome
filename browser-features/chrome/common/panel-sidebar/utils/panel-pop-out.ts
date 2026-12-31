@@ -31,6 +31,8 @@ import type { Panel, PanelPopOutResult } from "./type.ts";
 import { applyWebPanelUserAgent } from "./web-panel-user-agent.ts";
 import {
   canPopOut,
+  POPPED_IN_TOPIC,
+  POPPED_KEEP_ATTR,
   POPPED_OUT_TOPIC,
   POPPED_PANEL_ATTR,
   poppedOutWindow,
@@ -151,7 +153,7 @@ type MiniWindowUtilsLike = {
   ): { left: number; top: number } | null;
 };
 
-type MiniWindowModules = {
+export type MiniWindowModules = {
   manager: MiniWindowManagerLike;
   utils: MiniWindowUtilsLike | null;
 };
@@ -234,8 +236,17 @@ export interface PopOutHost {
   window: PopOutWindow;
   /** The panel's page address, if it is loaded. */
   currentUrl(panelId: string): string | null;
-  /** Load a kept panel back in the sidebar, out of view. */
-  reloadPanel(panelId: string): void;
+  /** Gecko's Mini Window; replaceable for tests. */
+  miniWindow?: () => MiniWindowModules | null;
+}
+
+/** Every window loads back the kept copy it dropped for `panelId`. */
+function notifyPoppedIn(panelId: string): void {
+  Services.obs.notifyObservers(
+    null as unknown as nsISupports,
+    POPPED_IN_TOPIC,
+    panelId,
+  );
 }
 
 /** Panels this window is popping out right now (one click, one window). */
@@ -257,7 +268,7 @@ export async function popOutPanel(
     return { kind: "mini-window", window: existing };
   }
   if (popping.has(panel.id)) return null;
-  const modules = miniWindowModules();
+  const modules = (host.miniWindow ?? miniWindowModules)();
   if (!modules) return null;
 
   popping.add(panel.id);
@@ -285,7 +296,7 @@ export async function popOutPanel(
       if (tab.isConnected && !tab.closing) {
         win.gBrowser.removeTab(tab, { animate: false });
       }
-      if (panel.keepAlive === true) host.reloadPanel(panel.id);
+      notifyPoppedIn(panel.id);
       return null;
     }
     floating.document.documentElement.setAttribute(
@@ -347,11 +358,11 @@ function endWithWindow(
   permanentKey: object | undefined,
 ): void {
   const origin = host.window;
-  let putBack = false;
   let shuttingDown = false;
+  const root = floating.document.documentElement;
   floating.document.getElementById("mini-window-restore-button")
     ?.addEventListener("command", () => {
-      putBack = true;
+      root.setAttribute(POPPED_KEEP_ATTR, "tab");
     }, true);
 
   const closeForShutdown = () => {
@@ -367,7 +378,12 @@ function endWithWindow(
   };
   // Observers run newest first: this one before Mini Window's, which was
   // added when its first window opened.
-  const quitObserver = { observe: closeForShutdown };
+  const quitObserver = {
+    observe: () => {
+      root.setAttribute(POPPED_KEEP_ATTR, "quit");
+      closeForShutdown();
+    },
+  };
   Services.obs.addObserver(quitObserver, "quit-application-granted");
   // Capture listeners on the target run before Mini Window's own.
   origin.addEventListener("SSWindowClosing", closeForShutdown, true);
@@ -375,11 +391,10 @@ function endWithWindow(
   floating.addEventListener("unload", () => {
     Services.obs.removeObserver(quitObserver, "quit-application-granted");
     origin.removeEventListener("SSWindowClosing", closeForShutdown, true);
-    // The app no longer runs there, whatever happens next.
-    floating.document?.documentElement?.removeAttribute(POPPED_PANEL_ATTR);
-    if (shuttingDown || origin.closed || putBack) return;
-    // Mini Window's unload handler has handed the tab back by now.
+    if (shuttingDown || root.hasAttribute(POPPED_KEEP_ATTR)) return;
+    // An OS close (Alt+F4): Mini Window's unload handler has handed the
+    // tab back by now. The sidebars bring their kept copies back when the
+    // window is gone (panelToRestoreOnClose).
     closePoppedTabs(permanentKey);
-    if (panel.keepAlive === true) host.reloadPanel(panel.id);
   }, { once: true });
 }
