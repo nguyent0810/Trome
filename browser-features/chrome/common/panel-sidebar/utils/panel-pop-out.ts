@@ -12,22 +12,33 @@
  * logins come along, at the page the panel shows (the open conversation).
  * The tab then moves out:
  *
- * - into Gecko's Mini Window (Firefox 160+, `browser.mini-window.enabled`):
- *   always on top, a toolbar that hides itself, "put back" returns the app
- *   as an ordinary tab, close ends it;
- * - else into a small window of its own, always on top where the platform
- *   allows it.
+ * into Gecko's Mini Window (Firefox 160+, `browser.mini-window.enabled`):
+ * always on top, a toolbar that hides itself, "put back" returns the app as
+ * an ordinary tab. Without Mini Window the command is not offered.
  *
- * The panel itself unloads, so the app runs once: no doubled notifications
- * or sounds, no second copy in memory. A kept app ("keep running") loads in
- * the sidebar again once its floating window is closed, unless the user put
- * it back as a tab.
+ * The app runs once. Every window unloads its sidebar copy, and while the
+ * floating window is open no sidebar loads it again (see popped-out.ts).
+ * Closing the floating window, with its button, Alt+F4 or the taskbar,
+ * ends the app there; a kept app ("keep running") then loads back in the
+ * sidebar. Only "put back" keeps it, as a tab. When the main window closes
+ * or the browser quits, the floating app is closed instead of being handed
+ * back as a tab, so the session never saves a second copy.
  *
  * Nothing of this runs, and nothing is imported, until the command is used.
  */
 
 import type { Panel, PanelPopOutResult } from "./type.ts";
 import { applyWebPanelUserAgent } from "./web-panel-user-agent.ts";
+import {
+  canPopOut,
+  POPPED_OUT_TOPIC,
+  POPPED_PANEL_ATTR,
+  poppedOutWindow,
+} from "./popped-out.ts";
+import {
+  dropNewTabPreloads,
+  type PreloadWindow,
+} from "./web-panel-lean-window.ts";
 
 /** Chat apps are tall: a phone-like window, sized from the panel. */
 export const POP_OUT_MIN_WIDTH = 360;
@@ -41,7 +52,6 @@ const MINI_WINDOW_MANAGER_URL =
   "moz-src:///browser/components/miniwindow/MiniWindowManager.sys.mjs";
 const MINI_WINDOW_UTILS_URL =
   "moz-src:///browser/components/miniwindow/MiniWindowUtils.sys.mjs";
-const MINI_WINDOW_PREF = "browser.mini-window.enabled";
 
 /**
  * The address to pop out: the page the panel shows when it is a web page
@@ -106,6 +116,7 @@ type PopOutTab = XULElement & {
 
 type PopOutTabBrowser = {
   tabs: PopOutTab[];
+  tabContainer?: EventTarget;
   addTab(
     url: string,
     options: {
@@ -115,16 +126,20 @@ type PopOutTabBrowser = {
       skipAnimation: boolean;
     },
   ): PopOutTab;
-  removeTab(tab: PopOutTab, options?: { animate?: boolean }): void;
-  replaceTabWithWindow(
+  removeTab(
     tab: PopOutTab,
-    features: Record<string, string | number | boolean>,
-  ): Window | null;
+    options?: {
+      animate?: boolean;
+      skipPermitUnload?: boolean;
+      skipSessionStore?: boolean;
+    },
+  ): void;
+  adoptTab(tab: PopOutTab, options: { selectTab?: boolean }): PopOutTab | null;
 };
 
 type PopOutWindow = Window & { gBrowser: PopOutTabBrowser };
 
-type MiniWindowLike = { miniWin?: Window | null };
+type MiniWindowLike = { miniWin?: Window | null; close(method?: string): void };
 type MiniWindowManagerLike = {
   popTab(tab: PopOutTab, entryPoint: string): Promise<MiniWindowLike | null>;
   windowsToAvoid?(win: Window): Window[];
@@ -136,11 +151,13 @@ type MiniWindowUtilsLike = {
   ): { left: number; top: number } | null;
 };
 
-function miniWindowModules(): {
+type MiniWindowModules = {
   manager: MiniWindowManagerLike;
   utils: MiniWindowUtilsLike | null;
-} | null {
-  if (!Services.prefs.getBoolPref(MINI_WINDOW_PREF, false)) return null;
+};
+
+function miniWindowModules(): MiniWindowModules | null {
+  if (!canPopOut()) return null;
   try {
     const { MiniWindowManager } = ChromeUtils.importESModule(
       MINI_WINDOW_MANAGER_URL,
@@ -174,17 +191,9 @@ function openPanelTab(
     inBackground: true,
     skipAnimation: true,
   });
-  const browser = tab.linkedBrowser;
-  // A panel set to the mobile site stays on it. Before the first load; a
-  // process switch may bring a new browsing context, so again after one.
-  if (panel.userAgent) {
-    applyWebPanelUserAgent(browser, true);
-    browser.addEventListener(
-      "XULFrameLoaderCreated",
-      () => applyWebPanelUserAgent(browser, true),
-    );
-  }
-  browser.loadURI(Services.io.newURI(url), { triggeringPrincipal });
+  // A panel set to the mobile site stays on it, from the first load on.
+  if (panel.userAgent) applyWebPanelUserAgent(tab.linkedBrowser, true);
+  tab.linkedBrowser.loadURI(Services.io.newURI(url), { triggeringPrincipal });
   return tab;
 }
 
@@ -192,70 +201,32 @@ function openPanelTab(
 function placeWindow(
   floating: Window,
   panel: Panel,
-  modules: ReturnType<typeof miniWindowModules>,
+  modules: MiniWindowModules,
 ): void {
   const size = popOutSize(panel.width, floating.screen.availHeight);
   floating.resizeTo(size.width, size.height);
   const position = popOutPosition(size, floating.screen);
   floating.moveTo(position.left, position.top);
-  const avoid = modules?.manager.windowsToAvoid?.(floating) ?? [];
-  const moved = modules?.utils?.repositionToAvoid?.(floating, avoid);
+  const avoid = modules.manager.windowsToAvoid?.(floating) ?? [];
+  const moved = modules.utils?.repositionToAvoid?.(floating, avoid);
   if (moved) floating.moveTo(moved.left, moved.top);
 }
 
-/**
- * Whether the popped tab is open in a browser window. A tab moved between
- * windows keeps its browser's permanentKey (session store relies on it).
- */
-function isTabOpenSomewhere(
-  permanentKey: object | undefined,
-  match?: { prePath: string; userContextId: number },
-): boolean {
-  if (permanentKey === undefined && !match) return false;
+/** Close every tab that holds the popped app, without saving it anywhere. */
+function closePoppedTabs(permanentKey: object | undefined): void {
+  if (permanentKey === undefined) return;
   for (const win of Services.wm.getEnumerator("navigator:browser")) {
-    const tabs = (win as unknown as Partial<PopOutWindow>).gBrowser?.tabs ?? [];
-    for (const tab of tabs) {
-      if (tab.closing) continue;
-      if (
-        permanentKey !== undefined &&
-        tab.linkedBrowser?.permanentKey === permanentKey
-      ) return true;
-      // Fallback: the same app in the same container is open as a tab.
-      const spec = (tab.linkedBrowser as { currentURI?: nsIURI }).currentURI
-        ?.prePath;
-      if (
-        match && spec === match.prePath &&
-        Number(tab.getAttribute("usercontextid") || 0) === match.userContextId
-      ) {
-        return true;
+    const gBrowser = (win as unknown as Partial<PopOutWindow>).gBrowser;
+    for (const tab of [...(gBrowser?.tabs ?? [])]) {
+      if (!tab.closing && tab.linkedBrowser?.permanentKey === permanentKey) {
+        gBrowser!.removeTab(tab, {
+          animate: false,
+          skipPermitUnload: true,
+          skipSessionStore: true,
+        });
       }
     }
   }
-  return false;
-}
-
-/** Resolves once `win` finished its startup, or after `timeoutMs`. */
-function delayedStartup(win: Window, timeoutMs = 10_000): Promise<void> {
-  const topic = "browser-delayed-startup-finished";
-  return new Promise((resolve) => {
-    const observer = {
-      observe(subject: unknown) {
-        if (subject !== win) return;
-        done();
-      },
-    };
-    const timer = setTimeout(() => done(), timeoutMs);
-    function done() {
-      clearTimeout(timer);
-      try {
-        Services.obs.removeObserver(observer, topic);
-      } catch {
-        // Already removed.
-      }
-      resolve();
-    }
-    Services.obs.addObserver(observer, topic);
-  });
 }
 
 export interface PopOutHost {
@@ -263,84 +234,152 @@ export interface PopOutHost {
   window: PopOutWindow;
   /** The panel's page address, if it is loaded. */
   currentUrl(panelId: string): string | null;
-  /** Unload the panel's page (it runs in the floating window now). */
-  unloadPanel(panelId: string): void;
   /** Load a kept panel back in the sidebar, out of view. */
   reloadPanel(panelId: string): void;
 }
 
+/** Panels this window is popping out right now (one click, one window). */
+const popping = new Set<string>();
+
 /**
- * Pop `panel` out into a floating window. Resolves to what was opened, or
- * null when it is not a web app or no window could be opened (the panel is
- * left as it was).
+ * Pop `panel` out into a floating window. When it already is, focus that
+ * window. Resolves to the floating window, or null when it is not a web
+ * app or Mini Window is not available (the panel is left as it was).
  */
 export async function popOutPanel(
   panel: Panel,
   host: PopOutHost,
 ): Promise<PanelPopOutResult | null> {
   if (panel.type !== "web" || !panel.url) return null;
-  const win = host.window;
-  const url = popOutUrl(panel.url, host.currentUrl(panel.id));
-  const tab = openPanelTab(win, panel, url);
-  const permanentKey = tab.linkedBrowser.permanentKey;
-
+  const existing = poppedOutWindow(panel.id);
+  if (existing) {
+    existing.focus();
+    return { kind: "mini-window", window: existing };
+  }
+  if (popping.has(panel.id)) return null;
   const modules = miniWindowModules();
-  let result: PanelPopOutResult | null = null;
-  if (modules) {
+  if (!modules) return null;
+
+  popping.add(panel.id);
+  try {
+    const win = host.window;
+    const url = popOutUrl(panel.url, host.currentUrl(panel.id));
+    // Every sidebar copy goes before the floating one starts.
+    Services.obs.notifyObservers(
+      null as unknown as nsISupports,
+      POPPED_OUT_TOPIC,
+      panel.id,
+    );
+    const tab = openPanelTab(win, panel, url);
+    const permanentKey = tab.linkedBrowser.permanentKey;
+
+    let mini: MiniWindowLike | null = null;
     try {
-      const mini = await modules.manager.popTab(tab, "tab_context_menu");
-      if (mini?.miniWin) result = { kind: "mini-window", window: mini.miniWin };
+      mini = await modules.manager.popTab(tab, "tab_context_menu");
     } catch (error) {
       console.error("[PanelPopOut] Mini Window failed:", error);
     }
-  }
-  if (!result && !tab.closing && tab.isConnected) {
-    const size = popOutSize(panel.width, win.screen.availHeight);
-    const position = popOutPosition(size, win.screen);
-    const floating = win.gBrowser.replaceTabWithWindow(tab, {
-      alwaysontop: 1,
-      outerWidth: size.width,
-      outerHeight: size.height,
-      screenX: position.left,
-      screenY: position.top,
-    });
-    if (floating) {
-      // Its listeners go on the real browser window, not the initial blank.
-      await delayedStartup(floating);
-      result = { kind: "popup", window: floating };
+    const floating = mini?.miniWin;
+    if (!mini || !floating || floating.closed) {
+      closePoppedTabs(permanentKey);
+      if (tab.isConnected && !tab.closing) {
+        win.gBrowser.removeTab(tab, { animate: false });
+      }
+      if (panel.keepAlive === true) host.reloadPanel(panel.id);
+      return null;
     }
-  }
-  if (!result) {
-    if (tab.isConnected && !tab.closing) {
-      win.gBrowser.removeTab(tab, { animate: false });
+    floating.document.documentElement.setAttribute(
+      POPPED_PANEL_ATTR,
+      panel.id,
+    );
+    const steps: Array<() => void> = [
+      () => placeWindow(floating, panel, modules),
+      () => dropNewTabPreloads(floating as PreloadWindow),
+      () => openNewTabsInOrigin(floating as PopOutWindow, win),
+      () => endWithWindow(floating, mini!, panel, host, permanentKey),
+    ];
+    for (const step of steps) {
+      try {
+        step();
+      } catch (error) {
+        console.error("[PanelPopOut]", error);
+      }
     }
-    return null;
+    return { kind: "mini-window", window: floating };
+  } finally {
+    popping.delete(panel.id);
   }
+}
 
-  const floating = result.window;
-  if (result.kind === "mini-window") {
+/**
+ * The floating window shows one app. A link it opens in a new tab goes to
+ * the main window instead of hiding the chat behind it.
+ */
+function openNewTabsInOrigin(floating: PopOutWindow, origin: PopOutWindow) {
+  floating.gBrowser.tabContainer?.addEventListener("TabOpen", (event) => {
+    const tab = event.target as PopOutTab;
+    // Once the tabbrowser has finished opening it.
+    floating.setTimeout(() => {
+      if (origin.closed || floating.closed || tab.closing) return;
+      if (origin.gBrowser.adoptTab(tab, { selectTab: true })) origin.focus();
+    }, 0);
+  });
+}
+
+/**
+ * How the floating app ends.
+ *
+ * - "Put back" (Mini Window's own button) keeps it, as a tab of the main
+ *   window: the panel stays asleep.
+ * - Any other close (its close button, Alt+F4, the taskbar) ends it. Gecko
+ *   hands the tab back to the main window on an OS close; that tab is
+ *   closed, and a kept app loads back in the sidebar.
+ * - When the main window closes or the browser quits, Gecko would hand the
+ *   tab back before the session is saved, and the next start would run the
+ *   app twice (tab and panel). The floating app is closed first instead:
+ *   Mini Windows themselves are never restored.
+ */
+function endWithWindow(
+  floating: Window,
+  mini: MiniWindowLike,
+  panel: Panel,
+  host: PopOutHost,
+  permanentKey: object | undefined,
+): void {
+  const origin = host.window;
+  let putBack = false;
+  let shuttingDown = false;
+  floating.document.getElementById("mini-window-restore-button")
+    ?.addEventListener("command", () => {
+      putBack = true;
+    }, true);
+
+  const closeForShutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    // In case Gecko already handed it back.
+    closePoppedTabs(permanentKey);
     try {
-      placeWindow(floating, panel, modules);
+      mini.close("trome_shutdown");
     } catch (error) {
-      console.error("[PanelPopOut] Could not place the window:", error);
+      console.error("[PanelPopOut]", error);
     }
-  }
-  host.unloadPanel(panel.id);
-  if (panel.keepAlive === true) {
-    floating.addEventListener("unload", () => {
-      // "Put back" adopts the tab into the main window before the floating
-      // window closes; give that a moment, then reload only if it is gone.
-      win.setTimeout(() => {
-        if (
-          !win.closed && !isTabOpenSomewhere(permanentKey, {
-            prePath: Services.io.newURI(url).prePath,
-            userContextId: panel.userContextId ?? 0,
-          })
-        ) {
-          host.reloadPanel(panel.id);
-        }
-      }, 500);
-    }, { once: true });
-  }
-  return result;
+  };
+  // Observers run newest first: this one before Mini Window's, which was
+  // added when its first window opened.
+  const quitObserver = { observe: closeForShutdown };
+  Services.obs.addObserver(quitObserver, "quit-application-granted");
+  // Capture listeners on the target run before Mini Window's own.
+  origin.addEventListener("SSWindowClosing", closeForShutdown, true);
+
+  floating.addEventListener("unload", () => {
+    Services.obs.removeObserver(quitObserver, "quit-application-granted");
+    origin.removeEventListener("SSWindowClosing", closeForShutdown, true);
+    // The app no longer runs there, whatever happens next.
+    floating.document?.documentElement?.removeAttribute(POPPED_PANEL_ATTR);
+    if (shuttingDown || origin.closed || putBack) return;
+    // Mini Window's unload handler has handed the tab back by now.
+    closePoppedTabs(permanentKey);
+    if (panel.keepAlive === true) host.reloadPanel(panel.id);
+  }, { once: true });
 }

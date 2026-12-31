@@ -171,7 +171,7 @@ items:
 
   - id: pop-out-and-lean-panels
     spec: browser-features/chrome/common/panel-sidebar/test/panelPopOut.test.ts
-    purpose: An app pops out into a small always-on-top window in its container and comes back to the sidebar when closed; panel windows keep no New Tab preload and free their whole window when asleep.
+    purpose: An app pops out into a small always-on-top window in its container and comes back to the sidebar when closed; panel windows keep no New Tab preload and free their whole window when asleep; while popped out the app never runs twice, and quitting never saves it as a tab; app buttons announce unread, asleep and muted.
     modes: [pr, stable]
     targets: [linux-x64, windows-x64, macos-arm64, linux-arm64, macos-x64]
     exclusions: {}

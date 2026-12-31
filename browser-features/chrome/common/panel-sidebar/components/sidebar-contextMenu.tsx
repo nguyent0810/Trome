@@ -22,6 +22,7 @@ import {
 import { formatClock } from "../utils/inbox-format.ts";
 import { morningMuteIsToday } from "../utils/app-mute.ts";
 import type { MuteDuration } from "../utils/type.ts";
+import { canPopOut } from "../utils/popped-out.ts";
 
 const translationKeys = {
   unload: "panelSidebar.contextMenu.unload",
@@ -275,13 +276,15 @@ export class SidebarContextMenuElem {
             onCommand={() => this.handleUnloadCommand()}
           />
           <Show when={contextPanel()?.type === "web"}>
-            <xul:menuitem
-              id="popOutWebpanelMenu"
-              data-floorp-context-menu-key="floorp.webpanel.pop-out"
-              label={texts().popOut}
-              accesskey="P"
-              onCommand={() => this.handlePopOutCommand()}
-            />
+            <Show when={canPopOut()}>
+              <xul:menuitem
+                id="popOutWebpanelMenu"
+                data-floorp-context-menu-key="floorp.webpanel.pop-out"
+                label={texts().popOut}
+                accesskey="P"
+                onCommand={() => this.handlePopOutCommand()}
+              />
+            </Show>
             <xul:menuseparator
               data-floorp-context-menu-key="floorp.webpanel.separator-media"
               class="context-webpanel-separator"

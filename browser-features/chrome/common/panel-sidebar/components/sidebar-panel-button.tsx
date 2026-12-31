@@ -22,6 +22,7 @@ import type { Panel } from "../utils/type";
 import { isExtensionExist } from "../extension-panels";
 import { getUserContextColor } from "../utils/userContextColor-getter";
 import { setContextPanel } from "./sidebar-contextMenu";
+import { appButtonLabel } from "../utils/app-button-label";
 
 export function PanelSidebarButton(props: {
   panel: Panel;
@@ -46,13 +47,16 @@ export function PanelSidebarButton(props: {
   const mutedUntil = () => appMutedUntil(props.panel.id);
 
   /** "(3) Messenger · Facebook", or the address until the page loads. */
-  const tooltip = () => {
+  const name = () => {
     const panel = props.panel;
     const base = panelLiveState(panel.id)?.title || panel.url ||
       panel.extensionId || panel.id;
     const containerId = panel.type === "web" ? panel.userContextId ?? 0 : 0;
     const container = containerId !== 0 ? containerLabel(containerId) : "";
-    const label = container ? `${base} · ${container}` : base;
+    return container ? `${base} · ${container}` : base;
+  };
+  const tooltip = () => {
+    const label = name();
     const until = mutedUntil();
     if (until === undefined) return label;
     const muted = until === null
@@ -62,6 +66,21 @@ export function PanelSidebarButton(props: {
       });
     return `${label} · ${muted}`;
   };
+
+  /** The tooltip, plus what the badge and the dimmed looks show. */
+  const accessibleName = () =>
+    appButtonLabel(
+      {
+        name: name(),
+        unread: isPanelHushedByFocus(props.panel.id)
+          ? null
+          : panelUnread(props.panel.id),
+        sleeping: !isLoaded() && props.panel.type === "web",
+        mutedUntil: mutedUntil(),
+      },
+      (key, options) => i18next.t(key, options),
+      formatClock,
+    );
 
   const handleDragStart = (e: DragEvent) => {
     e.dataTransfer?.setData("text/floorp-panel-id", props.panel.id);
@@ -146,7 +165,7 @@ export function PanelSidebarButton(props: {
         role="button"
         tabindex={0}
         title={tooltip()}
-        aria-label={tooltip()}
+        aria-label={accessibleName()}
         aria-expanded={selectedPanelId() === props.panel.id &&
           isPanelSidebarVisible()}
         onKeyDown={(event: KeyboardEvent) => {
@@ -164,7 +183,7 @@ export function PanelSidebarButton(props: {
           : undefined}
       >
         <Suspense fallback={<div>I</div>}>
-          <img src={faviconURL()} width="16" height="16" />
+          <img src={faviconURL()} width="16" height="16" alt="" />
         </Suspense>
         <Show when={badgeText()}>
           <span

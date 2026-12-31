@@ -16,7 +16,10 @@ import {
   assertEquals,
   type TestCase,
 } from "../../../test/utils/test_harness.ts";
-import { createStaticPanelOptions } from "../utils/static-panel-options.ts";
+import {
+  createStaticPanelOptions,
+  HIDDEN_STATIC_PANELS,
+} from "../utils/static-panel-options.ts";
 import i18next from "i18next";
 
 // ---------------------------------------------------------------------------
@@ -121,6 +124,7 @@ function testStaticPanelOptionsUseLocalizedLabels(): void {
     );
 
     for (const [key, panel] of Object.entries(STATIC_PANEL_DATA)) {
+      if (HIDDEN_STATIC_PANELS.has(key)) continue;
       const expected = bundle[panel.l10n];
       assert(
         labelsByValue.get(key) === expected,
@@ -161,6 +165,7 @@ function testStaticPanelOptionsUseDefaultTranslation(): void {
   ]);
 
   for (const [key, panel] of Object.entries(STATIC_PANEL_DATA)) {
+    if (HIDDEN_STATIC_PANELS.has(key)) continue;
     const expected = i18next.t(
       `panelSidebar.modal.staticPanels.${panel.l10n}`,
       {
@@ -217,6 +222,27 @@ function testSvgToDataUrl(): void {
   );
 }
 
+/** Floorp OS is never offered when adding an app, even when enabled. */
+function testFloorpOsHiddenFromAddList(): void {
+  const options = createStaticPanelOptions((key) => key, {
+    ...STATIC_PANEL_DATA,
+    "floorp//floorp-os": {
+      url: "http://localhost:8081",
+      icon: "",
+      l10n: "floorp-os-sidebar",
+      defaultWidth: 600,
+    },
+  });
+  assert(
+    !options.some((option) => option.value === "floorp//floorp-os"),
+    "Floorp OS is not in the add-app list",
+  );
+  assert(
+    options.some((option) => option.value === "floorp//bookmarks"),
+    "other static panels are still offered",
+  );
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "SVG to data URL", fn: testSvgToDataUrl },
@@ -228,6 +254,10 @@ export function runAllTests(): void {
       fn: testDownloadsPanelHasDefaultFullZoom,
     },
     { name: "BMT panel", fn: testBmtPanelExists },
+    {
+      name: "Floorp OS hidden from the add-app list",
+      fn: testFloorpOsHiddenFromAddList,
+    },
     {
       name: "all panels have required fields",
       fn: testAllPanelsHaveRequiredFields,

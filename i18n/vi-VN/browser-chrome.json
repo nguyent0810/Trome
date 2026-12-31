@@ -398,6 +398,13 @@
       "allowInFocus": "Cho xuyên qua khi Tĩnh",
       "popOut": "Tách ra cửa sổ nổi"
     },
+    "appButton": {
+      "unread": "{{count}} tin chưa đọc",
+      "activity": "có tin mới",
+      "sleeping": "đang ngủ",
+      "muted": "đã tắt tiếng",
+      "mutedUntil": "đã tắt tiếng đến {{time}}"
+    },
     "catalog": {
       "title": "Thêm app",
       "subtitle": "Một chạm là xong. Mỗi app đăng nhập trong ngăn chứa riêng.",

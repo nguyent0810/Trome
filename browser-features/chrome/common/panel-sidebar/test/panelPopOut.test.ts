@@ -23,6 +23,7 @@ import {
   popOutUrl,
 } from "../utils/panel-pop-out.ts";
 import type { Panel, PanelPopOutResult } from "../utils/type.ts";
+import { POPPED_PANEL_ATTR, poppedOutWindow } from "../utils/popped-out.ts";
 
 async function waitFor(check: () => boolean, label: string): Promise<void> {
   for (let attempt = 0; attempt < 300; attempt++) {
@@ -76,20 +77,22 @@ function testSizeAndPosition(): void {
 }
 
 type AppWindowLike = { chromeFlags: number };
-type FloatingWindow = Window & {
-  gBrowser: {
-    selectedTab: XULElement & { userContextId?: number };
-    selectedBrowser: XULElement & {
-      currentURI?: nsIURI;
-      permanentKey?: object;
-    };
-    tabs: Array<XULElement & { linkedBrowser: { permanentKey?: object } }>;
-    removeTab(tab: XULElement): void;
+type TabLike = XULElement & {
+  userContextId?: number;
+  closing?: boolean;
+  linkedBrowser: XULElement & {
+    permanentKey?: object;
+    currentURI?: nsIURI;
   };
 };
-type MiniWindowLike = {
-  close(method?: string): void;
-  returnToOriginWin(focus: boolean, method?: string): void;
+type BrowserWindow = Window & {
+  gBrowser: {
+    selectedTab: TabLike;
+    selectedBrowser: TabLike["linkedBrowser"];
+    tabs: TabLike[];
+    addTab(url: string, options: object): TabLike;
+    removeTab(tab: TabLike): void;
+  };
 };
 
 /** Set by the "alwaysontop" window feature. */
@@ -112,30 +115,15 @@ function alwaysOnTop(win: Window): boolean {
   return (appWindow.chromeFlags & CHROME_ALWAYS_ON_TOP) !== 0;
 }
 
-function miniWindowFor(win: FloatingWindow): MiniWindowLike | null {
-  try {
-    const { MiniWindowManager } = ChromeUtils.importESModule(
-      "moz-src:///browser/components/miniwindow/MiniWindowManager.sys.mjs",
-    ) as {
-      MiniWindowManager: {
-        _miniWindowForBrowser(browser: unknown): MiniWindowLike | undefined;
-      };
-    };
-    return MiniWindowManager._miniWindowForBrowser(
-      win.gBrowser.selectedBrowser,
-    ) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-const PAGE = "data:text/html,<title>pop-out</title><p>chat";
+const main = () => window as unknown as BrowserWindow;
+const page = (marker: string) =>
+  `data:text/html,<title>${marker}</title><p>chat ${marker}`;
 
 function webPanel(id: string): Panel {
   return {
     id,
     type: "web",
-    url: PAGE,
+    url: page(id),
     width: 420,
     userAgent: false,
     userContextId: 2,
@@ -144,6 +132,31 @@ function webPanel(id: string): Panel {
     extensionId: undefined,
     keepAlive: true,
   };
+}
+
+/** Tabs, in any window, that hold this browser content. */
+function tabsWithKey(key: object | undefined): TabLike[] {
+  const found: TabLike[] = [];
+  for (const win of Services.wm.getEnumerator("navigator:browser")) {
+    for (const tab of (win as unknown as BrowserWindow).gBrowser?.tabs ?? []) {
+      if (!tab.closing && tab.linkedBrowser?.permanentKey === key) {
+        found.push(tab);
+      }
+    }
+  }
+  return found;
+}
+
+function floatingWindowsFor(id: string): number {
+  let count = 0;
+  for (const win of Services.wm.getEnumerator("navigator:browser")) {
+    const w = win as unknown as Window;
+    if (
+      !w.closed &&
+      w.document.documentElement.getAttribute(POPPED_PANEL_ATTR) === id
+    ) count++;
+  }
+  return count;
 }
 
 async function withPanel(
@@ -159,6 +172,11 @@ async function withPanel(
     setPanelSidebarData([...saved, webPanel(id)]);
     await body();
   } finally {
+    const left = poppedOutWindow(id);
+    if (left) {
+      left.close();
+      await waitFor(() => left.closed, "leftover floating window closed");
+    }
     controller.unloadBackgroundPanel(id);
     controller.closePanel();
     setPanelSidebarData(saved);
@@ -167,56 +185,144 @@ async function withPanel(
   }
 }
 
-async function popOut(id: string): Promise<PanelPopOutResult> {
+type Popped = {
+  result: PanelPopOutResult;
+  floating: BrowserWindow;
+  key?: object;
+};
+
+async function popOut(id: string): Promise<Popped> {
   const controller = PanelNavigator.gPanelSidebar!;
   controller.openPanel(id);
   await waitFor(() => controller.isPanelLoaded(id), "panel loaded");
   const result = await controller.popOutPanel(id);
   assert(result, "a floating window opens");
-  return result;
+  const floating = result.window as BrowserWindow;
+  await waitFor(
+    () => floating.gBrowser.selectedBrowser.currentURI?.spec === page(id),
+    "the app's page loads in it",
+  );
+  return {
+    result,
+    floating,
+    key: floating.gBrowser.selectedBrowser.permanentKey,
+  };
 }
 
-/** Close, then the kept app comes back to the sidebar, out of view. */
+function closeButton(floating: Window): void {
+  const button = floating.document.getElementById(
+    "mini-window-close-button",
+  ) as unknown as XULElement & { doCommand(): void };
+  assert(button, "Mini Window has a close button");
+  button.doCommand();
+}
+
+/** Close button: the kept app comes back to the sidebar, out of view. */
 async function testPopOutAndClose(): Promise<void> {
   const controller = PanelNavigator.gPanelSidebar!;
   const id = "web-panel-pop-out-close";
   await withPanel(id, async () => {
-    const result = await popOut(id);
-    const floating = result.window as FloatingWindow;
-    console.log(`[panelPopOut] opened as ${result.kind}`);
+    const { result, floating, key } = await popOut(id);
+    assertEquals(result.kind, "mini-window", "Gecko's Mini Window");
     assert(alwaysOnTop(floating), "the window stays on top");
     assertEquals(
       floating.gBrowser.selectedTab.userContextId,
       2,
       "same container, so the same login",
     );
-    await waitFor(
-      () => floating.gBrowser.selectedBrowser.currentURI?.spec === PAGE,
-      "the app's page loads in it",
-    );
     assert(!controller.isPanelLoaded(id), "the panel itself is unloaded");
     assertEquals(selectedPanelId(), null, "the sidebar closes its panel");
+    assertEquals(poppedOutWindow(id), floating, "recorded as popped out");
     assert(
       floating.outerWidth <= 600 && floating.outerHeight >= 320,
       `phone-like size (${floating.outerWidth}x${floating.outerHeight})`,
     );
+    assert(
+      !floating.document.getElementById("panel-sidebar-select-box") &&
+        !floating.document.querySelector(".panel-sidebar-panel"),
+      "no app rail in the floating window",
+    );
 
-    const key = floating.gBrowser.selectedBrowser.permanentKey;
-    const mini = result.kind === "mini-window" ? miniWindowFor(floating) : null;
-    if (mini) mini.close("close_button");
-    else floating.close();
+    closeButton(floating);
     await waitFor(() => floating.closed, "floating window closed");
     await waitFor(
       () => controller.isPanelLoaded(id),
       "a kept app loads back in the sidebar",
     );
     assertEquals(selectedPanelId(), null, "out of view");
+    assertEquals(tabsWithKey(key).length, 0, "no tab is left behind");
+    assertEquals(poppedOutWindow(id), null, "no longer popped out");
+  });
+}
+
+/** While popped out, nothing in the sidebar starts a second copy. */
+async function testNeverRunsTwice(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const id = "web-panel-pop-out-once";
+  await withPanel(id, async () => {
+    const { floating } = await popOut(id);
+    controller.openPanel(id);
+    controller.changePanel(id);
+    controller.preloadPanel(controller.getPanelData(id)!);
+    await new Promise((resolve) => setTimeout(resolve, 500));
     assert(
-      !(window as unknown as FloatingWindow).gBrowser.tabs.some((tab) =>
-        tab.linkedBrowser.permanentKey === key
-      ),
-      "no tab is left behind",
+      !controller.isPanelLoaded(id),
+      "rail click and preload load nothing",
     );
+    assertEquals(selectedPanelId(), null, "the sidebar stays closed");
+    const again = await controller.popOutPanel(id);
+    assertEquals(again?.window, floating, "pop out again reuses the window");
+    const [a, b] = await Promise.all([
+      controller.popOutPanel(id),
+      controller.popOutPanel(id),
+    ]);
+    assertEquals(a?.window ?? floating, floating, "double click: same window");
+    assertEquals(b?.window ?? floating, floating, "double click: same window");
+    assertEquals(floatingWindowsFor(id), 1, "one floating window");
+    closeButton(floating);
+    await waitFor(() => floating.closed, "closed");
+  });
+}
+
+/** Alt+F4 or the taskbar: same as the close button, no stray tab. */
+async function testOsCloseRestoresPanel(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const id = "web-panel-pop-out-os-close";
+  await withPanel(id, async () => {
+    const { floating, key } = await popOut(id);
+    floating.close();
+    await waitFor(() => floating.closed, "floating window closed");
+    await waitFor(
+      () => controller.isPanelLoaded(id),
+      "a kept app loads back in the sidebar",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assertEquals(tabsWithKey(key).length, 0, "no hidden leftover tab");
+  });
+}
+
+/** An unrelated tab of the same site does not keep the app asleep. */
+async function testUnrelatedTabOfSameSite(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const id = "web-panel-pop-out-same-site";
+  await withPanel(id, async () => {
+    const other = main().gBrowser.addTab(page(id), {
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+      userContextId: 2,
+      inBackground: true,
+    });
+    try {
+      const { floating } = await popOut(id);
+      closeButton(floating);
+      await waitFor(() => floating.closed, "closed");
+      await waitFor(
+        () => controller.isPanelLoaded(id),
+        "the kept app comes back despite the other tab",
+      );
+      assert(!other.closing && other.isConnected, "the other tab is untouched");
+    } finally {
+      if (other.isConnected) main().gBrowser.removeTab(other);
+    }
   });
 }
 
@@ -225,29 +331,75 @@ async function testPutBackAsTab(): Promise<void> {
   const controller = PanelNavigator.gPanelSidebar!;
   const id = "web-panel-pop-out-put-back";
   await withPanel(id, async () => {
-    const result = await popOut(id);
-    const floating = result.window as FloatingWindow;
-    const mini = miniWindowFor(floating);
-    if (!mini) {
-      console.log("[panelPopOut] no Mini Window: put back not available");
-      floating.close();
-      await waitFor(() => floating.closed, "closed");
-      return;
-    }
-    const key = floating.gBrowser.selectedBrowser.permanentKey;
-    mini.returnToOriginWin(false, "put_tab_back");
+    const { floating, key } = await popOut(id);
+    const button = floating.document.getElementById(
+      "mini-window-restore-button",
+    ) as unknown as XULElement & { doCommand(): void };
+    assert(button, "Mini Window has a put-back button");
+    button.doCommand();
     await waitFor(() => floating.closed, "floating window closed");
-    const main = window as unknown as FloatingWindow;
-    const returned = main.gBrowser.tabs.find((tab) =>
-      tab.linkedBrowser.permanentKey === key
-    );
-    assert(returned, "the app is a tab of the main window now");
+    const returned = tabsWithKey(key);
+    assertEquals(returned.length, 1, "the app is one tab of a window now");
     await new Promise((resolve) => setTimeout(resolve, 1500));
     assert(
       !controller.isPanelLoaded(id),
       "the panel does not load a second copy",
     );
-    main.gBrowser.removeTab(returned);
+    main().gBrowser.removeTab(returned[0]);
+  });
+}
+
+/**
+ * The main window closing (or the browser quitting, same handler): the
+ * floating app is closed, not handed back as a tab the session would save.
+ */
+async function testOriginClosingDoesNotSaveTab(): Promise<void> {
+  const controller = PanelNavigator.gPanelSidebar!;
+  const id = "web-panel-pop-out-shutdown";
+  await withPanel(id, async () => {
+    const { floating, key } = await popOut(id);
+    // What SessionStore dispatches when a window starts closing.
+    const event = new Event("SSWindowClosing", { bubbles: true });
+    (main() as Window).dispatchEvent(event);
+    await waitFor(() => floating.closed, "floating window closed");
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    assertEquals(tabsWithKey(key).length, 0, "not handed back as a tab");
+    const { SessionStore } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
+    ) as { SessionStore: { getWindowState(win: Window): unknown } };
+    const state = SessionStore.getWindowState(window) as {
+      windows: Array<{ tabs: unknown[] }>;
+    };
+    assert(
+      !JSON.stringify(state.windows[0].tabs).includes(id),
+      "the session has no tab of the app",
+    );
+    assert(!controller.isPanelLoaded(id), "nothing reloads while closing");
+  });
+}
+
+/** A link the chat opens in a new tab goes to the main window. */
+async function testNewTabsGoToMainWindow(): Promise<void> {
+  const id = "web-panel-pop-out-links";
+  await withPanel(id, async () => {
+    const { floating } = await popOut(id);
+    const before = main().gBrowser.tabs.length;
+    floating.gBrowser.addTab("data:text/html,<title>link</title>", {
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+      userContextId: 2,
+    });
+    await waitFor(
+      () => main().gBrowser.tabs.length === before + 1,
+      "the link opens in the main window",
+    );
+    assertEquals(floating.gBrowser.tabs.length, 1, "the chat stays alone");
+    const link = main().gBrowser.tabs.find((tab) =>
+      tab.linkedBrowser.currentURI?.spec?.includes("link")
+    ) ?? main().gBrowser.selectedTab;
+    closeButton(floating);
+    await waitFor(() =>
+      floating.closed, "closed");
+    main().gBrowser.removeTab(link);
   });
 }
 
@@ -268,6 +420,17 @@ export async function runAllTests(): Promise<void> {
       name: "pop out, then close: the kept app returns to the sidebar",
       fn: testPopOutAndClose,
     },
+    { name: "a popped-out app never runs twice", fn: testNeverRunsTwice },
+    { name: "Alt+F4 restores the panel", fn: testOsCloseRestoresPanel },
+    {
+      name: "an unrelated tab of the same site does not block the return",
+      fn: testUnrelatedTabOfSameSite,
+    },
     { name: "put back as a tab", fn: testPutBackAsTab },
+    {
+      name: "main window closing does not save the app as a tab",
+      fn: testOriginClosingDoesNotSaveTab,
+    },
+    { name: "new tabs go to the main window", fn: testNewTabsGoToMainWindow },
   ]);
 }

@@ -39,6 +39,11 @@ import {
   unloadsOnMemoryPressure,
 } from "../utils/panel-lifecycle.ts";
 import { markPanelHostActive } from "../utils/web-panel-activity.ts";
+import {
+  focusPoppedOut,
+  POPPED_OUT_TOPIC,
+  poppedOutWindow,
+} from "../utils/popped-out.ts";
 import { getWebPanelContentBrowser } from "../utils/web-panel-browser.ts";
 import { applyWebPanelUserAgent } from "../utils/web-panel-user-agent.ts";
 import { announcePanelLiveStateChange } from "../utils/web-panel-live-events.ts";
@@ -152,8 +157,18 @@ export class CPanelSidebar {
         },
       };
       Services.obs.addObserver(memoryPressure, "memory-pressure");
+      // An app popped out from any window runs there only: drop this copy.
+      const poppedOut = {
+        observe: (_subject: unknown, _topic: string, panelId: string) => {
+          if (!this.isPanelLoaded(panelId)) return;
+          if (panelId === selectedPanelId()) this.unloadPanel(panelId);
+          else this.unloadBackgroundPanel(panelId);
+        },
+      };
+      Services.obs.addObserver(poppedOut, POPPED_OUT_TOPIC);
       onCleanup(() => {
         Services.obs.removeObserver(memoryPressure, "memory-pressure");
+        Services.obs.removeObserver(poppedOut, POPPED_OUT_TOPIC);
         document?.removeEventListener("visibilitychange", onWindowVisibility);
         window.removeEventListener("sizemodechange", onWindowVisibility);
         window.removeEventListener("occlusionstatechange", onWindowVisibility);
@@ -327,6 +342,11 @@ export class CPanelSidebar {
       throw new Error(`Panel not found: ${panelId}`);
     }
 
+    // A popped-out app runs in its floating window: show that one.
+    if (panel.type === "web" && focusPoppedOut(panelId)) {
+      return;
+    }
+
     setSelectedPanelId(panelId);
     this.setSidebarWidth(panel);
     this.resetBrowsersFlex();
@@ -402,7 +422,10 @@ export class CPanelSidebar {
 
   /** Load a panel out of view, so it receives messages before it is opened. */
   public preloadPanel(panel: Panel): void {
-    if (this.isPanelLoaded(panel.id) || !this.parentElement) {
+    if (
+      this.isPanelLoaded(panel.id) || !this.parentElement ||
+      poppedOutWindow(panel.id)
+    ) {
       return;
     }
     this.renderBrowserComponent(panel);
@@ -547,10 +570,6 @@ export class CPanelSidebar {
       currentUrl: (id) =>
         (getWebPanelContentBrowser(id) as { currentURI?: nsIURI } | null)
           ?.currentURI?.spec ?? null,
-      unloadPanel: (id) => {
-        if (id === selectedPanelId()) this.unloadPanel(id);
-        else this.unloadBackgroundPanel(id);
-      },
       reloadPanel: (id) => {
         const kept = this.getPanelData(id);
         if (kept && id !== selectedPanelId()) this.preloadPanel(kept);

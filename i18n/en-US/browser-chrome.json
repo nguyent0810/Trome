@@ -398,6 +398,13 @@
       "allowInFocus": "Let through during Focus",
       "popOut": "Pop out into a floating window"
     },
+    "appButton": {
+      "unread": "{{count}} unread",
+      "activity": "new activity",
+      "sleeping": "asleep",
+      "muted": "muted",
+      "mutedUntil": "muted until {{time}}"
+    },
     "catalog": {
       "title": "Add an app",
       "subtitle": "One click. Each app signs in inside its own container.",

@@ -22,6 +22,7 @@ import {
 } from "./types.ts";
 import { isMediaActive } from "./media-activity.ts";
 import { isWebPanelChildWindow } from "../panel-sidebar/utils/web-panel-context.ts";
+import { isMiniWindow } from "../panel-sidebar/utils/popped-out.ts";
 
 /**
  * Notification topic other components and tests can use to request a reclaim
@@ -238,7 +239,7 @@ export default class IdleMemoryReclaim extends NoraComponentBase {
   /** An embedded web panel window, which leaves reclaims to its host. */
   private isEmbeddedWindow(): boolean {
     try {
-      return isWebPanelChildWindow();
+      return isWebPanelChildWindow() || isMiniWindow(window);
     } catch {
       return false;
     }
