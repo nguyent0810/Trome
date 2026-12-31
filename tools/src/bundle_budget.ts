@@ -110,16 +110,21 @@ export function localeMarkers(
   return markers;
 }
 
-/** CSS-looking double-quoted string literals longer than `maxBytes`. */
+/**
+ * CSS-looking string literals longer than `maxBytes`, whatever the quoting:
+ * `"…"`, `'…'` or a template literal, on its own line or inside minified
+ * code.
+ */
 export function largeCssLiterals(code: string, maxBytes: number): number[] {
   const sizes: number[] = [];
-  for (const line of code.split("\n")) {
-    if (line.length <= maxBytes) continue;
-    const m = /=\s*"((?:[^"\\]|\\.)*)"/.exec(line);
-    if (!m || m[1].length <= maxBytes) continue;
-    const s = m[1];
+  if (code.length <= maxBytes) return sizes;
+  const literal =
+    /(?:^|[=:(,;?]|\breturn|\bdefault)\s*(["'`])((?:[^\\"'`]|\\[\s\S]|(?!\1)["'`])*)\1/g;
+  for (const m of code.matchAll(literal)) {
+    const s = m[2];
+    if (s.length <= maxBytes) continue;
     if (s.trimStart().startsWith("<")) continue; // SVG / markup, not CSS
-    if (/[{]/.test(s) && /[}]/.test(s) && /:[^:]+;/.test(s)) {
+    if (s.includes("{") && s.includes("}") && /:[^:;{}]+;/.test(s)) {
       sizes.push(s.length);
     }
   }

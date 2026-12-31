@@ -8,6 +8,7 @@ import {
   type TestCase,
 } from "../../../test/utils/test_harness.ts";
 import i18next from "i18next";
+import { ensureLocaleLoaded } from "#i18n/config.ts";
 import { fuzzyScore, fuzzySearch } from "../fuzzy.ts";
 import type { FuzzyTarget } from "../fuzzy.ts";
 import {
@@ -81,6 +82,8 @@ async function withI18nextLanguage(
   fn: () => void | Promise<void>,
 ): Promise<void> {
   const originalLanguage = i18next.language;
+  // ja-JP is a lazy chunk since R6 (i18n/locale-catalog.ts); load it first.
+  await ensureLocaleLoaded(language);
   await i18next.changeLanguage(language);
   invalidateCache();
   assertI18nextLanguageReady(language);

@@ -18,6 +18,7 @@ import {
 } from "../../../test/utils/test_harness.ts";
 import { createStaticPanelOptions } from "../utils/static-panel-options.ts";
 import i18next from "i18next";
+import { ensureLocaleLoaded } from "#i18n/config.ts";
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -97,7 +98,9 @@ function testDownloadsPanelHasDefaultFullZoom(): void {
  * Verify that the shared option generator maps each internal panel key to the
  * matching localized label in the source locales.
  */
-function testStaticPanelOptionsUseLocalizedLabels(): void {
+async function testStaticPanelOptionsUseLocalizedLabels(): Promise<void> {
+  // ja-JP is a lazy chunk since R6 (i18n/locale-catalog.ts); load it first.
+  await ensureLocaleLoaded("ja-JP");
   const cases = [
     {
       locale: "en-US",

@@ -61,6 +61,13 @@ function testEagerLocalesNeedNoFetch(): void {
     assert(isSupportedLocale(l), `${l} is still supported`);
   }
   assert(!isSupportedLocale("xx-XX"), "unknown locales are not supported");
+  // Nothing else in the suite loads de-DE, so it must still be absent here:
+  // if every locale were eager again, this would fail. (ja-JP is not checked
+  // because other chrome tests load it on purpose before this file runs.)
+  assert(
+    !i18next.hasResourceBundle("de-DE", NS),
+    "de-DE is not in memory until something asks for it",
+  );
 }
 
 async function testSwitchToLazyLocaleLoadsIt(): Promise<void> {
@@ -91,6 +98,23 @@ async function testSwitchBackToVietnamese(): Promise<void> {
   });
 }
 
+async function testLastSwitchWinsOverSlowerLazyLoad(): Promise<void> {
+  // ja-JP-mac is a lazy chunk nothing else loads, so its fetch is still in
+  // flight when the eager vi-VN switch completes; the late chunk must not
+  // win.
+  await withLocaleRestored(async () => {
+    await changeLocale("en-US");
+    const slow = changeLocale("ja-JP-mac");
+    await changeLocale("vi-VN");
+    await slow;
+    assertEquals(i18next.language, "vi-VN", "the last requested locale wins");
+    assert(
+      i18next.hasResourceBundle("ja-JP-mac", NS),
+      "the superseded chunk still loaded (and is cached for later)",
+    );
+  });
+}
+
 async function testFallbackChainIsLoaded(): Promise<void> {
   // ja-JP-x-kansai falls back to ja-JP (its _meta.toml), so both chunks load.
   await withLocaleRestored(async () => {
@@ -110,6 +134,10 @@ export async function runAllTests(): Promise<void> {
     {
       name: "switching to another lazy locale and back to vi-VN",
       fn: testSwitchBackToVietnamese,
+    },
+    {
+      name: "the last switch wins over a slower lazy load",
+      fn: testLastSwitchWinsOverSlowerLazyLoad,
     },
     {
       name: "a lazy locale's fallback chain is loaded too",

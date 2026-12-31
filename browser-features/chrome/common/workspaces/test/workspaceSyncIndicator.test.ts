@@ -5,6 +5,7 @@ import { render } from "@nora/solid-xul";
 import { createEffect, createRoot, createSignal } from "solid-js";
 import i18next from "i18next";
 import { setLanguage } from "#i18n/config-browser-chrome.ts";
+import { ensureLocaleLoaded } from "#i18n/config.ts";
 import {
   applyWorkspaceSyncIndicator,
   bindWorkspaceSyncFocusTooltip,
@@ -169,6 +170,8 @@ async function withJapaneseSyncFixture(
 ): Promise<void> {
   const locale = "ja-JP";
   const namespace = "browser-chrome";
+  // ja-JP is a lazy chunk since R6 (i18n/locale-catalog.ts); load it first.
+  await ensureLocaleLoaded(locale);
   for (
     const [key, placeholders] of [
       ["indicator-selected", ["{{name}}"]],

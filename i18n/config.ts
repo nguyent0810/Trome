@@ -48,9 +48,10 @@ const modules = catalog.initialResources;
 function addBundle(lng: string, ns: string, data: object) {
   if (i18next.isInitialized) {
     i18next.addResourceBundle(lng, ns, data, true, true);
-  } else {
-    (modules[lng] ??= {})[ns] = data;
   }
+  // Also keep it in `modules`, so a later initI18N (dev/HMR re-run) that
+  // rebuilds the store from `modules` keeps the lazy locales already loaded.
+  (modules[lng] ??= {})[ns] ??= data;
 }
 
 /**
@@ -67,9 +68,29 @@ async function ensureLocale(lng: string): Promise<void> {
   }
 }
 
-/** Load (if needed) and switch i18next to `lng`. */
-function switchLanguage(lng: string) {
-  return ensureLocale(lng).then(() => i18next.changeLanguage(lng));
+/**
+ * Make sure `lng` (and its fallback chain) is in memory without switching.
+ * For code and tests that read another locale's strings directly
+ * (`getFixedT`, `getResource`, `hasResourceBundle`).
+ */
+export function ensureLocaleLoaded(lng: string): Promise<void> {
+  return ensureLocale(lng);
+}
+
+/** Bumped by every switch; a switch whose chunk lands late is dropped. */
+let switchSeq = 0;
+
+/**
+ * Load (if needed) and switch i18next to `lng`. Resolves `false` when a newer
+ * switch started while this one was loading, so the last request always wins
+ * (ja-JP then vi-VN must not end in Japanese when the ja chunk lands last).
+ */
+async function switchLanguage(lng: string): Promise<boolean> {
+  const id = ++switchSeq;
+  await ensureLocale(lng);
+  if (id !== switchSeq) return false;
+  await i18next.changeLanguage(lng);
+  return id === switchSeq;
 }
 
 /**
@@ -77,8 +98,7 @@ function switchLanguage(lng: string) {
  * first when it is not one of the eager locales.
  */
 export async function changeLocale(lng: string): Promise<void> {
-  await switchLanguage(lng);
-  if (!disposed) setLang(lng);
+  if ((await switchLanguage(lng)) && !disposed) setLang(lng);
 }
 
 // deno-lint-ignore no-explicit-any
@@ -87,7 +107,10 @@ let pendingLocale: string | null = null;
 let disposed = false;
 let unregisterProvider: (() => void) | undefined;
 
-export function initI18N(namespace: string[], defaultNamespace: string) {
+export function initI18N(
+  namespace: string[],
+  defaultNamespace: string,
+): Promise<unknown> | undefined {
   if (disposed) return;
   const lng: string = I18nUtils.getPrimaryBrowserLocaleMapped();
   const init = () =>
@@ -108,14 +131,16 @@ export function initI18N(namespace: string[], defaultNamespace: string) {
   // vi-VN / en-US: initialise synchronously, exactly as before. Any other
   // locale: fetch its chunk (and fallbacks) first so the first paint is
   // already translated.
-  const initialization = i18nInitializedPromise = catalog.needsLoad(lng)
+  const lazyStart = catalog.needsLoad(lng);
+  const initialization = i18nInitializedPromise = lazyStart
     ? ensureLocale(lng).then(init)
     : init();
 
   initialization.then(() => {
     if (disposed || initialization !== i18nInitializedPromise) return;
     if (pendingLocale) {
-      switchLanguage(pendingLocale).then(async () => {
+      switchLanguage(pendingLocale).then(async (applied) => {
+        if (!applied) return;
         if (!isSupportedLocale(pendingLocale!)) {
           await i18next.changeLanguage(fallbackLng["default"]?.[0] ?? "en-US");
           setLang(i18next.language);
@@ -124,6 +149,13 @@ export function initI18N(namespace: string[], defaultNamespace: string) {
         setLang(pendingLocale!);
         pendingLocale = null;
       });
+    } else if (lazyStart) {
+      // A lazy startup locale initialises asynchronously; features may have
+      // rendered with empty strings meanwhile. Re-run every i18n observer
+      // (the signal does not dedupe, so this fires even if it already holds
+      // this locale). The pendingLocale branch above does the same through
+      // setLang(pendingLocale).
+      setLang(i18next.language);
     }
     // Register a translation provider with I18nUtils so chrome scripts and
     // other contexts can call into a shared accessor instead of racing on
@@ -135,7 +167,7 @@ export function initI18N(namespace: string[], defaultNamespace: string) {
         isInitializedPromise: initialization,
         changeLanguage: (lng: string) => {
           try {
-            return switchLanguage(lng);
+            return switchLanguage(lng).then(() => undefined);
           } catch (e) {
             // Keep changeLanguage robust: don't allow throwing from provider
             // registration to break initialization. Log and re-throw so
@@ -162,6 +194,7 @@ export function initI18N(namespace: string[], defaultNamespace: string) {
       } catch {}
     }
   });
+  return initialization;
 }
 async function onLocaleChanged(newLocale: string) {
   if (!i18nInitializedPromise) {
@@ -172,18 +205,19 @@ async function onLocaleChanged(newLocale: string) {
   await i18nInitializedPromise;
   if (disposed) return;
   if (!isSupportedLocale(newLocale)) {
+    ++switchSeq; // supersede any lazy switch still loading
     await i18next.changeLanguage(fallbackLng["default"]?.[0] ?? "en-US");
     setLang(i18next.language);
     return;
   }
 
-  await switchLanguage(newLocale);
-  if (disposed) return;
+  if (!(await switchLanguage(newLocale)) || disposed) return;
   setLang(newLocale);
 }
 
 const [lang, setLang] = createRootHMR(() => {
-  const signal = createSignal("ja-JP");
+  // equals:false: setting the same locale again still re-runs observers.
+  const signal = createSignal("ja-JP", { equals: false });
   onCleanup(() => {
     disposed = true;
     I18nUtils.removeLocaleChangeListener(onLocaleChanged);

@@ -89,6 +89,23 @@ Deno.test("CSS literals over the cap are found; SVG and small CSS are not", () =
   assertEquals(largeCssLiterals(code, 100), [big.length]);
 });
 
+Deno.test("CSS literals are found whatever the quoting or minification", () => {
+  const css = '@namespace xul url("x");a{color:red;content:"`";}'.repeat(10);
+  const single = css.replaceAll("'", "\\'");
+  const cases = [
+    `var a='${single}';`,
+    `const b=\`${css.replaceAll("`", "\\`")}\`;`,
+    `function f(){return"x"}const c=${JSON.stringify(css)},d=()=>1;`,
+    `export default ${JSON.stringify(css)};`,
+  ];
+  for (const code of cases) {
+    assertEquals(largeCssLiterals(code, 100).length, 1, code.slice(0, 40));
+  }
+  // Minified code that merely has many braces and colons is not a literal.
+  const js = "function g(a){return{a:1,b:a?2:3};}".repeat(20);
+  assertEquals(largeCssLiterals(js, 100), []);
+});
+
 Deno.test("a lean bundle passes", () => {
   const result = checkBundleBudget(
     dist({
