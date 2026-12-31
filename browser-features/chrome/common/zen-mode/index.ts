@@ -12,7 +12,9 @@ import {
 import { BrowserActionUtils } from "../../utils/browser-action.tsx";
 import {
   attachZenModeToWindow,
+  COMPACT_MODE_KEY_ID,
   destroyZenModeForWindow,
+  installCompactModeKey,
   toggleZenModeForWindow,
   ZenModeMenuElement,
 } from "./zen-mode.tsx";
@@ -47,12 +49,13 @@ export default class ZenMode extends NoraComponentBase {
     let disposed = false;
     let domReadyListenerAttached = false;
     let menuDispose: (() => void) | null = null;
+    let removeKey: (() => void) | null = null;
     let stopWidgetWatch: (() => void) | null = null;
     let iconStyleElement: HTMLStyleElement | null = null;
     let toolbarNode: Element | null = null;
     let tooltipElement: Element | null = null;
-    let buttonLabel = "Zen Mode";
-    let tooltipText = "Toggle Zen Mode";
+    let buttonLabel = "Compact Mode";
+    let tooltipText = "Compact Mode (Ctrl+Alt+C)";
 
     const ensureIconStyle = () => {
       if (iconStyleElement?.isConnected) {
@@ -191,7 +194,13 @@ export default class ZenMode extends NoraComponentBase {
         return;
       }
       domReadyListenerAttached = false;
+      removeKey = installCompactModeKey(targetWindow);
       injectMenu();
+      // The Tools menu item shows the key's shortcut text.
+      targetDocument.getElementById("toggle_zenmode")?.setAttribute(
+        "key",
+        COMPACT_MODE_KEY_ID,
+      );
       createToolbarButton();
     };
 
@@ -207,11 +216,11 @@ export default class ZenMode extends NoraComponentBase {
 
     const disposeI18n = createRoot((dispose) => {
       addI18nObserver(() => {
-        buttonLabel = i18next.t("zen-mode.label", {
-          defaultValue: "Zen Mode",
+        buttonLabel = i18next.t("zen-mode.compact-label", {
+          defaultValue: "Compact Mode",
         });
-        tooltipText = i18next.t("zen-mode.tooltiptext", {
-          defaultValue: "Toggle Zen Mode",
+        tooltipText = i18next.t("zen-mode.compact-tooltiptext", {
+          defaultValue: "Compact Mode (Ctrl+Alt+C)",
         });
         syncToolbarPresentation();
       });
@@ -244,6 +253,8 @@ export default class ZenMode extends NoraComponentBase {
 
       menuDispose?.();
       menuDispose = null;
+      removeKey?.();
+      removeKey = null;
       disposeI18n();
 
       if (toolbarNode?.getAttribute("tooltip") === TOOLBAR_TOOLTIP_ID) {

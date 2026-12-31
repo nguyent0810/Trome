@@ -2,7 +2,15 @@
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* ===== Zen Mode: Hide all browser chrome ===== */
+/* ===== Compact mode ("Chế độ gọn"): toolbars and tab column slide away =====
+   Only transform and opacity animate (no layout, no backdrop-filter). The
+   hidden parts become overlays, so revealing them never reflows the page.
+   The app rail stays in place: unread badges must stay in view. */
+
+:root[zenmode] {
+  --zenmode-duration: var(--trome-duration, 150ms);
+  --zenmode-ease: var(--trome-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
 
 /* The toolbox is an overlay and retracts by its own current height. This
    avoids both content reflow on reveal and a stale measured-height cache. */
@@ -15,8 +23,8 @@
   opacity: 0 !important;
   pointer-events: none !important;
   transition:
-    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.25s ease !important;
+    transform var(--zenmode-duration) var(--zenmode-ease),
+    opacity var(--zenmode-duration) ease !important;
   z-index: 101 !important;
 
   /* Firefox normally paints the frame on body. An overlay needs its own
@@ -48,45 +56,41 @@
 :root[zenmode] #urlbar {
   opacity: 0 !important;
   pointer-events: none !important;
-  transition: opacity 0.15s ease !important;
+  transition: opacity var(--zenmode-duration) ease !important;
 }
 
-/* Firefox sidebar */
+/* The Firefox sidebar panel (bookmarks, history) stays closed. */
 :root[zenmode] #sidebar-box,
-:root[zenmode] #sidebar-select-box,
-:root[zenmode] #sidebar-splitter2 {
+:root[zenmode] #sidebar-splitter,
+:root[zenmode] #sidebar-launcher-splitter {
   display: none !important;
 }
 
-/* The two Floorp sidebar boxes share an edge, so they retain positive,
-   rendered-element measurements and are rebased without animation. */
-:root[zenmode] #panel-sidebar-box {
-  margin-inline-start: calc(-1 * var(--zenmode-sidebar-width, 250px))
-    !important;
+/* The tab column (Firefox's sidebar-main) floats over the page edge. */
+:root[zenmode] #sidebar-container {
+  position: absolute !important;
+  top: 0 !important;
+  bottom: 0 !important;
   opacity: 0 !important;
   pointer-events: none !important;
   transition:
-    margin-inline-start 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.25s ease !important;
+    transform var(--zenmode-duration) var(--zenmode-ease),
+    opacity var(--zenmode-duration) ease !important;
+  z-index: 100 !important;
+  background-color: var(--trome-surface, var(--sidebar-background-color,
+    Canvas)) !important;
 }
 
-:root[zenmode] #panel-sidebar-select-box {
-  margin-inline-start: calc(-1 * var(--zenmode-selectbox-width, 40px))
-    !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transition:
-    margin-inline-start 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.25s ease !important;
+:root[zenmode][zenmode-column="left"] #sidebar-container {
+  left: 0 !important;
+  right: auto !important;
+  transform: translateX(-100%) !important;
 }
 
-:root[zenmode]:not([zenmode-reveal-side]) #panel-sidebar-splitter {
-  display: none !important;
-}
-
-:root[zenmode][zenmode-rebase] #panel-sidebar-box,
-:root[zenmode][zenmode-rebase] #panel-sidebar-select-box {
-  transition: none !important;
+:root[zenmode][zenmode-column="right"] #sidebar-container {
+  left: auto !important;
+  right: 0 !important;
+  transform: translateX(100%) !important;
 }
 
 /* The status bar also retracts by its own current height. */
@@ -99,8 +103,8 @@
   opacity: 0 !important;
   pointer-events: none !important;
   transition:
-    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.25s ease !important;
+    transform var(--zenmode-duration) var(--zenmode-ease),
+    opacity var(--zenmode-duration) ease !important;
   z-index: 101 !important;
 }
 
@@ -122,7 +126,7 @@
   z-index: 100 !important;
 }
 
-/* ===== Hover Reveal ===== */
+/* ===== Hover reveal ===== */
 
 :root[zenmode][zenmode-reveal-top] #navigator-toolbox {
   transform: none !important;
@@ -133,14 +137,14 @@
 :root[zenmode][zenmode-reveal-top] #urlbar {
   opacity: 1 !important;
   pointer-events: auto !important;
-  transition-delay: 0.15s !important;
 }
 
-:root[zenmode][zenmode-reveal-side] #panel-sidebar-box,
-:root[zenmode][zenmode-reveal-side] #panel-sidebar-select-box {
-  margin-inline-start: 0 !important;
+:root[zenmode][zenmode-reveal-side] #sidebar-container {
+  transform: none !important;
   opacity: 1 !important;
   pointer-events: auto !important;
+  /* A revealed column is a floating layer: the only part with a shadow. */
+  box-shadow: var(--trome-shadow-lg, 0 8px 24px rgb(0 0 0 / 0.25)) !important;
 }
 
 :root[zenmode][zenmode-reveal-bottom] #nora-statusbar {
@@ -152,8 +156,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root[zenmode] #navigator-toolbox,
   :root[zenmode] #urlbar,
-  :root[zenmode] #panel-sidebar-box,
-  :root[zenmode] #panel-sidebar-select-box,
+  :root[zenmode] #sidebar-container,
   :root[zenmode] #nora-statusbar {
     transition-duration: 0s !important;
     transition-delay: 0s !important;
