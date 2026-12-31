@@ -19,6 +19,7 @@ import type {
   WorkspacesDataManagerBase,
 } from "./workspacesDataManagerBase";
 import type { WorkspacesTabManager } from "./workspacesTabManager";
+import { isWorkspaceSyncConfigured } from "./utils/workspace-sync-gate.ts";
 import type { WorkspaceIcons } from "./utils/workspace-icons";
 import {
   applyWorkspaceModalResult,
@@ -299,9 +300,14 @@ export class WorkspacesService implements WorkspacesDataManagerBase {
       return true;
     }
     const controller = this.syncController;
-    return Boolean(
-      controller && !controller.defaultContainerPending(workspaceId),
-    );
+    if (controller) return !controller.defaultContainerPending(workspaceId);
+    // No controller because Firefox Sync is not set up (the controller is
+    // loaded lazily then): no synced default container can be pending. Once
+    // Sync is set up, wait for the controller as before.
+    return !isWorkspaceSyncConfigured({
+      readString: (name) => Services.prefs.getStringPref(name, ""),
+      readBool: (name) => Services.prefs.getBoolPref(name, false),
+    });
   }
 
   deleteWorkspace(workspaceID: TWorkspaceID): void {

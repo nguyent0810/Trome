@@ -18,7 +18,9 @@ export type SyncGatePrefs = {
   removeObserver(name: string, callback: () => void): void;
 };
 
-export function isWorkspaceSyncConfigured(prefs: SyncGatePrefs): boolean {
+export function isWorkspaceSyncConfigured(
+  prefs: Pick<SyncGatePrefs, "readString" | "readBool">,
+): boolean {
   return prefs.readString(SYNC_ACCOUNT_PREF) !== "" ||
     prefs.readBool(SYNC_MANUAL_TEST_PREF);
 }
