@@ -21,9 +21,12 @@ import {
   SLEEP_SNAPSHOT_MAX_SHOW_MS,
   SLEEP_SNAPSHOT_PREF,
   SLEEP_SNAPSHOT_QUALITY,
+  type SleepSnapshot,
+  type SleepSnapshotRect,
   sleepSnapshotScale,
   sleepSnapshotSkipReason,
   SleepSnapshotStore,
+  sleepSnapshotTag,
 } from "./panel-snapshot.ts";
 import type { Panel } from "./type.ts";
 import { getWebPanelContentBrowser } from "./web-panel-browser.ts";
@@ -163,7 +166,9 @@ function toBlob(
 async function drawPanel(
   browser: SnapshotBrowser,
   win: Window,
-): Promise<{ blob: Blob; stats: CaptureStats } | null> {
+): Promise<
+  { blob: Blob; rect: SleepSnapshotRect; stats: CaptureStats } | null
+> {
   const windowGlobal = browser.browsingContext?.currentWindowGlobal;
   if (!windowGlobal || browser.currentURI?.spec === "about:blank") {
     return null;
@@ -205,7 +210,14 @@ async function drawPanel(
       width: bitmap.width,
       height: bitmap.height,
     };
-    return { blob, stats };
+    // Where the page sits in its panel window, hence in the panel.
+    const at = {
+      x: rect.left,
+      y: rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+    return { blob, rect: at, stats };
   } finally {
     bitmap.close();
   }
@@ -231,7 +243,11 @@ export function captureSleepSnapshot(
   withTimeout(drawPanel(browser, win), SLEEP_SNAPSHOT_CAPTURE_TIMEOUT_MS)
     .then((picture) => {
       if (!picture || win.closed || !stillHidden()) return;
-      store.put(panel.id, picture.blob);
+      store.put(panel.id, {
+        blob: picture.blob,
+        tag: sleepSnapshotTag(panel),
+        rect: picture.rect,
+      });
       captureStats.set(panel.id, picture.stats);
       if (!clearsOnUnload) {
         clearsOnUnload = true;
@@ -247,6 +263,11 @@ export function captureSleepSnapshot(
     .catch((error) => {
       console.warn("[PanelSnapshot] capture failed", panel.id, error);
     });
+}
+
+/** A panel's kept picture, without taking it (for tests and measuring). */
+export function peekSleepSnapshot(panelId: string): SleepSnapshot | undefined {
+  return store.peek(panelId);
 }
 
 /** Forget a panel's picture (deleted, or loaded out of view). */
@@ -280,7 +301,8 @@ export function showWakeSnapshot(
   win: Window,
   inView: boolean,
 ): void {
-  const picture = store.take(panel.id);
+  // A picture of another site or container is not shown.
+  const picture = store.take(panel.id, sleepSnapshotTag(panel));
   if (!picture || !inView || skipReason(panel, win) !== null) return;
   const doc = win.document;
   const box = doc.getElementById("panel-sidebar-browser-box");
@@ -289,7 +311,7 @@ export function showWakeSnapshot(
   hideWakeSnapshot(panel.id);
   ensureStyle(doc);
 
-  const url = URL.createObjectURL(picture);
+  const url = URL.createObjectURL(picture.blob);
   const overlay = doc.createElementNS(HTML_NS, "div") as HTMLDivElement;
   overlay.className = OVERLAY_CLASS;
   overlay.setAttribute("aria-hidden", "true");
@@ -297,6 +319,18 @@ export function showWakeSnapshot(
   // Slightly dimmed: a still picture, not the live app.
   overlay.style.backgroundImage =
     `linear-gradient(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.16)), url("${url}")`;
+  // Over the page only, where it was drawn: not the panel's own toolbar.
+  const hostRect = host.getBoundingClientRect();
+  const { x, y, width, height } = picture.rect;
+  const shownWidth = Math.max(0, Math.min(width, hostRect.width - x));
+  const shownHeight = Math.max(0, Math.min(height, hostRect.height - y));
+  Object.assign(overlay.style, {
+    left: `${hostRect.left + x}px`,
+    top: `${hostRect.top + y}px`,
+    width: `${shownWidth}px`,
+    height: `${shownHeight}px`,
+    backgroundSize: `100% 100%, ${width}px ${height}px`,
+  });
   const label = doc.createElementNS(HTML_NS, "div") as HTMLDivElement;
   label.className = `${OVERLAY_CLASS}-label`;
   label.textContent = i18next.t("panelSidebar.wakeSnapshot.reopening");

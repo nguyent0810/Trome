@@ -83,6 +83,11 @@ const tests: TestCase[] = [
         ["https://web.whatsapp.com/", "WhatsApp"],
         ["https://web.telegram.org/a/", "Telegram"],
         ["https://www.facebook.com/", "Facebook"],
+        ["https://www.facebook.com/messages/", "Messenger"],
+        ["https://www.facebook.com/messages", "Messenger"],
+        ["https://m.facebook.com/messages/t/1", "Messenger"],
+        ["https://www.facebook.com/messagesfoo", "Facebook"],
+        ["https://www.facebook.com/groups/1", "Facebook"],
         ["https://app.slack.com/client/T1", "Slack"],
         ["https://discord.com/channels/@me", "Discord"],
       ];

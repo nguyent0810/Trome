@@ -16,6 +16,9 @@
  * in panel-snapshot-gecko.ts.
  */
 
+import { idleUnloadMs, mayUnloadInBackground } from "./panel-lifecycle.ts";
+import type { Panel, PanelSidebarConfig } from "./type.ts";
+
 /** Off: no picture is taken or shown. */
 export const SLEEP_SNAPSHOT_PREF = "trome.panel.sleepSnapshot.enabled";
 
@@ -68,6 +71,50 @@ export function sleepSnapshotSkipReason(
 }
 
 /**
+ * Whether a panel leaving view may go to sleep later, so is worth a picture:
+ * hidden panels unload after a delay and this one is not kept running.
+ * Pure; the one rule for "may sleep" that snapshots follow. Sleep policies
+ * that put more panels to sleep (push-woken apps) extend it here.
+ */
+export function panelMaySleep(
+  panel: Panel | undefined,
+  config: PanelSidebarConfig,
+  selectedPanelId: string | null,
+): boolean {
+  return idleUnloadMs(config) > 0 &&
+    mayUnloadInBackground(panel, selectedPanelId);
+}
+
+/**
+ * What a picture shows: the panel's site and container. A picture taken
+ * before either changed is not shown.
+ */
+export function sleepSnapshotTag(panel: Panel): string {
+  let origin = "";
+  try {
+    origin = new URL(panel.url ?? "").origin;
+  } catch {
+    origin = panel.url ?? "";
+  }
+  return `${origin}|${panel.userContextId ?? 0}`;
+}
+
+/** Where the picture sits in its panel, in CSS pixels. */
+export type SleepSnapshotRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/** A kept picture, with what it shows and where. */
+export type SleepSnapshot = {
+  blob: Blob;
+  tag: string;
+  rect: SleepSnapshotRect;
+};
+
+/**
  * Drawing scale for a viewport of `width` x `height` CSS pixels: at most
  * 1 CSS pixel per pixel (the picture is dimmed and brief, sharpness is not
  * worth the bytes), less for viewports above SLEEP_SNAPSHOT_MAX_PIXELS.
@@ -91,7 +138,7 @@ export function sleepSnapshotScale(
  * removes it. Past the byte budget the oldest pictures go.
  */
 export class SleepSnapshotStore {
-  private readonly pictures = new Map<string, Blob>();
+  private readonly pictures = new Map<string, SleepSnapshot>();
   private bytes = 0;
 
   constructor(private readonly budget = SLEEP_SNAPSHOT_BUDGET_BYTES) {}
@@ -104,29 +151,37 @@ export class SleepSnapshotStore {
     return this.bytes;
   }
 
-  put(panelId: string, picture: Blob): void {
+  put(panelId: string, picture: SleepSnapshot): void {
     this.drop(panelId);
-    if (picture.size > this.budget) return;
+    if (picture.blob.size > this.budget) return;
     this.pictures.set(panelId, picture);
-    this.bytes += picture.size;
+    this.bytes += picture.blob.size;
     for (const [id, old] of this.pictures) {
       if (this.bytes <= this.budget) break;
       this.pictures.delete(id);
-      this.bytes -= old.size;
+      this.bytes -= old.blob.size;
     }
   }
 
-  take(panelId: string): Blob | undefined {
+  /** The picture, without taking it. */
+  peek(panelId: string): SleepSnapshot | undefined {
+    return this.pictures.get(panelId);
+  }
+
+  /** Take the picture, if it still shows what `tag` says. */
+  take(panelId: string, tag?: string): SleepSnapshot | undefined {
     const picture = this.pictures.get(panelId);
     this.drop(panelId);
-    return picture;
+    return picture && (tag === undefined || picture.tag === tag)
+      ? picture
+      : undefined;
   }
 
   drop(panelId: string): void {
     const picture = this.pictures.get(panelId);
     if (!picture) return;
     this.pictures.delete(panelId);
-    this.bytes -= picture.size;
+    this.bytes -= picture.blob.size;
   }
 
   clear(): void {

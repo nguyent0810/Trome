@@ -57,6 +57,7 @@ import {
   hideWakeSnapshot,
   showWakeSnapshot,
 } from "../utils/panel-snapshot-gecko.ts";
+import { panelMaySleep } from "../utils/panel-snapshot.ts";
 
 type IdleWindow = Window & {
   requestIdleCallback(
@@ -448,9 +449,8 @@ export class CPanelSidebar {
   private snapshotBeforeSleep(panelId: string): void {
     const panel = this.getPanelData(panelId);
     if (
-      panel && idleUnloadMs(panelSidebarConfig()) > 0 &&
-      this.isPanelLoaded(panelId) &&
-      mayUnloadInBackground(panel, selectedPanelId())
+      panel && this.isPanelLoaded(panelId) &&
+      panelMaySleep(panel, panelSidebarConfig(), selectedPanelId())
     ) {
       captureSleepSnapshot(panel, window, () => panelId !== selectedPanelId());
     }

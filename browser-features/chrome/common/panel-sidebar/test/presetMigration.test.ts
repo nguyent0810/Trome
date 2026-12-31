@@ -86,6 +86,28 @@ function testPresetsOpenFacebookMessages(): void {
     "facebook",
     "other facebook.com pages are Facebook",
   );
+  for (
+    const url of [
+      "https://www.facebook.com/messages",
+      "https://m.facebook.com/messages/t/1",
+    ]
+  ) {
+    assertEquals(catalogServiceForUrl(url)?.key, "messenger", url);
+  }
+  for (
+    const url of [
+      "https://www.facebook.com/messagesfoo",
+      "https://m.facebook.com/",
+      "https://www.facebook.com/",
+    ]
+  ) {
+    assertEquals(catalogServiceForUrl(url)?.key, "facebook", url);
+  }
+  assertEquals(
+    catalogServiceForUrl("https://mail.google.com/")?.key,
+    "gmail",
+    "host match without the path still finds the app",
+  );
   assertEquals(
     catalogServiceForUrl("https://www.messenger.com/")?.key,
     "messenger",
@@ -200,6 +222,29 @@ function testFreshProfileOnlyMarksDone(): void {
   assertEquals(prefs.getBoolPref(KEEP_ALIVE_CHAT_MIGRATION_PREF), true, "done");
 }
 
+function testGarbageEntriesSkipped(): void {
+  const prefs = fakePrefs({
+    [DATA_PREF]: JSON.stringify({
+      data: [
+        null,
+        "junk",
+        42,
+        webPanel("social-messenger", "https://www.messenger.com/"),
+        webPanel("social-gmail", "https://mail.google.com/mail/", false),
+      ],
+    }),
+  });
+  migrateTromePresets(prefs);
+  const data = (JSON.parse(prefs.getStringPref(DATA_PREF)) as {
+    data: unknown[];
+  }).data;
+  assertEquals(data[0], null, "null kept as it was");
+  assertEquals((data[3] as Panel).url, MESSENGER_URL, "Messenger moved");
+  assertEquals((data[4] as Panel).keepAlive, true, "Gmail kept awake");
+  assertEquals(prefs.getBoolPref(MESSENGER_URL_MIGRATION_PREF), true, "done");
+  assertEquals(prefs.getBoolPref(KEEP_ALIVE_CHAT_MIGRATION_PREF), true, "done");
+}
+
 function testBrokenDataLeftAlone(): void {
   const prefs = fakePrefs({ [DATA_PREF]: "not-json" });
   migrateTromePresets(prefs);
@@ -230,6 +275,7 @@ export function runAllTests(): void {
       name: "fresh profile only marks done",
       fn: testFreshProfileOnlyMarksDone,
     },
+    { name: "garbage entries skipped", fn: testGarbageEntriesSkipped },
     { name: "broken data left alone", fn: testBrokenDataLeftAlone },
   ];
 

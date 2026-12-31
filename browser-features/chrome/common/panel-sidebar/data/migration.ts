@@ -237,6 +237,11 @@ const KEEP_ALIVE_CHAT_IDS = new Set(["social-gmail", "social-slack"]);
 
 type PresetMigrationResult = { panels: Panel[]; changed: boolean };
 
+/** Saved data may hold anything; only objects are panels. */
+function isPanelRecord(value: unknown): value is Panel {
+  return typeof value === "object" && value !== null;
+}
+
 /** The old preset Messenger URL, as given: the site root, nothing more. */
 function isOldMessengerHome(url: string | null | undefined): boolean {
   try {
@@ -257,7 +262,12 @@ export function migrateMessengerUrl(
 ): PresetMigrationResult {
   let changed = false;
   const result = panels.map((panel) => {
-    if (panel.type !== "web" || !isOldMessengerHome(panel.url)) return panel;
+    if (
+      !isPanelRecord(panel) || panel.type !== "web" ||
+      !isOldMessengerHome(panel.url)
+    ) {
+      return panel;
+    }
     changed = true;
     return { ...panel, url: MESSENGER_URL };
   });
@@ -270,7 +280,10 @@ export function migrateKeepAliveChat(
 ): PresetMigrationResult {
   let changed = false;
   const result = panels.map((panel) => {
-    if (!KEEP_ALIVE_CHAT_IDS.has(panel.id) || panel.keepAlive !== false) {
+    if (
+      !isPanelRecord(panel) || !KEEP_ALIVE_CHAT_IDS.has(panel.id) ||
+      panel.keepAlive !== false
+    ) {
       return panel;
     }
     changed = true;

@@ -5,13 +5,9 @@
 /* Sleep snapshot shown over a panel while it loads again
    (panel-snapshot-gecko.ts). Added on first use only. */
 
-#panel-sidebar-browser-box {
-  position: relative;
-}
-
 .trome-wake-snapshot {
-  position: absolute;
-  inset: 0;
+  /* Placed over the panel's page from its rect (panel-snapshot-gecko.ts). */
+  position: fixed;
   z-index: 2;
   pointer-events: none;
   background-color: var(--toolbar-bgcolor, Canvas);
@@ -29,7 +25,8 @@
 
 .trome-wake-snapshot-label {
   position: absolute;
-  top: 12px;
+  /* Bottom centre: the page's first line (titles, search) stays readable. */
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
   padding: 4px 12px;

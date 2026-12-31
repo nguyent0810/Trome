@@ -2,11 +2,15 @@
 // @colocated-env browser
 
 import {
+  panelMaySleep,
   SLEEP_SNAPSHOT_BUDGET_BYTES,
+  type SleepSnapshot,
   sleepSnapshotScale,
   sleepSnapshotSkipReason,
   SleepSnapshotStore,
+  sleepSnapshotTag,
 } from "../utils/panel-snapshot.ts";
+import type { Panel } from "../utils/type.ts";
 import {
   assert,
   assertEquals,
@@ -20,7 +24,10 @@ import {
   setPanelSidebarData,
 } from "../data/data.ts";
 import { PanelNavigator } from "../panel-navigator.ts";
-import { sleepSnapshotBytes } from "../utils/panel-snapshot-gecko.ts";
+import {
+  peekSleepSnapshot,
+  sleepSnapshotBytes,
+} from "../utils/panel-snapshot-gecko.ts";
 
 const ok = {
   enabled: true,
@@ -31,8 +38,76 @@ const ok = {
   poppedOut: false,
 };
 
-function blob(bytes: number): Blob {
-  return new Blob([new Uint8Array(bytes)], { type: "image/webp" });
+function blob(bytes: number, tag = "t"): SleepSnapshot {
+  return {
+    blob: new Blob([new Uint8Array(bytes)], { type: "image/webp" }),
+    tag,
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+  };
+}
+
+function panel(overrides: Partial<Panel> = {}): Panel {
+  return {
+    id: "p",
+    type: "web",
+    url: "https://chat.example/app",
+    width: 0,
+    icon: undefined,
+    userContextId: 2,
+    zoomLevel: undefined,
+    userAgent: false,
+    extensionId: undefined,
+    keepAlive: false,
+    ...overrides,
+  };
+}
+
+function testMaySleep(): void {
+  const config = {
+    globalWidth: 400,
+    autoUnload: false,
+    position_start: true,
+    displayed: true,
+    webExtensionRunningEnabled: false,
+    idleUnloadMinutes: 10,
+  };
+  assert(panelMaySleep(panel(), config, null), "hidden, unloads after 10 min");
+  assert(
+    !panelMaySleep(panel(), { ...config, idleUnloadMinutes: 0 }, null),
+    "idle unload off",
+  );
+  assert(
+    !panelMaySleep(panel({ keepAlive: true }), config, null),
+    "kept running",
+  );
+  assert(!panelMaySleep(panel(), config, "p"), "still shown");
+  assert(!panelMaySleep(undefined, config, null), "no panel");
+}
+
+function testTag(): void {
+  const tag = sleepSnapshotTag(panel());
+  assertEquals(tag, "https://chat.example|2", "origin and container");
+  assertEquals(
+    sleepSnapshotTag(panel({ url: "https://chat.example/other" })),
+    tag,
+    "same site, other page: same tag",
+  );
+  const store = new SleepSnapshotStore();
+  store.put("p", blob(10, tag));
+  assertEquals(
+    store.take("p", sleepSnapshotTag(panel({ userContextId: 3 }))),
+    undefined,
+    "another container: not shown",
+  );
+  assertEquals(store.size, 0, "and dropped");
+  store.put("p", blob(10, tag));
+  assertEquals(
+    store.take("p", sleepSnapshotTag(panel({ url: "https://other.example/" }))),
+    undefined,
+    "another site: not shown",
+  );
+  store.put("p", blob(10, tag));
+  assertEquals(store.take("p", tag)?.blob.size, 10, "same: shown");
 }
 
 function testSkipReasons(): void {
@@ -82,7 +157,7 @@ function testStoreTakeOnce(): void {
   assertEquals(store.size, 0, "empty");
   store.put("a", blob(100));
   assertEquals(store.totalBytes, 100, "counts bytes");
-  assertEquals(store.take("a")?.size, 100, "taken");
+  assertEquals(store.take("a")?.blob.size, 100, "taken");
   assertEquals(store.take("a"), undefined, "taken only once");
   assertEquals(store.totalBytes, 0, "bytes released");
 }
@@ -159,19 +234,62 @@ async function testPictureShownOnWake(): Promise<void> {
       await waitFor(() => sleepSnapshotBytes() > before, 3000),
       "a panel that may sleep is pictured as it leaves view",
     );
+    const picture = peekSleepSnapshot(id);
+    assert(picture, "the picture is kept for the panel");
+    const bitmap = await createImageBitmap(picture.blob);
+    try {
+      assert(
+        Math.abs(bitmap.width - Math.round(picture.rect.width)) <= 1 &&
+          Math.abs(bitmap.height - Math.round(picture.rect.height)) <= 1,
+        `picture is the content's size (${bitmap.width}x${bitmap.height} vs ${picture.rect.width}x${picture.rect.height})`,
+      );
+      assert(picture.rect.height > 200, "drawn while laid out, not collapsed");
+      const canvas = document!.createElementNS(
+        "http://www.w3.org/1999/xhtml",
+        "canvas",
+      ) as HTMLCanvasElement;
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(bitmap, 0, 0);
+      const [r, g, b] = context.getImageData(
+        Math.floor(bitmap.width / 2),
+        Math.floor(bitmap.height / 2),
+        1,
+        1,
+      ).data;
+      assert(
+        r > 150 && g < 100 && b < 100,
+        `picture shows the page, not a blank (${r},${g},${b})`,
+      );
+    } finally {
+      bitmap.close();
+    }
+
     controller.unloadBackgroundPanel(id);
     assert(!controller.isPanelLoaded(id), "unloading stays immediate");
+    const woke = Date.now();
     controller.openPanel(id);
-    assert(overlay(), "the picture covers the woken panel");
+    const shown = overlay() as HTMLElement | null;
+    assert(shown, "the picture covers the woken panel");
+    const host = controller.getBrowserElement(id)!.getBoundingClientRect();
+    const box = shown.getBoundingClientRect();
+    assert(
+      box.left >= host.left - 1 && box.right <= host.right + 1 &&
+        box.top >= host.top - 1 && box.bottom <= host.bottom + 1,
+      "the picture sits over the panel's page",
+    );
     assertEquals(
       sleepSnapshotBytes(),
       before,
       "a picture is shown once, then forgotten",
     );
+    // Well before SLEEP_SNAPSHOT_MAX_SHOW_MS: the load signal removes it.
     assert(
-      await waitFor(() => !overlay(), 15_500),
+      await waitFor(() => !overlay(), 8_000),
       "the picture goes once the page has loaded",
     );
+    assert(Date.now() - woke < 8_000, "removed by the page, not the timeout");
 
     setPanelSidebarConfig({ ...savedConfig, idleUnloadMinutes: 0 });
     controller.closePanel();
@@ -196,6 +314,8 @@ export async function runAllTests(): Promise<void> {
     { name: "store take once", fn: testStoreTakeOnce },
     { name: "store replace and drop", fn: testStoreReplaceAndDrop },
     { name: "store budget evicts oldest", fn: testStoreBudgetEvictsOldest },
+    { name: "may sleep", fn: testMaySleep },
+    { name: "tag", fn: testTag },
     { name: "picture shown on wake", fn: testPictureShownOnWake },
   ]);
 }
