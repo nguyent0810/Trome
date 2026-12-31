@@ -26,7 +26,7 @@ Deno.test("The packaged profile manager uses sources allowed by Firefox Debug", 
   );
 });
 
-Deno.test("Floorp Start allows wallpaper images and uses packaged stylesheets", async () => {
+Deno.test("Trome Home allows only local images and uses packaged stylesheets", async () => {
   const html = await Deno.readTextFile(
     "browser-features/pages-newtab/index.html",
   );
@@ -39,7 +39,7 @@ Deno.test("Floorp Start allows wallpaper images and uses packaged stylesheets", 
   );
   assertEquals(
     policy?.match(/\bimg-src\s+([^;]+)/)?.[1],
-    "chrome: moz-icon: https: blob: data:",
+    "chrome: moz-icon: blob: data:",
   );
 });
 
