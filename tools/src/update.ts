@@ -189,6 +189,8 @@ export function generateUpdateXml(
     geckoVersion: meta.version,
     machineVersion: meta.noraneko_version,
     buildID: meta.buildid,
+    // Tells rebuilds on one Runtime apart; buildID is the Runtime's.
+    buildID2: meta.noraneko_buildid,
     patchUrl,
     marSize,
     marSha512,

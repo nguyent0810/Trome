@@ -88,7 +88,7 @@ export const SOCIAL_SERVICES: readonly SocialService[] = [
     group: "slack",
     mobileUserAgent: false,
     width: 0,
-    keepAlive: false,
+    keepAlive: true,
   },
   {
     key: "telegram",

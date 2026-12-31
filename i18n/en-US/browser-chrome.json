@@ -1,4 +1,9 @@
 {
+  "tray": {
+    "open": "Open Trome",
+    "closeToTray": "Keep running when closed",
+    "quit": "Quit Trome"
+  },
   "peek": {
     "title": "Peek",
     "split": "Split",

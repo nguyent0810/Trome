@@ -657,6 +657,42 @@ function registerSsbCommandLineHandler(): void {
   });
 }
 
+/** Notification-area icon; closing the last window keeps Trome running. */
+function initializeWindowsTray(): void {
+  executeOnce("initialize-windows-tray", () => {
+    const { TrayCommandLineHandler, WindowsTray } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/tray/WindowsTray.sys.mjs",
+    );
+    const contractId = "@noraneko.org/commandlinehandler/tray;1";
+    const registrar = getComponentRegistrar();
+    if (!registrar) {
+      console.error(
+        "[NoranekoStartup] Failed to get nsIComponentRegistrar for the tray",
+      );
+      return;
+    }
+    registrar.registerFactory(
+      Services.uuid.generateUUID(),
+      "Trome tray command line handler",
+      contractId,
+      {
+        createInstance<T extends nsIID>(iid: T): nsQIResult<T> {
+          return new TrayCommandLineHandler().QueryInterface(iid);
+        },
+      },
+    );
+    // Sorts before the browser's own handlers, which would open a window.
+    Services.catMan.addCategoryEntry(
+      "command-line-handler",
+      "a-trome-tray",
+      contractId,
+      false,
+      true,
+    );
+    WindowsTray.init();
+  });
+}
+
 async function initializeExperiments() {
   const { FloorpIPProtectionGate, applyFloorpIPProtectionPref } = ChromeUtils
     .importESModule(
@@ -709,6 +745,16 @@ async function initializeExperiments() {
       SsbRestart.init();
     } catch (error) {
       console.error("[NoranekoStartup] PWA restart setup failed:", error);
+    }
+  }
+  if (
+    isMainBrowser && Services.appinfo.OS === "WINNT" &&
+    !Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo).isHeadless
+  ) {
+    try {
+      initializeWindowsTray();
+    } catch (error) {
+      console.error("[NoranekoStartup] Tray setup failed:", error);
     }
   }
   registerCustomAboutPages();

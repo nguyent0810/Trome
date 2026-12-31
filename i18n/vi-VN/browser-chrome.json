@@ -1,4 +1,9 @@
 {
+  "tray": {
+    "open": "Mở Trome",
+    "closeToTray": "Vẫn chạy khi đóng cửa sổ",
+    "quit": "Thoát Trome"
+  },
   "peek": {
     "title": "Ghé xem",
     "split": "Chia đôi",
