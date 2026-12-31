@@ -1,28 +1,38 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
+import { lazyLocaleBackend, localesOf } from "./lazy-locales.ts";
 
-const translations = import.meta.glob("./locales/*.json", {
-  eager: true,
-  import: "default",
-});
+// vi-VN and en-US are bundled eagerly; other locales load on demand through
+// lazyLocaleBackend (see lazy-locales.ts).
+const translations = import.meta.glob(
+  ["./locales/vi-VN.json", "./locales/en-US.json"],
+  { eager: true, import: "default" },
+);
+const lazyTranslations = import.meta.glob(
+  ["./locales/*.json", "!./locales/vi-VN.json", "!./locales/en-US.json"],
+  { import: "default" },
+);
 
 // Convert glob imports to the format expected by i18next
 const modules: Record<string, Record<string, object>> = {};
-const availableLocales: string[] = [];
 for (const [path, content] of Object.entries(translations)) {
   const lng = path.match(/locales\/(.*)\.json/)![1];
   modules[lng] = {
     translations: content as object,
   };
-  availableLocales.push(lng);
 }
+// Every bundled locale, eager or lazy.
+const availableLocales = [
+  ...localesOf(translations),
+  ...localesOf(lazyTranslations),
+];
 
 // Map short language codes (e.g. "ja") to full locale tags (e.g. "ja-JP").
 // navigator.language often returns short codes, but locale files use full tags.
 // Prefer non-mac variants (ja-JP over ja-JP-mac).
 function resolveLocale(lng: string): string {
-  if (lng in modules) return lng;
+  if (availableLocales.includes(lng)) return lng;
   return (
     availableLocales.find((l) => l.startsWith(lng + "-") && !l.endsWith("-mac")) ??
     availableLocales.find((l) => l.startsWith(lng + "-")) ??
@@ -31,7 +41,10 @@ function resolveLocale(lng: string): string {
 }
 
 export async function initI18nextInstance() {
-  i18n.use(LanguageDetector).use(initReactI18next);
+  i18n
+    .use(lazyLocaleBackend(lazyTranslations))
+    .use(LanguageDetector)
+    .use(initReactI18next);
 
   try {
     i18n.on("initialized", () => {
@@ -48,6 +61,7 @@ export async function initI18nextInstance() {
   await i18n.init({
     debug: false,
     resources: modules,
+    partialBundledLanguages: true,
     defaultNS: "translations",
     ns: ["translations"],
     fallbackLng: "en-US",
