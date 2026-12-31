@@ -27,7 +27,7 @@
         "home": "Trang chủ",
         "tabAndAppearance": "Thẻ & Diện mạo",
         "browserSidebar": "Thanh bên",
-        "workspaces": "Không gian làm việc",
+        "workspaces": "Không gian",
         "backup": "Sao lưu (Alpha)",
         "keyboardShortcuts": "Phím tắt",
         "webApps": "Ứng dụng Web",
@@ -260,11 +260,11 @@
                 "title": "Tính năng đặc biệt",
                 "optimizeForTreeStyleTab": "Tối ưu cho Tree Style Tab",
                 "hideForwardBackwardButton": "Ẩn nút Tiến/Lùi",
-                "stgLikeWorkspaces": "Không gian làm việc kiểu Simple Tab Groups"
+                "stgLikeWorkspaces": "Không gian kiểu Simple Tab Groups"
             },
             "newtab": {
                 "title": "Thẻ mới",
-                "disableFloorpStart": "Tắt {{productName}} Start"
+                "disableFloorpStart": "Tắt Trang chủ {{productName}}"
             },
             "multirowTab": {
                 "title": "Thẻ nhiều hàng",
@@ -280,7 +280,7 @@
         }
     },
     "backup": {
-        "description": "Tự động sao lưu không gian làm việc và thẻ, rồi khôi phục khi cần. (Alpha)",
+        "description": "Tự động sao lưu không gian và thẻ, rồi khôi phục khi cần. (Alpha)",
         "tabsTitle": "Sao lưu thẻ",
         "tabsDescription": "Tự động sao lưu các thẻ đang mở và mở lại khi cần. (Alpha)",
         "tabsRestore": "Mở lại thẻ",
@@ -293,7 +293,7 @@
         "restoreSkipped_other": "Đã bỏ qua {{count}} thẻ vì không thể khôi phục địa chỉ của chúng một cách an toàn.",
         "pageDescription": "Cấu hình sao lưu tự động và điểm khôi phục.",
         "searchAutoEnable": "Sao lưu tự động",
-        "searchAutoEnableDescription": "Tự động sao lưu thẻ và không gian làm việc",
+        "searchAutoEnableDescription": "Tự động sao lưu thẻ và không gian",
         "searchInterval": "Tần suất sao lưu",
         "searchIntervalDescription": "Bao lâu thì sao lưu một lần",
         "searchRetention": "Thời gian lưu giữ bản sao lưu",
@@ -308,13 +308,13 @@
         "errorTooLarge": "Bản sao lưu sẽ vượt quá giới hạn dung lượng nên đã không được ghi.",
         "errorRestoreTooLarge": "Tệp sao lưu đó vượt quá giới hạn dung lượng nên đã không được khôi phục. Các thẻ hiện tại của bạn vẫn giữ nguyên.",
         "errorRestoreInProgress": "Một thao tác khôi phục hoặc sao lưu khác đang chạy. Hãy đợi thao tác đó hoàn tất rồi thử lại.",
-        "errorRestartRequired": "Không gian làm việc đã được bật mà chưa khởi động lại {{productName}}, hoặc vẫn đang khởi động. Hãy đợi một chút hoặc khởi động lại {{productName}}, rồi thử khôi phục lại.",
+        "errorRestartRequired": "Không gian đã được bật mà chưa khởi động lại {{productName}}, hoặc vẫn đang khởi động. Hãy đợi một chút hoặc khởi động lại {{productName}}, rồi thử khôi phục lại.",
         "errorEmptyBackup": "Bản sao lưu đó không chứa thẻ nào nên không có gì được khôi phục. Các thẻ hiện tại của bạn vẫn giữ nguyên.",
         "errorNothingToBackUp": "Hiện không có thẻ nào để sao lưu.",
         "errorPrivateWindowUnsupported": "Không thể sao lưu hoặc khôi phục cửa sổ riêng tư.",
         "modeTabs": "Thẻ",
-        "modeWorkspaces": "Không gian làm việc",
-        "workspacesFileWarning": "Bản sao lưu này được tạo khi đang bật không gian làm việc; các thẻ trong đó sẽ được mở lại mà không nhóm theo không gian làm việc.",
+        "modeWorkspaces": "Không gian",
+        "workspacesFileWarning": "Bản sao lưu này được tạo khi đang bật không gian; các thẻ trong đó sẽ được mở lại mà không nhóm theo không gian.",
         "restoreStillRunning": "Một thao tác khôi phục vẫn đang chạy. Danh sách này sẽ tự làm mới khi hoàn tất.",
         "deleteConfirmTitle": "Xóa bản sao lưu này",
         "deleteConfirmDescription": "Thao tác này sẽ xóa vĩnh viễn bản sao lưu lúc {{time}}. Bạn có muốn tiếp tục không?",
@@ -323,35 +323,35 @@
         "deleteAriaLabel": "Xóa bản sao lưu {{kind}} lúc {{time}}"
     },
     "workspaces": {
-        "workspaces": "Không gian làm việc",
-        "howToUseAndCustomize": "Cách sử dụng và tùy chỉnh không gian làm việc",
-        "workspacesDescription": "Không gian làm việc giúp việc nhóm thẻ đơn giản hơn nhiều, để bạn sắp xếp và quản lý thẻ dễ dàng hơn.",
+        "workspaces": "Không gian",
+        "howToUseAndCustomize": "Cách sử dụng và tùy chỉnh không gian",
+        "workspacesDescription": "Không gian giúp việc nhóm thẻ đơn giản hơn nhiều, để bạn sắp xếp và quản lý thẻ dễ dàng hơn.",
         "basicSettings": "Cài đặt cơ bản",
-        "needRestartDescriptionForEnableAndDisable": "Cần khởi động lại {{productName}} để bật hoặc tắt hoàn toàn tính năng không gian làm việc.",
+        "needRestartDescriptionForEnableAndDisable": "Cần khởi động lại {{productName}} để bật hoặc tắt hoàn toàn tính năng không gian.",
         "enableOrDisable": "Bật/Tắt",
-        "enableWorkspaces": "Bật tính năng không gian làm việc",
-        "enableWorkspacesDescription": "Kể cả khi bật cài đặt này, không gian làm việc sẽ không hoạt động nếu nút không gian làm việc chưa được đặt trên thanh công cụ. Dùng cài đặt này nếu bạn muốn tắt hoàn toàn không gian làm việc.",
-        "otherSettings": "Cài đặt không gian làm việc khác",
-        "closePopupWhenSelectingWorkspace": "Đóng cửa sổ bật lên không gian làm việc khi chọn một không gian làm việc",
-        "closePopupWhenSelectingWorkspaceDescription": "Chọn có đóng cửa sổ bật lên không gian làm việc khi chọn một không gian làm việc hay không.",
-        "showWorkspaceNameOnToolbar": "Hiển thị tên không gian làm việc cạnh biểu tượng",
-        "exitOnLastTabClose": "Thoát {{productName}} khi đóng thẻ cuối cùng của không gian làm việc",
-        "manageOnBms": "Quản lý không gian làm việc trên thanh bên {{productName}}",
-        "manageOnBmsDescription": "Khi bật tính năng này, bạn chỉ có thể quản lý không gian làm việc trên thanh bên {{productName}}. Bạn sẽ không thể quản lý không gian làm việc bằng nút trên thanh công cụ.",
-        "backup": "Sao lưu không gian làm việc",
-        "backupDescription": "Tự động sao lưu mọi không gian làm việc cùng các thẻ của chúng, và khôi phục khi cần.",
+        "enableWorkspaces": "Bật tính năng không gian",
+        "enableWorkspacesDescription": "Kể cả khi bật cài đặt này, không gian sẽ không hoạt động nếu nút không gian chưa được đặt trên thanh công cụ. Dùng cài đặt này nếu bạn muốn tắt hoàn toàn không gian.",
+        "otherSettings": "Cài đặt không gian khác",
+        "closePopupWhenSelectingWorkspace": "Đóng cửa sổ bật lên không gian khi chọn một không gian",
+        "closePopupWhenSelectingWorkspaceDescription": "Chọn có đóng cửa sổ bật lên không gian khi chọn một không gian hay không.",
+        "showWorkspaceNameOnToolbar": "Hiển thị tên không gian cạnh biểu tượng",
+        "exitOnLastTabClose": "Thoát {{productName}} khi đóng thẻ cuối cùng của không gian",
+        "manageOnBms": "Quản lý không gian trên thanh bên {{productName}}",
+        "manageOnBmsDescription": "Khi bật tính năng này, bạn chỉ có thể quản lý không gian trên thanh bên {{productName}}. Bạn sẽ không thể quản lý không gian bằng nút trên thanh công cụ.",
+        "backup": "Sao lưu không gian",
+        "backupDescription": "Tự động sao lưu mọi không gian cùng các thẻ của chúng, và khôi phục khi cần.",
         "dangerZone": "Vùng nguy hiểm",
-        "initializeTitle": "Khởi tạo lại không gian làm việc",
-        "initializeDescription": "Đặt lại dữ liệu không gian làm việc về trạng thái mặc định. Mọi không gian làm việc tùy chỉnh sẽ bị xóa và mọi thẻ sẽ được gán lại cho không gian làm việc mới.",
-        "initializeAction": "Khởi tạo lại không gian làm việc",
-        "initializeSuccess": "Không gian làm việc đã được đặt lại về trạng thái mặc định.",
-        "initializeFailure": "Không thể khởi tạo lại không gian làm việc. Vui lòng thử lại.",
-        "initializeConfirmTitle": "Khởi tạo lại không gian làm việc",
-        "initializeConfirmDescription": "Thao tác này sẽ xóa mọi dữ liệu không gian làm việc và tạo lại một không gian làm việc mặc định duy nhất. Bạn có muốn tiếp tục không?",
+        "initializeTitle": "Khởi tạo lại không gian",
+        "initializeDescription": "Đặt lại dữ liệu không gian về trạng thái mặc định. Mọi không gian tùy chỉnh sẽ bị xóa và mọi thẻ sẽ được gán lại cho không gian mới.",
+        "initializeAction": "Khởi tạo lại không gian",
+        "initializeSuccess": "Không gian đã được đặt lại về trạng thái mặc định.",
+        "initializeFailure": "Không thể khởi tạo lại không gian. Vui lòng thử lại.",
+        "initializeConfirmTitle": "Khởi tạo lại không gian",
+        "initializeConfirmDescription": "Thao tác này sẽ xóa mọi dữ liệu không gian và tạo lại một không gian mặc định duy nhất. Bạn có muốn tiếp tục không?",
         "initializeConfirmAction": "Khởi tạo lại",
         "initializeConfirmCancel": "Hủy",
         "backupAutoEnable": "Sao lưu tự động",
-        "backupAutoEnableDescription": "Định kỳ lưu các thẻ và không gian làm việc vào hồ sơ của bạn.",
+        "backupAutoEnableDescription": "Định kỳ lưu các thẻ và không gian vào hồ sơ của bạn.",
         "backupInterval": "Tần suất sao lưu",
         "backupIntervalDescription": "Bao lâu thì chạy sao lưu tự động một lần.",
         "backupRetention": "Giữ bản sao lưu trong",
@@ -368,18 +368,18 @@
         "backupKindAuto": "Tự động",
         "backupKindManual": "Thủ công",
         "backupKindPreRestore": "Trước khi khôi phục",
-        "backupWorkspaceCount": "{{count}} không gian làm việc",
-        "backupWorkspaceCount_other": "{{count}} không gian làm việc",
+        "backupWorkspaceCount": "{{count}} không gian",
+        "backupWorkspaceCount_other": "{{count}} không gian",
         "backupTabCount": "{{count}} thẻ",
         "backupTabCount_other": "{{count}} thẻ",
         "backupRestore": "Khôi phục",
-        "backupRestoreConfirmTitle": "Khôi phục bản sao lưu không gian làm việc",
-        "backupRestoreConfirmDescription": "Thao tác này sẽ thay thế mọi không gian làm việc và thẻ hiện tại bằng bản sao lưu đã chọn. Một bản sao lưu an toàn sẽ được tạo trước khi khôi phục. Bạn có muốn tiếp tục không?",
+        "backupRestoreConfirmTitle": "Khôi phục bản sao lưu không gian",
+        "backupRestoreConfirmDescription": "Thao tác này sẽ thay thế mọi không gian và thẻ hiện tại bằng bản sao lưu đã chọn. Một bản sao lưu an toàn sẽ được tạo trước khi khôi phục. Bạn có muốn tiếp tục không?",
         "backupRestoreConfirmAction": "Khôi phục",
         "backupDelete": "Xóa",
         "backupDeleteAll": "Xóa tất cả bản sao lưu",
         "backupDeleteAllConfirmTitle": "Xóa tất cả bản sao lưu",
-        "backupDeleteAllConfirmDescription": "Thao tác này sẽ xóa vĩnh viễn mọi tệp sao lưu không gian làm việc. Bạn có muốn tiếp tục không?",
+        "backupDeleteAllConfirmDescription": "Thao tác này sẽ xóa vĩnh viễn mọi tệp sao lưu không gian. Bạn có muốn tiếp tục không?",
         "backupDeleteAllConfirmAction": "Xóa tất cả",
         "backupCancel": "Hủy",
         "backupIntervalMinutes": "{{count}} phút",
@@ -407,7 +407,7 @@
         "releaseNotes": "Ghi chú phát hành & thông tin khác",
         "browserVersion": "Phiên bản {{productName}}: {{browserVersion}} | Phiên bản Firefox: {{firefoxVersion}}",
         "isOfficialBuild": "(Bản dựng chính thức)",
-        "browserDescription": "{{productName}} là trình duyệt cá nhân xây dựng trên Floorp và Firefox: nhẹ, nhanh, dành cho những ứng dụng bạn dùng mỗi ngày.",
+        "browserDescription": "{{productName}} là trình duyệt cá nhân xây dựng trên Floorp và Firefox: nhẹ, nhanh, dành cho những app bạn dùng mỗi ngày.",
         "browser": "{{productName}}",
         "copyright": "{{productName}} — dựa trên Floorp (MPL-2.0)",
         "openSourceLicense": "{{productName}} là phần mềm mã nguồn mở theo giấy phép Mozilla Public License 2.0, được tạo nên nhờ dự án mã nguồn mở Firefox và các phần mềm mã nguồn mở khác.",
@@ -522,7 +522,7 @@
         "howToUseAndCustomize": "Cách sử dụng và tùy chỉnh thanh app",
         "enableOrDisable": "Bật/Tắt",
         "enablePanelSidebar": "Bật thanh app",
-        "enableDescription": "Thanh app khác với thanh bên của Firefox và không ảnh hưởng đến nó. Không giống thanh bên của Firefox, thanh app có thể hiển thị trang web. Bạn cũng có thể quản lý không gian làm việc trên thanh app.",
+        "enableDescription": "Thanh app khác với thanh bên của Firefox và không ảnh hưởng đến nó. Không giống thanh bên của Firefox, thanh app có thể hiển thị trang web. Bạn cũng có thể quản lý không gian trên thanh app.",
         "otherSettings": "Cài đặt thanh app khác",
         "autoUnloadOnClose": "Giải phóng app khi đóng",
         "idleUnload": "Tự tắt app đang ẩn sau",
@@ -751,7 +751,7 @@
             "gecko-toggle-bookmark-toolbar": "Bật/tắt thanh dấu trang",
             "gecko-open-general-preferences": "Mở cài đặt chung",
             "gecko-open-privacy-preferences": "Mở cài đặt quyền riêng tư",
-            "gecko-open-workspaces-preferences": "Mở cài đặt không gian làm việc",
+            "gecko-open-workspaces-preferences": "Mở cài đặt không gian",
             "gecko-open-containers-preferences": "Mở cài đặt ngăn chứa",
             "gecko-open-search-preferences": "Mở cài đặt tìm kiếm",
             "gecko-open-sync-preferences": "Mở cài đặt đồng bộ",
@@ -775,8 +775,8 @@
             "gecko-scroll-left": "Cuộn sang trái",
             "gecko-scroll-to-top": "Cuộn lên đầu",
             "gecko-scroll-to-bottom": "Cuộn xuống cuối",
-            "gecko-workspace-next": "Chuyển sang không gian làm việc tiếp theo",
-            "gecko-workspace-previous": "Chuyển sang không gian làm việc trước đó",
+            "gecko-workspace-next": "Chuyển sang không gian tiếp theo",
+            "gecko-workspace-previous": "Chuyển sang không gian trước đó",
             "floorp-toggle-zen-mode": "Bật/tắt chế độ Zen",
             "gecko-close-other-tabs": "Đóng các thẻ khác",
             "gecko-close-tabs-to-start": "Đóng các thẻ bên trái",
@@ -785,7 +785,7 @@
             "gecko-scroll-line-down": "Cuộn xuống",
             "floorp-toggle-command-palette": "Bật/tắt bảng lệnh",
             "floorp-open-settings": "Mở cài đặt",
-            "floorp-open-hub": "Mở {{productName}} Hub",
+            "floorp-open-hub": "Mở Cài đặt {{productName}}",
             "floorp-toggle-share-mode": "Bật/tắt chế độ chia sẻ",
             "floorp-copy-page-url-as-markdown": "Sao chép URL trang dạng Markdown",
             "floorp-split-view-open-left": "Chia đôi màn hình bên trái",
@@ -829,11 +829,11 @@
         "confirmReset": "Đặt lại tất cả",
         "saving": "Đang lưu thay đổi menu chuột phải…",
         "saveError": "Không thể lưu thay đổi menu chuột phải. Bố cục đã lưu gần nhất vẫn đang được dùng.",
-        "saveConflict": "Các cài đặt này đã thay đổi trong một cửa sổ {{productName}} Hub khác. Bố cục đã lưu mới nhất đã được tải lại; vui lòng thực hiện lại thay đổi của bạn.",
+        "saveConflict": "Các cài đặt này đã thay đổi trong một cửa sổ Cài đặt {{productName}} khác. Bố cục đã lưu mới nhất đã được tải lại; vui lòng thực hiện lại thay đổi của bạn.",
         "loadError": "Không thể đọc một số cài đặt đã lưu. Chức năng chỉnh sửa đã bị tắt để bảo vệ cấu hình hiện có; hãy tải lại trang để thử lại.",
         "invalidConfigError": "Cấu hình menu chuột phải đã lưu bị hỏng. Chức năng chỉnh sửa đã bị tắt, nhưng Đặt lại tất cả có thể thay thế an toàn bằng một cấu hình sạch.",
         "unsupportedConfigError": "Cấu hình menu chuột phải này được tạo bởi phiên bản {{productName}} mới hơn. Chức năng chỉnh sửa và đặt lại đã bị tắt để bảo vệ cấu hình.",
-        "repairConflict": "Cấu hình đã lưu đã thay đổi trước khi kịp sửa chữa. Hãy tải lại {{productName}} Hub để xem giá trị mới nhất.",
+        "repairConflict": "Cấu hình đã lưu đã thay đổi trước khi kịp sửa chữa. Hãy tải lại Cài đặt {{productName}} để xem giá trị mới nhất.",
         "loadingCatalog": "Đang đọc các menu có sẵn của trình duyệt…",
         "catalogUnavailable": "Các mục menu chưa sẵn sàng",
         "catalogErrorDescription": "Trình duyệt không thể cung cấp danh mục menu chuột phải. Bạn vẫn có thể bật tính năng này hoặc đặt lại mọi cài đặt.",
@@ -1026,7 +1026,7 @@
             "pwaDescription": "Cài trang web thành ứng dụng có cửa sổ riêng.",
             "qrCodeGenerator": "Mã QR",
             "qrCodeGeneratorDescription": "Hiện mã QR của trang đang xem trên thanh địa chỉ.",
-            "workspacesNote": "Không gian làm việc có công tắc riêng ở trang Không gian làm việc.",
+            "workspacesNote": "Không gian có công tắc riêng ở trang Không gian.",
             "restartNeeded": "Khởi động lại trình duyệt để áp dụng thay đổi.",
             "restart": "Khởi động lại",
             "restartLabel": "Khởi động lại để bật hoặc tắt các tính năng đã chọn.",
@@ -1069,7 +1069,7 @@
     },
     "workspaceRefresh": {
         "behavior": "Giao diện và hoạt động",
-        "reset": "Đặt lại không gian làm việc",
+        "reset": "Đặt lại không gian",
         "help": "Cách sử dụng"
     },
     "commandPalette": {
@@ -1121,7 +1121,7 @@
             "window": "Cửa sổ",
             "tools": "Công cụ",
             "downloads": "Tải xuống",
-            "workspace": "Không gian làm việc",
+            "workspace": "Không gian",
             "floorp": "{{productName}}",
             "media": "Đa phương tiện",
             "open-tabs": "Open Tabs",
@@ -1187,7 +1187,7 @@
                 "title": "Giao diện"
             },
             "apps": {
-                "title": "Ứng dụng"
+                "title": "App"
             },
             "notifications": {
                 "title": "Thông báo và Tĩnh"
@@ -1197,6 +1197,9 @@
             },
             "shortcuts": {
                 "title": "Phím tắt"
+            },
+            "typing": {
+                "title": "Gõ tiếng Việt"
             }
         },
         "items": {
@@ -1213,7 +1216,7 @@
                 "description": "Ẩn hoặc dời từng phần của khung cửa sổ."
             },
             "appRail": {
-                "label": "Thanh ứng dụng",
+                "label": "Thanh app",
                 "description": "Các app nhắn tin và thư ở mép phải."
             },
             "appSleepOnClose": {
@@ -1221,7 +1224,7 @@
                 "description": "Đóng panel app là trả lại bộ nhớ. App được giữ chạy nền vẫn nhận tin."
             },
             "appRailSettings": {
-                "label": "Cài đặt thanh ứng dụng",
+                "label": "Cài đặt thanh app",
                 "description": "Vị trí, độ rộng, mở khi rê chuột và thời gian app ẩn được thức."
             },
             "peek": {
@@ -1230,7 +1233,7 @@
             },
             "focusShortcut": {
                 "label": "Phím tắt Tĩnh",
-                "description": "Tĩnh ẩn huy hiệu và âm báo; bật bằng nút lá trên thanh ứng dụng hoặc phím tắt."
+                "description": "Tĩnh ẩn huy hiệu và âm báo; bật bằng nút lá trên thanh app hoặc phím tắt."
             },
             "siteNotifications": {
                 "label": "Thông báo của trang web",
@@ -1263,6 +1266,14 @@
             "commandPalette": {
                 "label": "Bảng lệnh",
                 "description": "Alt+K tìm gì và hiện gì."
+            },
+            "urlAutofill": {
+                "label": "Tự điền địa chỉ",
+                "description": "Thanh địa chỉ tự điền nốt trang bạn hay vào. Nếu gõ bằng Unikey hay EVKey mà “dd” thành “dđ” (hoặc “aa” thành “aâ”) trên thanh địa chỉ, hãy tắt mục này."
+            },
+            "addressBar": {
+                "label": "Thanh địa chỉ và tìm kiếm",
+                "description": "Gợi ý và công cụ tìm kiếm (cài đặt Firefox)."
             }
         }
     }

@@ -2,7 +2,7 @@
 // @colocated-env browser
 
 /**
- * The "Trome" settings page: five groups, each made of shortcuts to the
+ * The "Trome" settings page: six groups, each made of shortcuts to the
  * existing settings and switches that drive existing prefs. A switch whose
  * pref does not exist (a feature not shipped yet) is not shown: no fake
  * switches.
@@ -30,6 +30,7 @@ import {
   MEMORY_INDICATOR_PREF,
   PEEK_PREF,
   TROME_SWITCHES,
+  URL_AUTOFILL_PREF,
 } from "../../../src/app/trome/switches.ts";
 
 /** The routes App.tsx really declares, with a leading slash. */
@@ -50,11 +51,11 @@ function lookup(table: unknown, key: string): unknown {
   );
 }
 
-function testFiveGroupsInOrder(): void {
+function testSixGroupsInOrder(): void {
   assertEquals(
     TROME_GROUPS.map((group) => group.id).join(","),
-    "appearance,apps,notifications,memory,shortcuts",
-    "Giao diện, Ứng dụng, Thông báo và Tĩnh, Bộ nhớ, Phím tắt",
+    "appearance,apps,notifications,memory,shortcuts,typing",
+    "Giao diện, App, Thông báo và Tĩnh, Bộ nhớ, Phím tắt, Gõ tiếng Việt",
   );
   assertEquals(TROME_ROUTE, "/trome", "the page has its own route");
   assert(appRoutes().includes(TROME_ROUTE), "App.tsx declares /trome");
@@ -189,9 +190,39 @@ async function testPrefAdapters(): Promise<void> {
   });
 }
 
+function testAutofillSwitchExplainsUnikey(): void {
+  const typing = TROME_GROUPS.find((g) => g.id === "typing");
+  assert(typing, "typing group exists");
+  const autofill = typing.items.find((item) => item.id === "urlAutofill");
+  assert(autofill?.kind === "switch", "address autofill is a switch");
+  assert(!autofill.optional, "autofill exists in every build");
+  assertEquals(URL_AUTOFILL_PREF, "browser.urlbar.autoFill", "Firefox pref");
+  const vi = lookup(viVN, "trome.items.urlAutofill.description");
+  assert(
+    typeof vi === "string" && vi.includes("Unikey") && vi.includes("dđ"),
+    "the Vietnamese hint names the Unikey dd -> dđ problem",
+  );
+}
+
+async function testAutofillAdapter(): Promise<void> {
+  await withPrefCleared(URL_AUTOFILL_PREF, async () => {
+    assertEquals(
+      await TROME_SWITCHES.urlAutofill.read(),
+      true,
+      "address autofill stays on by default",
+    );
+    await TROME_SWITCHES.urlAutofill.write(false);
+    assertEquals(
+      Services.prefs.getBoolPref(URL_AUTOFILL_PREF),
+      false,
+      "turning it off writes the Firefox pref",
+    );
+  });
+}
+
 export async function runAllTests(): Promise<void> {
   const tests: TestCase[] = [
-    { name: "five groups in order", fn: testFiveGroupsInOrder },
+    { name: "six groups in order", fn: testSixGroupsInOrder },
     { name: "links go to existing pages", fn: testLinksGoToExistingPages },
     {
       name: "every group links to its full settings",
@@ -207,6 +238,11 @@ export async function runAllTests(): Promise<void> {
     },
     { name: "every switch has an adapter", fn: testEverySwitchHasAnAdapter },
     { name: "pref adapters read and write", fn: testPrefAdapters },
+    {
+      name: "autofill switch explains the Unikey problem",
+      fn: testAutofillSwitchExplainsUnikey,
+    },
+    { name: "autofill adapter", fn: testAutofillAdapter },
     {
       name: "shipped switches show while loading",
       fn: testRequiredSwitchesStayWhileLoading,
