@@ -96,6 +96,11 @@ export class ZenModeController {
   private destroyed = false;
   /** Pointer and focus listeners are attached only while compact mode is on. */
   private listening = false;
+  /**
+   * Focus is in the toolbars (the urlbar after Esc closed its results): they
+   * stay until focus leaves, or the user would type into a hidden urlbar.
+   */
+  private toolbarFocused = false;
   private styleElement: HTMLStyleElement | null = null;
   private urlbarObserver: MutationObserver | null = null;
   private customizationTarget: EventTarget | null = null;
@@ -234,6 +239,7 @@ export class ZenModeController {
     this.document.removeEventListener("focusout", this.handleUrlbarFocusOut);
     this.urlbarObserver?.disconnect();
     this.urlbarObserver = null;
+    this.toolbarFocused = false;
     for (const part of ["top", "side", "bottom"] as const) {
       this.clearHideTimer(part);
     }
@@ -245,10 +251,11 @@ export class ZenModeController {
     const MutationObserverConstructor = this.targetWindow.MutationObserver;
     if (!urlbar || typeof MutationObserverConstructor !== "function") return;
     const observer = new MutationObserverConstructor(() => {
-      if (
-        this.listening && !urlbar.hasAttribute("open") &&
-        this.root.hasAttribute(REVEAL_ATTRIBUTE.top)
-      ) {
+      if (!this.listening) return;
+      if (urlbar.hasAttribute("open")) {
+        // Results opened by typing: the toolbars must be in view.
+        this.reveal("top");
+      } else if (this.root.hasAttribute(REVEAL_ATTRIBUTE.top)) {
         this.scheduleHide("top");
       }
     });
@@ -320,14 +327,16 @@ export class ZenModeController {
       false;
   }
 
-  private isOrContainsUrlbar(target: EventTarget | null): boolean {
+  /** The node is in the toolbars or the urlbar (a top-layer popover). */
+  private isInToolbars(target: EventTarget | null): boolean {
     const node = target as Node | null;
     if (!node || node.ownerDocument !== this.document) {
       return false;
     }
-
-    const urlbar = this.document.getElementById("urlbar");
-    return urlbar !== null && (urlbar === node || urlbar.contains(node));
+    return ["navigator-toolbox", "urlbar"].some((id) => {
+      const element = this.document.getElementById(id);
+      return element !== null && (element === node || element.contains(node));
+    });
   }
 
   private isRevealed(part: Part): boolean {
@@ -345,6 +354,8 @@ export class ZenModeController {
     this.hideTimers[part] = this.targetWindow.setTimeout(() => {
       this.hideTimers[part] = null;
       if (!this.listening || this.destroyed) return;
+      // Focus leaving the toolbars schedules the hide again; no polling.
+      if (part === "top" && this.toolbarFocused) return;
       const held = this.isOwnedPopupOpen() ||
         (part === "top" && this.isUrlbarOpen());
       if (held) {
@@ -420,16 +431,20 @@ export class ZenModeController {
   };
 
   private readonly handleUrlbarFocusIn = (event: FocusEvent): void => {
-    if (!this.isOrContainsUrlbar(event.target)) {
+    if (!this.isInToolbars(event.target)) {
       return;
     }
+    this.toolbarFocused = true;
     this.reveal("top");
   };
 
   private readonly handleUrlbarFocusOut = (event: FocusEvent): void => {
-    if (!this.isOrContainsUrlbar(event.target)) {
+    if (
+      !this.isInToolbars(event.target) || this.isInToolbars(event.relatedTarget)
+    ) {
       return;
     }
+    this.toolbarFocused = false;
     this.scheduleHide("top");
   };
 }

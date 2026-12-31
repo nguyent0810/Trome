@@ -94,6 +94,24 @@ function usesWebRTC(tab: SleepableTab, helpers: GeckoHelpers): boolean {
   }
 }
 
+/** Exact match, as the site panel shows it: a grant is per origin. */
+const NOTIFICATION_HELPER: NonNullable<GeckoHelpers["notifications"]> = {
+  allowed: (principal) =>
+    Services.perms.testExactPermissionFromPrincipal(
+      principal as nsIPrincipal,
+      "desktop-notification",
+    ) === Services.perms.ALLOW_ACTION,
+};
+
+/**
+ * Helpers for deciding whether to keep the check timer: only the cheap
+ * permission lookup, so a window whose background tabs may all notify (a
+ * lasting reason) lets the timer stop instead of waking every minute.
+ */
+export const ARMING_HELPERS: GeckoHelpers = Object.freeze({
+  notifications: NOTIFICATION_HELPER,
+});
+
 /**
  * Whether the page's site may show desktop notifications. An error counts as
  * no permission: one broken lookup must not keep every tab awake for good.
@@ -102,12 +120,14 @@ function allowsNotifications(
   tab: SleepableTab,
   helpers: GeckoHelpers,
 ): boolean {
-  const principal = tab.linkedBrowser?.contentPrincipal;
-  if (!principal || !helpers.notifications) {
+  if (!helpers.notifications) {
     return false;
   }
   try {
-    return helpers.notifications.allowed(principal);
+    // The getter throws for a pending parent-process tab (about:preferences
+    // restored by session restore): it has no remote browser and no document.
+    const principal = tab.linkedBrowser?.contentPrincipal;
+    return !!principal && helpers.notifications.allowed(principal);
   } catch {
     return false;
   }

@@ -59,9 +59,9 @@
   transition: opacity var(--zenmode-duration) ease !important;
 }
 
-/* The Firefox sidebar panel (bookmarks, history) stays closed. */
-:root[zenmode] #sidebar-box,
-:root[zenmode] #sidebar-splitter,
+/* The column's resizer has nothing to resize while the column floats. The
+   Firefox sidebar panel (Ctrl+B bookmarks, Ctrl+H history) still opens
+   beside the page when asked for. */
 :root[zenmode] #sidebar-launcher-splitter {
   display: none !important;
 }

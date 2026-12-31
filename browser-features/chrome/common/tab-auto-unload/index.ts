@@ -41,6 +41,7 @@ import {
 } from "./decision.ts";
 import { isUnderMemoryPressure, reactsToMemoryPressure } from "./memory.ts";
 import {
+  ARMING_HELPERS,
   EXCLUDED_ATTRIBUTE,
   type GeckoHelpers,
   readTabState,
@@ -91,14 +92,7 @@ function loadGeckoHelpers(): GeckoHelpers {
   helpers.sessionStore = (globalThis as unknown as {
     SessionStore?: GeckoHelpers["sessionStore"];
   }).SessionStore;
-  helpers.notifications = {
-    // Exact match, as the site panel shows it: a grant is per origin.
-    allowed: (principal) =>
-      Services.perms.testExactPermissionFromPrincipal(
-        principal as nsIPrincipal,
-        "desktop-notification",
-      ) === Services.perms.ALLOW_ACTION,
-  };
+  helpers.notifications = ARMING_HELPERS.notifications;
   return helpers;
 }
 
@@ -396,7 +390,7 @@ export default class TabAutoUnload extends NoraComponentBase {
     if (this.disposed || !this.settings.enabled || this.checkTimerId) {
       return;
     }
-    const { states } = this.snapshot({}, Date.now());
+    const { states } = this.snapshot(ARMING_HELPERS, Date.now());
     const delay = nextCheckDelayMs({
       enabled: this.settings.enabled,
       tabs: states,

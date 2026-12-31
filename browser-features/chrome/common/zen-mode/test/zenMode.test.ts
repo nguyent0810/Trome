@@ -223,8 +223,8 @@ const tests: TestCase[] = [
           "the tab column slides away by its own width",
         );
         assert(
-          !css.includes("backdrop-filter") &&
-            !css.includes("margin-inline-start"),
+          !/backdrop-filter\s*:/.test(css) &&
+            !/margin-inline-start\s*:/.test(css),
           "only transform and opacity animate: no blur, no layout",
         );
 
@@ -608,6 +608,57 @@ tests.push({
       assertEquals(controller.enabled(), true, "the key turns compact mode on");
 
       remove();
+      destroyZenModeForWindow(bundle.win);
+    });
+  },
+});
+
+tests.push({
+  name: "a focused urlbar keeps the toolbars after Esc closes its results",
+  async fn() {
+    await withSeed(false, async () => {
+      const bundle = createTestWindow();
+      const urlbar = bundle.doc.createElement("div");
+      urlbar.id = "urlbar";
+      bundle.toolbox.appendChild(urlbar);
+      const controller = attachZenModeToWindow(bundle.win);
+      assert(controller !== null, "controller should exist");
+      controller.setEnabledFromUser(true);
+      const root = bundle.doc.documentElement!;
+
+      urlbar.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      urlbar.setAttribute("open", "true");
+      await wait(0);
+      urlbar.removeAttribute("open"); // Esc: results close, focus stays.
+      await wait(0);
+      bundle.dispatchWindowEvent(
+        new MouseEvent("mousemove", { clientX: 100, clientY: 400 }),
+      );
+      await wait(ZEN_MODE_HIDE_DELAY_MS + 60);
+      assert(
+        root.hasAttribute("zenmode-reveal-top"),
+        "the toolbars stay while the urlbar has focus",
+      );
+
+      urlbar.setAttribute("open", "true"); // Typing reopens results.
+      await wait(0);
+      assert(root.hasAttribute("zenmode-reveal-top"), "still in view");
+      urlbar.removeAttribute("open");
+      urlbar.dispatchEvent(
+        new FocusEvent("focusout", { bubbles: true, relatedTarget: null }),
+      );
+      await wait(ZEN_MODE_HIDE_DELAY_MS + 60);
+      assert(
+        !root.hasAttribute("zenmode-reveal-top"),
+        "the toolbars go once focus has left them",
+      );
+
+      const css = bundle.doc.getElementById(ZEN_MODE_STYLE_ID)?.textContent ??
+        "";
+      assert(
+        !/#sidebar-box[^{]*\{[^}]*display:\s*none/.test(css),
+        "Ctrl+B and Ctrl+H can still open the sidebar panel",
+      );
       destroyZenModeForWindow(bundle.win);
     });
   },
