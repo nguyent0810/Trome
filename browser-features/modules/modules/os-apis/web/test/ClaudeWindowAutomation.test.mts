@@ -193,6 +193,7 @@ zone.addEventListener("drop", (e) => {
   e.preventDefault();
   window.__dropped = [...e.dataTransfer.files].map((f) =>
     ({ name: f.name, size: f.size }));
+  window.__droppedFiles = [...e.dataTransfer.files];
 });
 document.getElementById("file").addEventListener("change", (e) => {
   window.__changed = [...e.target.files].map((f) =>
@@ -454,6 +455,14 @@ async function testDropFiles(): Promise<void> {
     { name: string; size: number }
   >;
   assertEquals(seen?.[0]?.size, GB, "drop handler got the real 1 GB file");
+  // Uploaders keep the File and read it later (chunked upload): it must
+  // still be usable after the drop call returned.
+  const later = await page(
+    "const f = window.__droppedFiles[0]; " +
+      "return { size: f.size, head: (await f.slice(0, 4).arrayBuffer()).byteLength };",
+  ) as { size: number; head: number } | null;
+  assertEquals(later?.size, GB, "the dropped File is still alive afterwards");
+  assertEquals(later?.head, 4, "and its bytes can be read");
 }
 
 async function testKeepAliveToggle(): Promise<void> {
@@ -768,7 +777,32 @@ async function teardown(): Promise<void> {
       else Services.prefs.setBoolPref(name, had);
     }
     if (state.dir) await IOUtils.remove(state.dir, { recursive: true });
+    await forgetProbeHistory();
   }
+}
+
+/**
+ * The probe pages' visits would stay in the shared test profile's history
+ * and break tests that expect only web URLs there (history switcher).
+ */
+async function forgetProbeHistory(): Promise<void> {
+  if (!state.dir) return;
+  const { PlacesUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/PlacesUtils.sys.mjs",
+  );
+  // Every run's folder (trome-r9-<time>), also ones an aborted run left.
+  const prefix = PathUtils.toFileURI(
+    PathUtils.join(PathUtils.tempDir, "trome-r9-"),
+  );
+  const db = await PlacesUtils.promiseDBConnection();
+  const rows = await db.executeCached(
+    "SELECT url FROM moz_places WHERE url BETWEEN :lo AND :hi",
+    { lo: prefix, hi: prefix + "\uFFFF" },
+  );
+  const urls = rows.map((row: { getResultByName(n: string): string }) =>
+    row.getResultByName("url")
+  );
+  if (urls.length) await PlacesUtils.history.remove(urls);
 }
 
 export async function runAllTests(): Promise<void> {

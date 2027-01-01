@@ -799,8 +799,9 @@ Deno.test("route table parser finds the real OS API routes", async () => {
     assert(findRoute(routes, m, p), `${m} ${p}`);
   }
   assert(!findRoute(routes, "GET", "/scraper/instances/x/element"));
-  assert(
-    !findRoute(routes, "POST", "/tabs/instances/x/type"),
-    "type is new (contract only)",
-  );
+  // Round 9 is merged: every contract route must now exist for real.
+  const missing = CONTRACT_ROUTES.filter((c) =>
+    !findRoute(routes, c.method, c.pattern.replace(":id", "x"))
+  ).map((c) => `${c.method} ${c.pattern}`);
+  assertEquals(missing, [], "contract routes missing from the browser");
 });

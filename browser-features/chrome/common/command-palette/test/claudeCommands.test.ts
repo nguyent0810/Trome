@@ -19,18 +19,19 @@ import {
 } from "../claude-commands.ts";
 import { getPaletteCommands } from "../command-registry.ts";
 
-const PREF = "floorp.os.enabled";
-const MCP_PREF = "floorp.mcp.enabled";
+/** The pref the toggle writes; OS_PREF also runs the server but fetches Floorp OS. */
+const PREF = "floorp.mcp.enabled";
+const OS_PREF = "floorp.os.enabled";
 
-/** Sets floorp.os.enabled (and floorp.mcp.enabled off), then restores both. */
+/** Sets floorp.mcp.enabled (and floorp.os.enabled off), then restores both. */
 function withPref(value: boolean, body: () => void): void {
-  const saved = [PREF, MCP_PREF].map((name) => ({
+  const saved = [PREF, OS_PREF].map((name) => ({
     name,
     had: Services.prefs.prefHasUserValue(name),
     value: Services.prefs.getBoolPref(name, false),
   }));
   try {
-    Services.prefs.setBoolPref(MCP_PREF, false);
+    Services.prefs.setBoolPref(OS_PREF, false);
     Services.prefs.setBoolPref(PREF, value);
     body();
   } finally {
@@ -49,19 +50,24 @@ function testToggleFlipsPref(): void {
     claudeCommands()[0].fn(window);
     assertEquals(Services.prefs.getBoolPref(PREF), true, "turned on");
     assertEquals(
+      Services.prefs.getBoolPref(OS_PREF),
+      false,
+      "never turns on floorp.os.enabled (Floorp OS download)",
+    );
+    assertEquals(
       ids().join(),
       `${CLAUDE_TOGGLE_COMMAND_ID},${CLAUDE_WINDOW_COMMAND_ID}`,
       "on: the Claude window command too",
     );
     claudeCommands()[0].fn(window);
     assertEquals(Services.prefs.getBoolPref(PREF), false, "turned off");
-    Services.prefs.setBoolPref(MCP_PREF, true);
-    assert(ids().includes(CLAUDE_WINDOW_COMMAND_ID), "mcp pref counts as on");
+    Services.prefs.setBoolPref(OS_PREF, true);
+    assert(ids().includes(CLAUDE_WINDOW_COMMAND_ID), "os pref counts as on");
     claudeCommands()[0].fn(window);
     assertEquals(
-      Services.prefs.getBoolPref(MCP_PREF),
+      Services.prefs.getBoolPref(OS_PREF),
       false,
-      "off clears floorp.mcp.enabled too",
+      "off clears floorp.os.enabled too",
     );
   });
 }
@@ -78,7 +84,7 @@ function testInPalette(): void {
 }
 
 const tests: TestCase[] = [
-  { name: "toggle flips floorp.os.enabled", fn: testToggleFlipsPref },
+  { name: "toggle flips floorp.mcp.enabled", fn: testToggleFlipsPref },
   { name: "listed in the palette", fn: testInPalette },
 ];
 

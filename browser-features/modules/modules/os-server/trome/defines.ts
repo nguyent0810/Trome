@@ -6,8 +6,16 @@
  * Plain data and pure functions only.
  */
 
-/** The local OS API (HTTP server on loopback) is on. */
+/**
+ * Either pref starts the local OS API (HTTP server on loopback), but
+ * `floorp.os.enabled` is upstream Floorp OS's flag: it also downloads the
+ * Sapphillon controller and its web frontend from GitHub (~64 MB, into the
+ * profile) and runs them. Trome's switch only reads it (and clears it when
+ * turned off); turning on writes MCP_ENABLED_PREF.
+ */
 export const OS_ENABLED_PREF = "floorp.os.enabled";
+/** What "Claude điều khiển Trome" turns on: the server, nothing else. */
+export const MCP_ENABLED_PREF = "floorp.mcp.enabled";
 export const OS_PORT_PREF = "floorp.os.server.port";
 export const OS_TOKEN_PREF = "floorp.os.server.token";
 export const DEFAULT_OS_PORT = 58261;
@@ -30,9 +38,8 @@ export const DEFAULT_SERVER_ENTRY =
  * Observer topic: an app's unread count or dot changed. Data: JSON
  * `{id, unreadCount, unreadDot}`. Fired once per change by the app bar of
  * the preload-owner window.
- * Integration note: core (os-server/browser/wait.sys.mts, windows/
- * ClaudeWindow.sys.mts on trome-r9-core) should import this and
- * CLAUDE_WINDOW_ATTR from here instead of repeating the strings.
+ * Core (os-server/browser/wait.sys.mts, os-apis/web/ClaudeWindow.sys.mts,
+ * tray/WindowsTray.sys.mts) imports this and CLAUDE_WINDOW_ATTR from here.
  */
 export const UNREAD_CHANGED_TOPIC = "trome-unread-changed";
 /** Attribute on the Claude window's root element. Shared with core. */

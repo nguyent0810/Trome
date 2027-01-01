@@ -27,6 +27,8 @@
  *   session keeps and Trome quits as it would without it.
  */
 
+import { CLAUDE_WINDOW_ATTR } from "../../os-server/trome/defines.ts";
+
 const { BrowserWindowTracker } = ChromeUtils.importESModule(
   "resource:///modules/BrowserWindowTracker.sys.mjs",
 );
@@ -42,7 +44,7 @@ export const SESSION_TAG = "trome-claude-window";
 /** A Claude window that has not loaded within this time counts as failed. */
 export const OPEN_TIMEOUT_MS = 15_000;
 
-export const CLAUDE_WINDOW_ATTR = "trome-claude-window";
+export { CLAUDE_WINDOW_ATTR };
 export const CLAUDE_TITLE_PREFIX = "Claude · ";
 
 export type WindowState = "minimized" | "normal" | "maximized" | "fullscreen";

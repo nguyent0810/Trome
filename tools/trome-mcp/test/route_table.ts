@@ -54,7 +54,16 @@ export const CONTRACT_ROUTES: Route[] = [
 export async function existingRoutes(osServerDir: URL): Promise<Route[]> {
   const read = (p: string) => Deno.readTextFile(new URL(p, osServerDir));
   const routes: Route[] = [];
-  for (const dir of ["browser", "tabs", "scraper", "workspaces"]) {
+  for (
+    const dir of [
+      "browser",
+      "tabs",
+      "scraper",
+      "workspaces",
+      "windows",
+      "trome",
+    ]
+  ) {
     const src = await read(`${dir}/routes.sys.mts`);
     const ns = src.match(NAMESPACE_RE)?.[1] ?? "";
     for (const r of parseRoutes(src)) {

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Uploader giả lập (R9 E2E)</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 24px; max-width: 760px; color: #1d2a22; background: #f6faf5; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  label { display: block; margin: 10px 0 4px; font-weight: 600; }
+  input[type=text], #caption { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #9bb5a0; border-radius: 6px; background: #fff; }
+  #caption { min-height: 56px; }
+  #caption:empty::before { content: attr(data-placeholder); color: #8a9a8e; }
+  #drop { margin: 10px 0; padding: 22px; border: 2px dashed #5d8c68; border-radius: 8px; text-align: center; background: #fff; }
+  #drop.over { background: #e3f1e5; }
+  .bar { height: 10px; background: #dce8dd; border-radius: 5px; overflow: hidden; margin: 4px 0; }
+  .bar > div { height: 100%; width: 0; background: #2f7a45; }
+  #post { margin-top: 14px; padding: 8px 22px; font-size: 16px; border: 0; border-radius: 6px; background: #2f7a45; color: #fff; }
+  #post[disabled] { background: #9bb5a0; }
+  #meta { font-size: 13px; color: #4c6152; }
+</style>
+<h1>Đăng video (trang giả lập, chỉ chạy local)</h1>
+<div id="meta">Trang: <b id="vis"></b> · nhịp timer: <b id="ticks">0</b> · focus: <b id="hf"></b></div>
+
+<label for="title">Tiêu đề (ô kiểu React, chỉ nhận sự kiện thật)</label>
+<input type="text" id="title" placeholder="Tiêu đề video">
+
+<label>Mô tả</label>
+<div id="caption" contenteditable="true" data-placeholder="Viết mô tả…"></div>
+
+<label for="file">Chọn video</label>
+<input type="file" id="file" accept="video/*,application/octet-stream">
+<div class="bar"><div id="bar-input"></div></div>
+<div id="status-input">Chưa có tệp</div>
+
+<div id="drop">Kéo thả video vào đây</div>
+<div class="bar"><div id="bar-drop"></div></div>
+<div id="status-drop">Chưa thả tệp</div>
+
+<button id="post" disabled>Đăng</button>
+
+<script>
+  "use strict";
+  const t0 = performance.now();
+  const log = [];
+  const $ = (id) => document.getElementById(id);
+  const L = (type, extra = {}, ev) => {
+    log.push({
+      t: Math.round(performance.now() - t0),
+      type,
+      trusted: ev ? ev.isTrusted : undefined,
+      vis: document.visibilityState,
+      focus: document.hasFocus(),
+      ...extra,
+    });
+  };
+  const paint = () => {
+    $("vis").textContent = document.visibilityState;
+    $("hf").textContent = String(document.hasFocus());
+  };
+  paint();
+  L("load");
+  document.addEventListener("visibilitychange", () => { L("visibilitychange"); paint(); });
+
+  // Timer health while minimized: max gap between 1 s ticks.
+  let ticks = 0, lastTick = performance.now(), maxGap = 0;
+  setInterval(() => {
+    const now = performance.now();
+    maxGap = Math.max(maxGap, now - lastTick);
+    lastTick = now;
+    ticks++;
+    $("ticks").textContent = ticks;
+    paint();
+  }, 1000);
+
+  // React-like controlled input: state changes only on trusted input events;
+  // an untrusted event is reverted like a framework that ignores it.
+  let titleState = "";
+  const title = $("title");
+  title.addEventListener("keydown", (e) => L("title-keydown", { key: e.key }, e));
+  title.addEventListener("beforeinput", (e) => L("title-beforeinput", { inputType: e.inputType }, e));
+  title.addEventListener("input", (e) => {
+    if (!e.isTrusted) { title.value = titleState; L("title-input-rejected", {}, e); return; }
+    titleState = title.value;
+    L("title-input", { value: titleState }, e);
+    check();
+  });
+
+  const caption = $("caption");
+  caption.addEventListener("keydown", (e) => L("caption-keydown", { key: e.key }, e));
+  caption.addEventListener("input", (e) => {
+    L("caption-input", { text: caption.innerText, inputType: e.inputType }, e);
+    check();
+  });
+
+  const done = { input: null, drop: null };
+  const xhrs = [];
+  function upload(file, via) {
+    const bar = $("bar-" + via), status = $("status-" + via);
+    const xhr = new XMLHttpRequest();
+    const started = performance.now();
+    let nextMark = 0;
+    status.textContent = "Đang tải lên " + file.name + "…";
+    L("upload-start", { via, name: file.name, size: file.size });
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable) return;
+      const pct = Math.floor((e.loaded / e.total) * 100);
+      bar.style.width = pct + "%";
+      if (pct >= nextMark) { L("upload-progress", { via, pct }); nextMark = pct + 25; }
+    };
+    xhr.onload = () => {
+      const ms = Math.round(performance.now() - started);
+      let server = null;
+      try { server = JSON.parse(xhr.responseText); } catch {}
+      done[via] = { name: file.name, size: file.size, ms, server };
+      bar.style.width = "100%";
+      status.textContent = "Tải lên xong: " + file.name + " (" + Math.round(file.size / 1048576) + " MB, " + ms + " ms)";
+      status.dataset.done = "1";
+      L("upload-done", { via, ms, bytes: server && server.bytes });
+      check();
+    };
+    xhr.onerror = () => { status.textContent = "Lỗi tải lên"; L("upload-error", { via }); };
+    xhr.onabort = () => L("upload-abort", { via });
+    xhr.ontimeout = () => L("upload-timeout", { via });
+    xhr.onreadystatechange = () => L("xhr-readystate", { via, readyState: xhr.readyState, status: xhr.status });
+    xhr.upload.onload = () => L("upload-body-sent", { via });
+    xhrs.push({ via, xhr });
+    xhr.open("POST", "/upload?via=" + via + "&name=" + encodeURIComponent(file.name));
+    xhr.send(file);
+  }
+
+  $("file").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    L("file-change", { name: f && f.name, size: f && f.size, count: e.target.files.length }, e);
+    if (f) upload(f, "input");
+  });
+
+  const drop = $("drop");
+  for (const t of ["dragenter", "dragover"]) {
+    drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); if (t === "dragenter") L(t, {}, e); });
+  }
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("over");
+    const files = [...(e.dataTransfer ? e.dataTransfer.files : [])];
+    L("drop", { files: files.map((f) => ({ name: f.name, size: f.size })) }, e);
+    if (files[0]) upload(files[0], "drop");
+  });
+
+  function check() {
+    $("post").disabled = !(titleState && caption.innerText.trim() && done.input && done.drop);
+  }
+
+  $("post").addEventListener("click", async (e) => {
+    L("post-click", {}, e);
+    if (!e.isTrusted) return;
+    await fetch("/log", { method: "POST", body: JSON.stringify(window.__e2e.summary()), keepalive: true });
+    location.href = "/posted?title=" + encodeURIComponent(titleState);
+  });
+
+  window.__e2e = {
+    log,
+    summary: () => ({
+      title: titleState,
+      titleDom: title.value,
+      caption: caption.innerText,
+      uploads: done,
+      ticks,
+      maxTickGapMs: Math.round(maxGap),
+      visibilityState: document.visibilityState,
+      hasFocus: document.hasFocus(),
+      untrusted: log.filter((x) => x.trusted === false).map((x) => x.type),
+      trustedCount: log.filter((x) => x.trusted === true).length,
+      visSeen: [...new Set(log.map((x) => x.vis))],
+      xhrs: xhrs.map(({ via, xhr }) => ({ via, readyState: xhr.readyState, status: xhr.status })),
+      log,
+    }),
+  };
+</script>

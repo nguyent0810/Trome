@@ -106,7 +106,9 @@ function isWindowInFront(): boolean {
   try {
     const isClaude = (w: Window) =>
       w.document?.documentElement?.hasAttribute("trome-claude-window");
-    const recent = Services.wm.getMostRecentWindow("navigator:browser");
+    const recent = Services.wm.getMostRecentWindow("navigator:browser") as
+      | Window
+      | null;
     if (recent && !isClaude(recent)) return recent === window;
     let newest: Window | null = null;
     for (const w of Services.wm.getEnumerator("navigator:browser")) {

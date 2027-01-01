@@ -20,6 +20,7 @@ import {
   DEFAULT_OS_PORT,
   DEFAULT_SERVER_ENTRY,
   DENO_PATH_PREF,
+  MCP_ENABLED_PREF,
   newToken,
   orDefault,
   OS_ENABLED_PREF,
@@ -36,12 +37,10 @@ export {
   claudeDesktopConfig,
   DEFAULT_DENO_PATH,
   DEFAULT_SERVER_ENTRY,
+  MCP_ENABLED_PREF,
   OS_ENABLED_PREF,
   OVERLAY_PREF,
 };
-
-/** The older pref that also starts the local server (Floorp's MCP switch). */
-export const MCP_ENABLED_PREF = "floorp.mcp.enabled";
 
 export const TROME_CONTROL_MODULE =
   "resource://noraneko/modules/os-server/trome/TromeControl.sys.mjs";
@@ -105,13 +104,14 @@ export async function readClaudeSettings(): Promise<ClaudeSettings> {
 export type ClaudeSwitchId = "osEnabled" | "chromeEval" | "overlay";
 
 export const CLAUDE_SWITCH_PREFS: Record<ClaudeSwitchId, string> = {
-  osEnabled: OS_ENABLED_PREF,
+  // Not floorp.os.enabled: that one also downloads and runs Floorp OS.
+  osEnabled: MCP_ENABLED_PREF,
   chromeEval: CHROME_EVAL_PREF,
   overlay: OVERLAY_PREF,
 };
 
 /**
- * Turning the server off clears `floorp.mcp.enabled` too: either pref keeps
+ * Turning the server off clears `floorp.os.enabled` too: either pref keeps
  * it running, and "off" must mean off.
  */
 export async function writeClaudeSwitch(
@@ -120,7 +120,7 @@ export async function writeClaudeSwitch(
 ): Promise<void> {
   await rpc.setBoolPref(CLAUDE_SWITCH_PREFS[id], value);
   if (id === "osEnabled" && !value) {
-    await rpc.setBoolPref(MCP_ENABLED_PREF, false);
+    await rpc.setBoolPref(OS_ENABLED_PREF, false);
   }
 }
 

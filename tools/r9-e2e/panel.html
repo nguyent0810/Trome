@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Ứng dụng thử (R9 E2E)</title>
+<style>body { font: 14px system-ui, sans-serif; margin: 12px; } input { width: 100%; padding: 6px; }</style>
+<p>Ô nhắn tin thử (trang local trong thanh bên)</p>
+<input id="msg" placeholder="Nhập tin…">
+<script>
+  "use strict";
+  const log = [];
+  const msg = document.getElementById("msg");
+  for (const t of ["keydown", "input"]) {
+    msg.addEventListener(t, (e) => log.push({ type: t, key: e.key, trusted: e.isTrusted, vis: document.visibilityState }));
+  }
+  window.__panel = () => ({
+    value: msg.value,
+    events: log.length,
+    allTrusted: log.length > 0 && log.every((x) => x.trusted),
+    vis: document.visibilityState,
+  });
+</script>

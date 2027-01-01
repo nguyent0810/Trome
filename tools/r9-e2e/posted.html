@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Đã đăng (R9 E2E)</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; max-width: 760px; color: #1d2a22; background: #f6faf5; }
+  h1 { color: #2f7a45; font-size: 22px; }
+  td { padding: 3px 10px 3px 0; vertical-align: top; }
+</style>
+<h1 id="ok">Đã đăng ✓</h1>
+<table id="t"></table>
+<script>
+  "use strict";
+  fetch("/log").then((r) => r.json()).then(({ pageLog: s, uploads }) => {
+    const rows = [
+      ["Tiêu đề", s && s.title],
+      ["Mô tả", s && s.caption],
+      ["Tệp (chọn)", s && s.uploads.input && `${s.uploads.input.name}, ${Math.round(s.uploads.input.size / 1048576)} MB, ${s.uploads.input.ms} ms`],
+      ["Tệp (thả)", s && s.uploads.drop && `${s.uploads.drop.name}, ${Math.round(s.uploads.drop.size / 1048576)} MB, ${s.uploads.drop.ms} ms`],
+      ["Trạng thái trang thấy", s && s.visSeen.join(", ")],
+      ["Sự kiện thật / giả", s && `${s.trustedCount} / ${s.untrusted.length}`],
+      ["Nhịp timer lớn nhất", s && `${s.maxTickGapMs} ms`],
+      ["Server nhận", uploads.map((u) => `${u.via}: ${Math.round(u.bytes / 1048576)} MB`).join(" · ")],
+    ];
+    const t = document.getElementById("t");
+    for (const [k, v] of rows) {
+      const tr = t.insertRow();
+      tr.insertCell().textContent = k;
+      tr.insertCell().textContent = v ?? "—";
+    }
+    document.body.dataset.ready = "1";
+  });
+</script>

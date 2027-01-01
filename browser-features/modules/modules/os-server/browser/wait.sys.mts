@@ -22,13 +22,14 @@
 
 import { PROGRESS_LISTENERS } from "../../os-apis/web/shared/ProgressListeners.sys.mts";
 import type { CancelSignal } from "../http/types.ts";
+import { UNREAD_CHANGED_TOPIC } from "../trome/defines.ts";
 
 const { setTimeout, clearTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs",
 );
 
-/** Observer topic A2's unread tracking notifies; `data` is a JSON string. */
-export const UNREAD_CHANGED_TOPIC = "trome-unread-changed";
+/** Observer topic the Trome namespace notifies; `data` is a JSON string. */
+export { UNREAD_CHANGED_TOPIC };
 
 export const WAIT_EVENTS = [
   "load",
