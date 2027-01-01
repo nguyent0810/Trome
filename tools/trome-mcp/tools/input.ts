@@ -222,12 +222,12 @@ const scroll = defineTool({
       );
     }
     const script = a.to === "top"
-      ? "window.scrollTo(0, 0); [scrollX, scrollY]"
+      ? "window.scrollTo(0, 0); return [scrollX, scrollY];"
       : a.to === "bottom"
-      ? "window.scrollTo(0, document.documentElement.scrollHeight); [scrollX, scrollY]"
+      ? "window.scrollTo(0, document.documentElement.scrollHeight); return [scrollX, scrollY];"
       : `window.scrollBy(${Number(a.dx ?? 0)}, ${
         Number(a.dy ?? 0)
-      }); [scrollX, scrollY]`;
+      }); return [scrollX, scrollY];`;
     return json(
       await client.request("POST", p("/evaluate"), { body: { script } }),
     );

@@ -8,7 +8,8 @@
 // (evaluate) (MPL-2.0), regrouped and with output limits.
 
 import { z } from "zod";
-import { image, json, text } from "../format/content.ts";
+import { isHiddenId } from "../client/os_client.ts";
+import { error, image, json, text } from "../format/content.ts";
 import {
   compact,
   defineTool,
@@ -155,6 +156,11 @@ const find = defineTool({
       }
     } else {
       requireTarget(a);
+    }
+    if (a.query === "element" && isHiddenId(a.instanceId)) {
+      throw new Error(
+        'query "element" is not available for hidden instances; use query "elements".',
+      );
     }
     return json(
       await client.request(
@@ -317,19 +323,27 @@ const evaluate = defineTool({
   name: "trome_evaluate",
   title: "Run JS in page",
   description:
-    "Run JavaScript in the page (page privileges, like the devtools console; top-level await works; the last expression is the result, must be JSON-serializable). Use for reading state or actions no other tool covers. For typing prefer trome_type (trusted events).",
+    "Run JavaScript in the page (page privileges, like the devtools console). The script is the body of an async function: use `return <value>` to get a result (JSON-serializable), `await` works. Example: `return document.title`. Use for reading state or actions no other tool covers. For typing prefer trome_type (trusted events).",
   schema: { instanceId, script: z.string().min(1), maxChars },
-  run: async (a, { client }) =>
-    json(
-      await client.request(
-        "POST",
-        client.instancePath(a.instanceId, "/evaluate"),
-        {
-          body: { script: a.script },
-        },
-      ),
-      a.maxChars,
-    ),
+  run: async (a, { client }) => {
+    const res = await client.request<
+      {
+        success?: boolean;
+        result?: unknown;
+        resultType?: string;
+        error?: string;
+      }
+    >("POST", client.instancePath(a.instanceId, "/evaluate"), {
+      body: { script: a.script },
+    });
+    if (res && res.success === false) {
+      return error(`Script error: ${res.error ?? "unknown error"}`);
+    }
+    if (res?.resultType === "undefined") {
+      return text("undefined (no value returned; use `return <value>`)");
+    }
+    return json(res?.result ?? null, a.maxChars);
+  },
 });
 
 const cookies = defineTool({

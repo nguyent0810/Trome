@@ -30,9 +30,9 @@ function fakeUploadServer(total: number, faults: Fault[] = []) {
     () => (stored.length
       ? { Range: `bytes=0-${stored.length - 1}` }
       : undefined);
-  // deno-lint-ignore require-await
   const fetchFn =
     (async (input: string | URL | Request, init?: RequestInit) => {
+      await Promise.resolve(); // behave like a real async fetch
       const url = String(input);
       const h = new Headers(init?.headers);
       const cr = h.get("Content-Range") ?? "";

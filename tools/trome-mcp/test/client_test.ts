@@ -9,7 +9,7 @@ import {
   assertStringIncludes,
 } from "@std/assert";
 import { resolvePort, resolveToken, tokenFilePath } from "../client/auth.ts";
-import { OsClient, TromeError } from "../client/os_client.ts";
+import { hiddenId, OsClient, TromeError } from "../client/os_client.ts";
 import { startFake } from "./helpers.ts";
 
 const env = (m: Record<string, string>) => (k: string) => m[k];
@@ -158,11 +158,41 @@ Deno.test("client: timeout error", async () => {
   }
 });
 
-Deno.test("client: scraper ids use the /scraper prefix", () => {
+Deno.test("client: hidden ids are self-describing and route to /scraper", () => {
   const c = new OsClient({ port: 1, token: "t" });
   assertEquals(c.instancePath("a", "/text"), "/tabs/instances/a/text");
-  c.rememberScraper("s");
-  assertEquals(c.instancePath("s", "/text"), "/scraper/instances/s/text");
-  c.forgetInstance("s");
-  assertEquals(c.instancePath("s"), "/tabs/instances/s");
+  assertEquals(hiddenId("s"), "hidden:s");
+  assertEquals(
+    c.instancePath("hidden:s", "/text"),
+    "/scraper/instances/s/text",
+  );
+  assertEquals(c.instancePath("hidden:s"), "/scraper/instances/s");
+});
+
+Deno.test("client: bare 404 on an instance path asks /exists to tell gone from missing route", async () => {
+  let exists = false;
+  const fake = startFake((r) => {
+    if (r.path.endsWith("/exists")) return { body: { exists } };
+    return { status: 404, body: { error: "not found" } };
+  });
+  try {
+    const c = new OsClient({ port: fake.port, token: "t" });
+    let e = await assertRejects(
+      () => c.request("GET", "/tabs/instances/x"),
+      TromeError,
+    );
+    assertEquals(e.kind, "not_found");
+    assertStringIncludes(e.message, "instance is gone");
+    exists = true;
+    e = await assertRejects(
+      () => c.request("POST", "/tabs/instances/x/press"),
+      TromeError,
+    );
+    assertEquals(e.kind, "route_missing");
+    e = await assertRejects(() => c.request("GET", "/windows"), TromeError);
+    assertEquals(e.kind, "route_missing");
+    assert(fake.requests.some((r) => r.path === "/tabs/instances/x/exists"));
+  } finally {
+    await fake.close();
+  }
 });

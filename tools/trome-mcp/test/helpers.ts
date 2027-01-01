@@ -54,6 +54,10 @@ export const osDefaults: FakeHandler = (r) => {
   if (/screenshot/i.test(r.path)) {
     return { body: { image: `data:image/png;base64,${PNG_B64}` } };
   }
+  if (r.path.endsWith("/evaluate")) {
+    return { body: { success: true, result: [0, 500], resultType: "array" } };
+  }
+  if (r.path.endsWith("/exists")) return { body: { exists: true } };
   if (r.path.endsWith("/text")) {
     return { body: { text: "# Hello\n" + "x".repeat(100) } };
   }

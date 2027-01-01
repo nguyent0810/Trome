@@ -61,11 +61,19 @@ export interface OsClientOptions {
 
 const DEFAULT_TIMEOUT_MS = 90_000;
 
+export const HIDDEN_PREFIX = "hidden:";
+
+export function isHiddenId(id: string): boolean {
+  return id.startsWith(HIDDEN_PREFIX);
+}
+
+export function hiddenId(raw: string): string {
+  return `${HIDDEN_PREFIX}${raw}`;
+}
+
 export class OsClient {
   readonly #opts: OsClientOptions;
   readonly #fetch: typeof fetch;
-  /** Instances created with /scraper (hidden frames) use another prefix. */
-  readonly #scraperIds = new Set<string>();
 
   constructor(opts: OsClientOptions = {}) {
     this.#opts = opts;
@@ -80,22 +88,50 @@ export class OsClient {
     return `http://${this.#opts.host ?? "127.0.0.1"}:${this.port}`;
   }
 
-  rememberScraper(id: string): void {
-    this.#scraperIds.add(id);
-  }
-
-  forgetInstance(id: string): void {
-    this.#scraperIds.delete(id);
-  }
-
-  isScraper(id: string): boolean {
-    return this.#scraperIds.has(id);
-  }
-
-  /** `/tabs/instances/<id><suffix>` or `/scraper/instances/<id><suffix>`. */
+  /**
+   * `/tabs/instances/<id><suffix>`, or `/scraper/instances/<raw><suffix>` for
+   * hidden ids. Hidden (scraper) ids are handed out as `hidden:<raw>` so they
+   * stay routable after this process restarts.
+   */
   instancePath(id: string, suffix = ""): string {
-    const prefix = this.#scraperIds.has(id) ? "/scraper" : "/tabs";
-    return `${prefix}/instances/${encodeURIComponent(id)}${suffix}`;
+    if (isHiddenId(id)) {
+      return `/scraper/instances/${
+        encodeURIComponent(id.slice(HIDDEN_PREFIX.length))
+      }${suffix}`;
+    }
+    return `/tabs/instances/${encodeURIComponent(id)}${suffix}`;
+  }
+
+  /**
+   * The server answers a bare `{"error":"not found"}` both for unknown routes
+   * and for unwrapped instance routes whose instance is gone. For instance
+   * paths ask `/exists` to tell the two apart.
+   */
+  async #classifyMissing(
+    pathname: string,
+    label: string,
+    err: TromeError,
+  ): Promise<TromeError> {
+    const m = pathname.match(/^\/(tabs|scraper)\/instances\/([^/]+)/);
+    if (!m) return err;
+    let exists: boolean | undefined;
+    try {
+      const res = await this.#fetch(
+        new URL(`/${m[1]}/instances/${m[2]}/exists`, this.baseUrl),
+        { headers: this.#headers(), signal: AbortSignal.timeout(5000) },
+      );
+      if (res.ok) exists = ((await res.json()) as { exists?: boolean }).exists;
+      else await res.body?.cancel();
+    } catch {
+      exists = undefined;
+    }
+    if (exists === true) return err;
+    return instanceGone(label, "not found", 404);
+  }
+
+  #headers(): Record<string, string> {
+    const { token } = this.#auth();
+    return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
   #auth(): { token: string; source: TokenSource } {
@@ -146,7 +182,13 @@ export class OsClient {
     }
 
     const text = await res.text();
-    if (!res.ok) throw toError(res.status, text, label, source);
+    if (!res.ok) {
+      const err = toError(res.status, text, label, source);
+      if (err.kind === "route_missing") {
+        throw await this.#classifyMissing(url.pathname, label, err);
+      }
+      throw err;
+    }
     if (!text) return undefined as T;
     try {
       return JSON.parse(text) as T;
@@ -194,13 +236,7 @@ function toError(
       status,
     );
   }
-  if (status === 404) {
-    return new TromeError(
-      "not_found",
-      `${label}: ${msg}. The instance may have been closed; list tabs with trome_tabs {action:"list"} and open or attach again.`,
-      status,
-    );
-  }
+  if (status === 404) return instanceGone(label, msg, status);
   if (status >= 400 && status < 500) {
     return new TromeError(
       "bad_request",
@@ -209,4 +245,12 @@ function toError(
     );
   }
   return new TromeError("server", `${label} → ${status}: ${msg}`, status);
+}
+
+function instanceGone(label: string, msg: string, status: number): TromeError {
+  return new TromeError(
+    "not_found",
+    `${label}: ${msg}. The instance is gone (tab closed or Trome restarted); list tabs with trome_tabs {action:"list"} and open or attach again.`,
+    status,
+  );
 }

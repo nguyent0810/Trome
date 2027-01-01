@@ -52,6 +52,8 @@ export interface YouTubeServiceOptions {
   chunkSize?: number;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /** Close an unanswered consent listener after this long (default 10 min). */
+  authTimeoutMs?: number;
 }
 
 export interface UploadArgs {
@@ -82,9 +84,29 @@ export interface UpdateArgs {
   publishAt?: string;
   madeForKids?: boolean;
   embeddable?: boolean;
+  license?: "youtube" | "creativeCommon";
+  containsSyntheticMedia?: boolean;
   defaultLanguage?: string;
   thumbnailPath?: string;
   playlistId?: string;
+}
+
+export interface UploadJobSnapshot {
+  jobId: string;
+  state: "running" | "done" | "failed";
+  path: string;
+  title: string;
+  sent: number;
+  total: number;
+  percent: number;
+  startedAt: string;
+  result?: Record<string, unknown>;
+  error?: string;
+}
+
+interface UploadJob extends UploadJobSnapshot {
+  promise: Promise<void>;
+  listener?: Progress;
 }
 
 export type Progress = (sent: number, total: number) => void | Promise<void>;
@@ -173,6 +195,8 @@ export class YouTubeService {
   readonly #apiBase: string;
   readonly #dir: string;
   #pending: PendingAuth | null = null;
+  #refreshing: Promise<string> | null = null;
+  readonly #jobs = new Map<string, UploadJob>();
 
   constructor(o: YouTubeServiceOptions = {}) {
     this.#o = o;
@@ -221,26 +245,44 @@ export class YouTubeService {
     }
   }
 
+  /** Write via temp file + rename so a crash never leaves a torn token file. */
   async #writeToken(t: StoredToken): Promise<void> {
     await Deno.mkdir(this.#dir, { recursive: true });
-    await Deno.writeTextFile(this.tokenPath, JSON.stringify(t, null, 2));
+    const tmp = `${this.tokenPath}.${crypto.randomUUID()}.tmp`;
+    try {
+      await Deno.writeTextFile(tmp, JSON.stringify(t, null, 2));
+      await Deno.rename(tmp, this.tokenPath);
+    } catch (e) {
+      await Deno.remove(tmp).catch(() => {});
+      throw e;
+    }
   }
 
-  /** Valid access token, refreshed when it expires within 60 s or on `force`. */
+  /**
+   * Valid access token, refreshed when it expires within 60 s or on `force`
+   * (after a 401). Concurrent callers share one refresh.
+   */
   async accessToken(force = false): Promise<string> {
+    if (this.#refreshing) return await this.#refreshing;
     const t = await this.#readToken();
     if (!t) {
       throw new Error("YouTube is not connected yet. Call youtube_auth first.");
     }
     if (!force && t.expiry_date - 60_000 > this.#now()) return t.access_token;
-    const fresh = await refreshToken(
-      this.#fetch,
-      await this.#secret(),
-      t,
-      this.#now(),
-    );
-    await this.#writeToken(fresh);
-    return fresh.access_token;
+    if (this.#refreshing) return await this.#refreshing;
+    this.#refreshing = (async () => {
+      const fresh = await refreshToken(
+        this.#fetch,
+        await this.#secret(),
+        t,
+        this.#now(),
+      );
+      await this.#writeToken(fresh);
+      return fresh.access_token;
+    })().finally(() => {
+      this.#refreshing = null;
+    });
+    return await this.#refreshing;
   }
 
   // -- Auth -------------------------------------------------------------------
@@ -263,7 +305,7 @@ export class YouTubeService {
       const secret = await this.#secret();
       const { verifier, challenge } = await pkcePair();
       const stateParam = crypto.randomUUID();
-      const listener = listenLoopback(stateParam);
+      const listener = listenLoopback(stateParam, this.#o.authTimeoutMs);
       const url = buildAuthUrl(
         secret,
         listener.redirectUri,
@@ -431,8 +473,10 @@ export class YouTubeService {
       if (a.notifySubscribers === false) {
         url.searchParams.set("notifySubscribers", "false");
       }
+      let force = false;
       for (let attempt = 0; attempt < 5; attempt++) {
-        const token = await this.accessToken(attempt > 0);
+        const token = await this.accessToken(force);
+        force = false;
         const res = await this.#fetch(url, {
           method: "POST",
           headers: {
@@ -446,7 +490,10 @@ export class YouTubeService {
         const location = res.headers.get("Location");
         const text = await res.text();
         if (res.ok && location) return location;
-        if (res.status === 401 && attempt === 0) continue;
+        if (res.status === 401 && attempt === 0) {
+          force = true;
+          continue;
+        }
         if ([500, 502, 503, 504].includes(res.status)) {
           await (this.#o.sleep ??
             ((ms) => new Promise((r) => setTimeout(r, ms))))(
@@ -502,6 +549,74 @@ export class YouTubeService {
     };
   }
 
+  // -- Background upload jobs ------------------------------------------------
+  // Large uploads outlive MCP client timeouts, so they run as jobs inside this
+  // server process; tools wait a bounded time and report the job id.
+
+  async startUpload(a: UploadArgs): Promise<string> {
+    validateMetadata(a);
+    const info = await Deno.stat(a.path).catch(() => null);
+    if (!info?.isFile) throw new Error(`Video file not found: ${a.path}`);
+    const jobId = `up-${crypto.randomUUID().slice(0, 8)}`;
+    const job: UploadJob = {
+      jobId,
+      state: "running",
+      path: a.path,
+      title: a.title,
+      sent: 0,
+      total: 0,
+      percent: 0,
+      startedAt: new Date(this.#now()).toISOString(),
+      promise: Promise.resolve(),
+    };
+    job.promise = this.upload(a, async (sent, total) => {
+      job.sent = sent;
+      job.total = total;
+      job.percent = Math.floor((sent / total) * 100);
+      await job.listener?.(sent, total);
+    }).then(
+      (result) => {
+        job.state = "done";
+        job.result = result;
+      },
+      (e) => {
+        job.state = "failed";
+        job.error = (e as Error).message;
+      },
+    );
+    this.#jobs.set(jobId, job);
+    return jobId;
+  }
+
+  /**
+   * Wait up to `waitMs` for the job, forwarding progress to `listener` while
+   * waiting. Unknown id → throws.
+   */
+  async waitUpload(
+    jobId: string,
+    waitMs: number,
+    listener?: Progress,
+  ): Promise<UploadJobSnapshot> {
+    const job = this.#jobs.get(jobId);
+    if (!job) throw new Error(`Unknown upload job ${jobId}.`);
+    job.listener = listener;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        job.promise,
+        new Promise((r) => (timer = setTimeout(r, waitMs))),
+      ]);
+    } finally {
+      clearTimeout(timer);
+      job.listener = undefined;
+    }
+    return snapshot(job);
+  }
+
+  listUploads(): UploadJobSnapshot[] {
+    return [...this.#jobs.values()].map(snapshot);
+  }
+
   async setThumbnail(videoId: string, path: string): Promise<void> {
     const bytes = await Deno.readFile(path).catch(() => {
       throw new Error(`Thumbnail not found: ${path}`);
@@ -543,44 +658,91 @@ export class YouTubeService {
         `Video ${a.videoId} not found on the authorized channel.`,
       );
     }
-    const s = cur.snippet;
-    const snippet = stripUndefined({
-      title: a.title ?? s.title,
-      description: a.description ?? s.description,
-      tags: a.tags ?? s.tags,
-      categoryId: a.categoryId ?? s.categoryId,
-      defaultLanguage: a.defaultLanguage ?? s.defaultLanguage,
-      defaultAudioLanguage: s.defaultAudioLanguage,
-    });
-    const st = cur.status;
-    const privacyStatus = a.publishAt
-      ? "private"
-      : a.privacyStatus ?? st.privacyStatus;
-    const status = stripUndefined({
-      privacyStatus,
-      // Keep an existing schedule only while the video stays private.
-      publishAt: a.publishAt ??
-        (privacyStatus === "private" ? st.publishAt : undefined),
-      embeddable: a.embeddable ?? st.embeddable,
-      license: st.license,
-      publicStatsViewable: st.publicStatsViewable,
-      selfDeclaredMadeForKids: a.madeForKids ?? st.selfDeclaredMadeForKids ??
-        st.madeForKids,
-    });
-    const updated = await this.#api<
-      {
-        id: string;
-        snippet?: Record<string, unknown>;
-        status?: Record<string, unknown>;
+    const snippetChanged = [
+      a.title,
+      a.description,
+      a.tags,
+      a.categoryId,
+      a.defaultLanguage,
+    ].some((v) => v !== undefined);
+    const statusChanged = [
+      a.privacyStatus,
+      a.publishAt,
+      a.madeForKids,
+      a.embeddable,
+      a.license,
+      a.containsSyntheticMedia,
+    ].some((v) => v !== undefined);
+    if (
+      !snippetChanged && !statusChanged && !a.thumbnailPath && !a.playlistId
+    ) {
+      throw new Error("Nothing to change: pass at least one field.");
+    }
+    const notes: string[] = [];
+    let updated: {
+      id?: string;
+      snippet?: Record<string, unknown>;
+      status?: Record<string, unknown>;
+    } = { id: a.videoId, snippet: cur.snippet, status: cur.status };
+    // Only the parts that change are sent: an update that includes `status`
+    // rewrites every status field (omitted embeddable becomes false, per
+    // docs/videos#status.embeddable), so untouched parts are left alone.
+    if (snippetChanged || statusChanged) {
+      const body: Record<string, unknown> = { id: a.videoId };
+      const parts: string[] = [];
+      if (snippetChanged) {
+        const s = cur.snippet;
+        parts.push("snippet");
+        body.snippet = stripUndefined({
+          title: a.title ?? s.title,
+          description: a.description ?? s.description,
+          tags: a.tags ?? s.tags,
+          categoryId: a.categoryId ?? s.categoryId,
+          defaultLanguage: a.defaultLanguage ?? s.defaultLanguage,
+          defaultAudioLanguage: s.defaultAudioLanguage,
+        });
       }
-    >(
-      "PUT",
-      "/youtube/v3/videos",
-      {
-        query: { part: "snippet,status" },
-        json: { id: a.videoId, snippet, status },
-      },
-    );
+      if (statusChanged) {
+        parts.push("status");
+        // Carry over every writable field; drop output-only ones.
+        const {
+          uploadStatus: _u,
+          failureReason: _f,
+          rejectionReason: _r,
+          madeForKids: derivedKids,
+          ...st
+        } = cur.status;
+        const privacyStatus = a.publishAt
+          ? "private"
+          : a.privacyStatus ?? st.privacyStatus;
+        body.status = stripUndefined({
+          ...st,
+          privacyStatus,
+          // Keep an existing schedule only while the video stays private.
+          publishAt: a.publishAt ??
+            (privacyStatus === "private" ? st.publishAt : undefined),
+          embeddable: a.embeddable ?? st.embeddable,
+          license: a.license ?? st.license,
+          selfDeclaredMadeForKids: a.madeForKids ??
+            st.selfDeclaredMadeForKids ?? derivedKids,
+          containsSyntheticMedia: a.containsSyntheticMedia ??
+            st.containsSyntheticMedia,
+        });
+        if (
+          a.containsSyntheticMedia === undefined &&
+          st.containsSyntheticMedia === undefined
+        ) {
+          notes.push(
+            "videos.list does not return containsSyntheticMedia, so it could not be carried over; if this video had the AI/synthetic-media disclosure, call again with containsSyntheticMedia:true.",
+          );
+        }
+      }
+      updated = await this.#api(
+        "PUT",
+        "/youtube/v3/videos",
+        { query: { part: parts.join(",") }, json: body },
+      );
+    }
     const warnings: string[] = [];
     if (a.thumbnailPath) {
       await this.setThumbnail(a.videoId, a.thumbnailPath).catch((e) =>
@@ -598,6 +760,7 @@ export class YouTubeService {
       privacyStatus: updated.status?.privacyStatus,
       publishAt: updated.status?.publishAt,
       warnings: warnings.length ? warnings : undefined,
+      notes: notes.length ? notes : undefined,
     };
   }
 
@@ -681,6 +844,11 @@ export class YouTubeService {
       nextPageToken: items.nextPageToken,
     });
   }
+}
+
+function snapshot(j: UploadJob): UploadJobSnapshot {
+  const { promise: _p, listener: _l, ...rest } = j;
+  return stripUndefined({ ...rest });
 }
 
 function stripUndefined<T extends Record<string, unknown>>(o: T): T {

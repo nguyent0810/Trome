@@ -31,7 +31,7 @@ const INSTRUCTIONS =
   `Trome is the user's own browser (Firefox-based), running with their real profile and logins, not headless.
 Workflow: trome_tabs {action:"open", url} → instanceId (opens in Claude's own minimized window, so the user's screen and focus are untouched) → trome_read {what:"text"} (Markdown with element fingerprints) → trome_click / trome_type / trome_press / trome_upload with those fingerprints → trome_wait_for → trome_screenshot to check.
 Typing uses real trusted key events. Upload files by absolute path (trome_upload), never by reading the file.
-Sidebar chat apps: trome_apps. YouTube uploads: youtube_auth once, then youtube_upload. TikTok and other sites: drive the web page with the generic tools, reading the page as you go.
+Sidebar chat apps: trome_apps. YouTube uploads: youtube_auth once, then youtube_upload (background job; poll youtube_upload_status). TikTok and other sites: drive the web page with the generic tools, reading the page as you go.
 If a tool says Trome is unreachable, ask the user to open Trome and enable "Claude điều khiển Trome" in about:hub#/trome.`;
 
 /** Opens Google's consent page in the user's window (they must interact). */

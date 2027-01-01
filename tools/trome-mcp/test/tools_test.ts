@@ -7,6 +7,12 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { ALL_TOOLS } from "../server.ts";
 import { call, harness, lastRequest, PNG_B64 } from "./helpers.ts";
+import { CONTRACT_ROUTES, existingRoutes, findRoute } from "./route_table.ts";
+
+const OS_SERVER = new URL(
+  "../../../browser-features/modules/modules/os-server/",
+  import.meta.url,
+);
 
 type Expect = {
   method: string;
@@ -61,6 +67,11 @@ const CASES: Array<[string, Record<string, unknown>, Expect]> = [
       focus: true,
     },
   }],
+  ["trome_tabs", { action: "attach", browserId: "7", overlay: true }, {
+    method: "POST",
+    path: "/tabs/attach",
+    body: { browserId: "7", overlay: true },
+  }],
   ["trome_tabs", { action: "attach", browserId: "7" }, {
     method: "POST",
     path: "/tabs/attach",
@@ -74,9 +85,8 @@ const CASES: Array<[string, Record<string, unknown>, Expect]> = [
   ["trome_tabs", { action: "back", instanceId: I }, {
     method: "POST",
     path: `${P}/evaluate`,
-    body: { script: "setTimeout(() => history.back(), 0); true" },
+    body: { script: "setTimeout(() => history.back(), 0); return true;" },
   }],
-  ["trome_tabs", { action: "info", instanceId: I }, { method: "GET", path: P }],
   ["trome_tabs", { action: "close", instanceId: I }, {
     method: "POST",
     path: `${P}/close`,
@@ -350,7 +360,7 @@ const CASES: Array<[string, Record<string, unknown>, Expect]> = [
   ["trome_scroll", { instanceId: I, dy: 500 }, {
     method: "POST",
     path: `${P}/evaluate`,
-    body: { script: "window.scrollBy(0, 500); [scrollX, scrollY]" },
+    body: { script: "window.scrollBy(0, 500); return [scrollX, scrollY];" },
   }],
   [
     "trome_drag",
@@ -500,6 +510,14 @@ Deno.test("every tool maps to the right OS API request", async () => {
         !["trome_status", "trome_upload", "trome_fill_form"].includes(n),
     );
     assertEquals(untested, [], "tools without a mapping case");
+
+    // Every request must hit a route that exists in the browser sources or
+    // in the round-9 contract.
+    const routes = [...(await existingRoutes(OS_SERVER)), ...CONTRACT_ROUTES];
+    const unknown = h.fake.requests
+      .filter((r) => !findRoute(routes, r.method, r.path))
+      .map((r) => `${r.method} ${r.path}`);
+    assertEquals(unknown, [], "requests to routes that do not exist");
   } finally {
     await h.close();
   }
@@ -580,11 +598,20 @@ Deno.test("hidden scraper instances route to /scraper and close with DELETE", as
       action: "open_hidden",
       url: "https://a.test/",
     });
-    assertStringIncludes(res.content[0].text!, "scr-1");
+    assertStringIncludes(res.content[0].text!, '"instanceId":"hidden:scr-1"');
     assertEquals(lastRequest(h).path, "/scraper/instances/scr-1/navigate");
-    await call(h, "trome_read", { instanceId: "scr-1", what: "title" });
+    await call(h, "trome_read", { instanceId: "hidden:scr-1", what: "title" });
     assertEquals(lastRequest(h).path, "/scraper/instances/scr-1/title");
-    await call(h, "trome_tabs", { action: "close", instanceId: "scr-1" });
+    const el = await call(h, "trome_find", {
+      instanceId: "hidden:scr-1",
+      query: "element",
+      selector: "a",
+    });
+    assertEquals(el.isError, true);
+    await call(h, "trome_tabs", {
+      action: "close",
+      instanceId: "hidden:scr-1",
+    });
     assertEquals(lastRequest(h).method, "DELETE");
     assertEquals(lastRequest(h).path, "/scraper/instances/scr-1");
   } finally {
@@ -646,4 +673,134 @@ Deno.test("errors become isError results with guidance", async () => {
   } finally {
     await h.close();
   }
+});
+
+Deno.test("open_hidden deletes the frame when the first navigation fails", async () => {
+  const h = await harness((r) =>
+    r.path.endsWith("/navigate")
+      ? { status: 400, body: { error: "Invalid URL" } }
+      : undefined
+  );
+  try {
+    const res = await call(h, "trome_tabs", {
+      action: "open_hidden",
+      url: "https://a.test/",
+    });
+    assertEquals(res.isError, true);
+    assertEquals(lastRequest(h).method, "DELETE");
+    assertEquals(lastRequest(h).path, "/scraper/instances/scr-1");
+  } finally {
+    await h.close();
+  }
+});
+
+Deno.test("trome_tabs info uses /uri + /title, not the heavy instance info", async () => {
+  const h = await harness((r) => {
+    if (r.path.endsWith("/uri")) return { body: { uri: "https://x.test/" } };
+    if (r.path.endsWith("/title")) return { body: { title: "X" } };
+    return undefined;
+  });
+  try {
+    const res = await call(h, "trome_tabs", { action: "info", instanceId: I });
+    assertEquals(JSON.parse(res.content[0].text!), {
+      instanceId: I,
+      url: "https://x.test/",
+      title: "X",
+      hidden: false,
+    });
+    assert(
+      !h.fake.requests.some((r) => r.path === P),
+      "must not call GET /tabs/instances/:id",
+    );
+  } finally {
+    await h.close();
+  }
+});
+
+Deno.test("trome_evaluate returns the value, maps success:false to isError", async () => {
+  let reply: unknown = {
+    success: true,
+    result: { a: 1 },
+    resultType: "object",
+  };
+  const h = await harness((r) =>
+    r.path.endsWith("/evaluate") ? { body: reply } : undefined
+  );
+  try {
+    let res = await call(h, "trome_evaluate", {
+      instanceId: I,
+      script: "return {a:1}",
+    });
+    assertEquals(res.content[0].text, '{"a":1}');
+    reply = { success: false, error: "ReferenceError: x is not defined" };
+    res = await call(h, "trome_evaluate", {
+      instanceId: I,
+      script: "return x",
+    });
+    assertEquals(res.isError, true);
+    assertStringIncludes(res.content[0].text!, "ReferenceError");
+    reply = { success: true, resultType: "undefined" };
+    res = await call(h, "trome_evaluate", { instanceId: I, script: "1+1" });
+    assertStringIncludes(res.content[0].text!, "use `return");
+  } finally {
+    await h.close();
+  }
+});
+
+function pngOfSize(w: number, h: number): string {
+  const b = new Uint8Array(33);
+  b.set([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
+  const v = new DataView(b.buffer);
+  v.setUint32(16, w);
+  v.setUint32(20, h);
+  return btoa(String.fromCharCode(...b));
+}
+
+Deno.test("oversized screenshots become an error with slicing advice", async () => {
+  let img = pngOfSize(1280, 20000);
+  const h = await harness((r) =>
+    /screenshot/i.test(r.path)
+      ? { body: { image: `data:image/png;base64,${img}` } }
+      : undefined
+  );
+  try {
+    let res = await call(h, "trome_screenshot", {
+      instanceId: I,
+      kind: "full",
+    });
+    assertEquals(res.isError, true);
+    assertStringIncludes(res.content[0].text!, "1280x20000");
+    assertStringIncludes(res.content[0].text!, "region");
+    img = pngOfSize(1280, 800);
+    res = await call(h, "trome_screenshot", { instanceId: I });
+    assertEquals(res.content[0].type, "image");
+    img = PNG_B64 + "A".repeat(6 * 1024 * 1024);
+    res = await call(h, "trome_screenshot", { instanceId: I });
+    assertEquals(res.isError, true);
+    assertStringIncludes(res.content[0].text!, "MB");
+  } finally {
+    await h.close();
+  }
+});
+
+Deno.test("route table parser finds the real OS API routes", async () => {
+  const routes = await existingRoutes(OS_SERVER);
+  for (
+    const [m, p] of [
+      ["GET", "/health"],
+      ["POST", "/tabs/instances"],
+      ["GET", "/tabs/instances/x/ax-tree"],
+      ["POST", "/scraper/instances/x/evaluate"],
+      ["GET", "/workspaces/"],
+      ["POST", "/workspaces/w/switch"],
+      ["GET", "/browser/downloads"],
+    ]
+  ) {
+    assert(findRoute(routes, m, p), `${m} ${p}`);
+  }
+  assert(!findRoute(routes, "GET", "/scraper/instances/x/element"));
+  assert(
+    !findRoute(routes, "POST", "/tabs/instances/x/type"),
+    "type is new (contract only)",
+  );
 });

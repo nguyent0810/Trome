@@ -36,6 +36,9 @@ function fakeGoogle() {
   const state = {
     challenge: "",
     refreshCount: 0,
+    refreshDelayMs: 0,
+    initFailures: 0,
+    sessionGate: null as Promise<void> | null,
     invalidGrant: false,
     videoStatus: {
       privacyStatus: "public",
@@ -70,6 +73,9 @@ function fakeGoogle() {
           return Response.json({ error: "invalid_grant" }, { status: 400 });
         }
         state.refreshCount++;
+        if (state.refreshDelayMs) {
+          await new Promise((r) => setTimeout(r, state.refreshDelayMs));
+        }
         return Response.json({
           access_token: `refreshed-${state.refreshCount}`,
           expires_in: 3600,
@@ -94,6 +100,10 @@ function fakeGoogle() {
     if (!auth?.startsWith("Bearer ")) {
       return new Response("no auth", { status: 401 });
     }
+    if (k === "POST /upload/youtube/v3/videos" && state.initFailures > 0) {
+      state.initFailures--;
+      return new Response("busy", { status: 503 });
+    }
     if (k === "POST /upload/youtube/v3/videos") {
       total = Number(req.headers.get("x-upload-content-length"));
       uploaded = 0;
@@ -103,6 +113,7 @@ function fakeGoogle() {
       });
     }
     if (k === "PUT /session/1") {
+      if (state.sessionGate) await state.sessionGate;
       uploaded += buf.byteLength;
       if (uploaded < total) {
         return new Response(null, {
@@ -455,7 +466,122 @@ Deno.test("update: merges with current snippet/status, keeps embeddable", async 
       publicStatsViewable: true,
       selfDeclaredMadeForKids: false,
     });
+    assertStringIncludes(String(r.notes), "containsSyntheticMedia");
   });
+});
+
+Deno.test("update: snippet-only change sends only the snippet part", async () => {
+  await withYt(VALID, async (yt, g) => {
+    await yt.update({ videoId: "V9", description: "mới" });
+    const put = g.seen.find((s) => s.method === "PUT")!;
+    assertEquals(put.query, { part: "snippet" });
+    assertEquals(JSON.parse(put.text).status, undefined);
+  });
+});
+
+Deno.test("update: status change keeps containsSyntheticMedia when passed", async () => {
+  await withYt(VALID, async (yt, g) => {
+    const r = await yt.update({
+      videoId: "V9",
+      madeForKids: false,
+      containsSyntheticMedia: true,
+    });
+    const put = g.seen.find((s) => s.method === "PUT")!;
+    assertEquals(put.query, { part: "status" });
+    assertEquals(JSON.parse(put.text).status.containsSyntheticMedia, true);
+    assertEquals(r.notes, undefined);
+    await assertRejects(() => yt.update({ videoId: "V9" }), Error, "Nothing");
+  });
+});
+
+Deno.test("token: concurrent callers share one refresh; file written atomically", async () => {
+  await withYt(EXPIRED, async (yt, g, dir) => {
+    g.state.refreshDelayMs = 30;
+    const tokens = await Promise.all([
+      yt.accessToken(),
+      yt.accessToken(),
+      yt.accessToken(),
+    ]);
+    assertEquals(tokens, ["refreshed-1", "refreshed-1", "refreshed-1"]);
+    assertEquals(g.state.refreshCount, 1);
+    const files = [...Deno.readDirSync(dir)].map((e) => e.name).sort();
+    assertEquals(files, ["client_secret.json", "youtube-token.json"]);
+  });
+});
+
+Deno.test("upload: 5xx at session start retries without forcing a token refresh", async () => {
+  await withYt(VALID, async (yt, g, dir) => {
+    g.state.initFailures = 2;
+    const video = `${dir}/c.mp4`;
+    await Deno.writeFile(video, new Uint8Array(1000));
+    const r = await yt.upload({ path: video, title: "t" });
+    assertEquals(r.videoId, "VID1");
+    assertEquals(g.state.refreshCount, 0);
+  });
+});
+
+Deno.test("auth: consent listener closes itself after the timeout", async () => {
+  const g = fakeGoogle();
+  const dir = await setupDir(g.origin);
+  const yt = new YouTubeService({ dir, apiBase: g.origin, authTimeoutMs: 30 });
+  try {
+    const first = await yt.auth(0);
+    assertEquals(first.state, "pending");
+    const r = await yt.auth(1000);
+    assertEquals(r.state, "failed");
+    assertStringIncludes(r.error!, "10 minutes");
+    const redirect = new URL(first.url!).searchParams.get("redirect_uri")!;
+    await assertRejects(() => fetch(redirect));
+  } finally {
+    await g.close();
+    await Deno.remove(dir, { recursive: true });
+  }
+});
+
+Deno.test("youtube_upload runs as a job: returns jobId, then youtube_upload_status finishes it", async () => {
+  const g = fakeGoogle();
+  let open!: () => void;
+  g.state.sessionGate = new Promise((r) => (open = r));
+  const dir = await setupDir(g.origin, VALID);
+  const video = `${dir}/v.mp4`;
+  await Deno.writeFile(video, new Uint8Array(300 * 1024));
+  const h = await harness(undefined, {
+    youtube: { dir, apiBase: g.origin, chunkSize: 256 * 1024 },
+  });
+  try {
+    const first = await h.client.callTool({
+      name: "youtube_upload",
+      arguments: { path: video, title: "t", waitSeconds: 0 },
+    }) as { content: Array<{ text: string }> };
+    const run = JSON.parse(first.content[0].text);
+    assertEquals(run.state, "running");
+    assert(String(run.jobId).startsWith("up-"));
+    const list = await h.client.callTool({
+      name: "youtube_upload_status",
+      arguments: {},
+    }) as {
+      content: Array<{ text: string }>;
+    };
+    assertStringIncludes(list.content[0].text, run.jobId);
+    open();
+    const done = await h.client.callTool({
+      name: "youtube_upload_status",
+      arguments: { jobId: run.jobId, waitSeconds: 10 },
+    }) as { content: Array<{ text: string }> };
+    const out = JSON.parse(done.content[0].text);
+    assertEquals(out.state, "done");
+    assertEquals(out.videoId, "VID1");
+    const missing = await h.client.callTool({
+      name: "youtube_upload",
+      arguments: { path: `${dir}/none.mp4`, title: "t" },
+    }) as { isError?: boolean; content: Array<{ text: string }> };
+    assertEquals(missing.isError, true);
+    assertStringIncludes(missing.content[0].text, "not found");
+  } finally {
+    await h.close();
+    await g.close();
+    await Deno.remove(dir, { recursive: true });
+  }
 });
 
 Deno.test("list: channel → uploads playlist → videos", async () => {

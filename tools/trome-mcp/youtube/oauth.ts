@@ -115,14 +115,28 @@ export interface LoopbackListener {
 }
 
 /** Listen on 127.0.0.1:<random port> for Google's redirect. */
-export function listenLoopback(expectedState: string): LoopbackListener {
+export function listenLoopback(
+  expectedState: string,
+  timeoutMs = 10 * 60_000,
+): LoopbackListener {
   let resolve!: (code: string) => void;
   let reject!: (e: Error) => void;
   const code = new Promise<string>((res, rej) => {
     resolve = res;
     reject = rej;
   });
-  code.catch(() => {}); // observed later by the caller
+  // The caller closes the listener once `code` settles, so an abandoned
+  // consent page does not keep a port open forever.
+  const timer = setTimeout(
+    () =>
+      reject(
+        new Error(
+          "Consent was not completed within 10 minutes. Call youtube_auth again.",
+        ),
+      ),
+    timeoutMs,
+  );
+  code.finally(() => clearTimeout(timer)).catch(() => {});
   const server = Deno.serve(
     { hostname: "127.0.0.1", port: 0, onListen: () => {} },
     (req) => {
@@ -162,6 +176,7 @@ export function listenLoopback(expectedState: string): LoopbackListener {
     redirectUri: `http://127.0.0.1:${addr.port}`,
     code,
     close: async () => {
+      clearTimeout(timer);
       reject(new Error("Consent flow cancelled."));
       await server.shutdown();
     },

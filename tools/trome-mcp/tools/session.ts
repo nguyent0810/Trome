@@ -8,7 +8,7 @@
 // floorp_manage_workspaces (MPL-2.0) and extended with Trome's Claude window.
 
 import { z } from "zod";
-import { TromeError } from "../client/os_client.ts";
+import { hiddenId, isHiddenId, TromeError } from "../client/os_client.ts";
 import { json, text } from "../format/content.ts";
 import {
   compact,
@@ -103,7 +103,9 @@ const tabs = defineTool({
     overlay: z
       .boolean()
       .optional()
-      .describe("For open: show the 'being automated' overlay (default off)."),
+      .describe(
+        "For open/attach: show the 'being automated' overlay (default off).",
+      ),
     enabled: z.boolean().optional().describe("For keep_alive."),
     focus,
   },
@@ -138,20 +140,30 @@ const tabs = defineTool({
           "POST",
           "/scraper/instances",
         );
-        client.rememberScraper(res.instanceId);
+        const id = hiddenId(res.instanceId);
         if (a.url) {
-          await client.request(
-            "POST",
-            client.instancePath(res.instanceId, "/navigate"),
-            { body: { url: a.url } },
-          );
+          try {
+            await client.request("POST", client.instancePath(id, "/navigate"), {
+              body: { url: a.url },
+            });
+          } catch (e) {
+            // Do not leak the hidden frame when the first navigation fails.
+            await client.request("DELETE", client.instancePath(id)).catch(
+              () => {},
+            );
+            throw e;
+          }
         }
-        return json({ instanceId: res.instanceId, hidden: true });
+        return json({ instanceId: id, hidden: true });
       }
       case "attach":
         return json(
           await client.request("POST", "/tabs/attach", {
-            body: { browserId: need(a.browserId, "browserId") },
+            body: compact({
+              browserId: need(a.browserId, "browserId"),
+              overlay: a.overlay,
+              keepAlive: a.keepAlive,
+            }),
           }),
         );
       case "navigate": {
@@ -170,40 +182,46 @@ const tabs = defineTool({
         // No dedicated route: run it in the page after the reply is sent.
         await client.request("POST", client.instancePath(id, "/evaluate"), {
           body: {
-            script: `setTimeout(() => ${HISTORY_NAV[a.action]}, 0); true`,
+            script: `setTimeout(() => ${
+              HISTORY_NAV[a.action]
+            }, 0); return true;`,
           },
         });
         return text(`${a.action} requested for ${id}.`);
       }
       case "info": {
         const id = need(a.instanceId, "instanceId");
-        if (client.isScraper(id)) {
-          const [uri, title] = await Promise.all([
-            client.request("GET", client.instancePath(id, "/uri")),
-            client.request("GET", client.instancePath(id, "/title")),
-          ]);
-          return json({
-            ...(uri as object),
-            ...(title as object),
-            hidden: true,
-          });
-        }
-        return json(await client.request("GET", client.instancePath(id)));
+        // Not GET /tabs/instances/:id: that also returns full HTML and a
+        // screenshot (TabManagerServices.getInstanceInfo).
+        const [uri, title] = await Promise.all([
+          client.request<{ uri?: string | null }>(
+            "GET",
+            client.instancePath(id, "/uri"),
+          ),
+          client.request<{ title?: string | null }>(
+            "GET",
+            client.instancePath(id, "/title"),
+          ),
+        ]);
+        return json({
+          instanceId: id,
+          url: uri?.uri ?? null,
+          title: title?.title ?? null,
+          hidden: isHiddenId(id),
+        });
       }
       case "close": {
         const id = need(a.instanceId, "instanceId");
-        if (client.isScraper(id)) {
+        if (isHiddenId(id)) {
           await client.request("DELETE", client.instancePath(id));
         } else {
           await client.request("POST", client.instancePath(id, "/close"));
         }
-        client.forgetInstance(id);
         return text(`Closed ${id}.`);
       }
       case "release": {
         const id = need(a.instanceId, "instanceId");
         await client.request("DELETE", client.instancePath(id));
-        client.forgetInstance(id);
         return text(`Released ${id}; the tab stays open.`);
       }
       case "keep_alive": {
