@@ -38,6 +38,7 @@ import {
   unloadsOnMemoryPressure,
 } from "../utils/panel-lifecycle.ts";
 import { markPanelHostActive } from "../utils/web-panel-activity.ts";
+import { heldPanels, isPanelHeld } from "../utils/held-panels.ts";
 import {
   DEFAULT_PUSH_SLEEP_MINUTES,
   isPushWake,
@@ -165,6 +166,21 @@ export class CPanelSidebar {
         },
       };
       Services.prefs.addObserver(PUSH_SLEEP_MINUTES_PREF, pushSleepObserver);
+      // A held panel (the OS API works in it) does not sleep: holding cancels
+      // its countdown, releasing a hidden one starts it again.
+      let previousHeld: ReadonlySet<string> = new Set();
+      createEffect(() => {
+        const now = heldPanels();
+        for (const id of now) {
+          if (!previousHeld.has(id)) this.cancelIdleUnload(id);
+        }
+        for (const id of previousHeld) {
+          if (!now.has(id) && id !== selectedPanelId()) {
+            this.scheduleIdleUnload(id);
+          }
+        }
+        previousHeld = now;
+      });
       // A push for a sleeping app dots its button.
       const stopPushDots = watchPushDots(() => panelSidebarData());
 
@@ -293,13 +309,16 @@ export class CPanelSidebar {
       sidebarVisible: isPanelSidebarVisible(),
       windowHidden: this.windowHidden[0](),
     };
+    // Read up front: a panel loaded later must still follow a hold change.
+    const held = heldPanels();
     for (const panel of panelSidebarData()) {
       if (panel.type !== "web") continue;
       const host = this.getBrowserElement(panel.id);
       if (host) {
+        // A held panel stays active out of view (see held-panels.ts).
         markPanelHostActive(
           host as unknown as Element,
-          isPanelInView(panel.id, view),
+          isPanelInView(panel.id, view) || held.has(panel.id),
         );
       }
     }
@@ -404,7 +423,8 @@ export class CPanelSidebar {
     setIsPanelSidebarHoverPreview(false);
     setIsPanelSidebarHoverOpen(false);
     setSelectedPanelId(null);
-    if (panelId && panelSidebarConfig().autoUnload) {
+    // A held panel (the OS API works in it) stays loaded when closed.
+    if (panelId && panelSidebarConfig().autoUnload && !isPanelHeld(panelId)) {
       this.unloadPanel(panelId);
     }
   }
@@ -452,6 +472,7 @@ export class CPanelSidebar {
 
   /** How long this hidden panel stays loaded; 0 keeps it. */
   private hiddenUnloadDelay(panelId: string): number {
+    if (isPanelHeld(panelId)) return 0;
     return hiddenUnloadMs(
       this.getPanelData(panelId),
       selectedPanelId(),
@@ -515,7 +536,7 @@ export class CPanelSidebar {
   public unloadIdlePanelsNow(): void {
     for (const panel of panelSidebarData()) {
       if (
-        this.isPanelLoaded(panel.id) &&
+        this.isPanelLoaded(panel.id) && !isPanelHeld(panel.id) &&
         mayFreeOnLowMemory(panel, selectedPanelId())
       ) {
         this.unloadBackgroundPanel(panel.id);

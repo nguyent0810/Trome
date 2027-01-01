@@ -42,8 +42,13 @@ type Notice =
   | "saveFailed"
   | "windowFailed";
 
-/** A server turned on needs a moment before it answers. */
-const RECHECK_AFTER_MS = 800;
+/**
+ * A server turned on (or restarted with a new token) needs a moment before
+ * it answers: read the status again up to RECHECKS times, RECHECK_EVERY_MS
+ * apart, stopping once it reads "running" or "off".
+ */
+const RECHECKS = 5;
+const RECHECK_EVERY_MS = 1000;
 
 export function ClaudeSection() {
   const { t } = useTranslation();
@@ -52,10 +57,12 @@ export function ClaudeSection() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const recheck = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<ClaudeServerStatus> => {
     const next = await readClaudeSettings();
     setSettings(next);
-    setStatus(await readServerStatus(next));
+    const nextStatus = await readServerStatus(next);
+    setStatus(nextStatus);
+    return nextStatus;
   }, []);
 
   useEffect(() => {
@@ -69,10 +76,17 @@ export function ClaudeSection() {
 
   const refreshSoon = useCallback(() => {
     if (recheck.current !== null) clearTimeout(recheck.current);
-    recheck.current = setTimeout(() => {
-      recheck.current = null;
-      refresh().catch(() => {});
-    }, RECHECK_AFTER_MS);
+    let left = RECHECKS;
+    const next = () => {
+      recheck.current = setTimeout(async () => {
+        recheck.current = null;
+        left--;
+        const read = await refresh().catch(() => null);
+        const settled = read?.kind === "running" || read?.kind === "off";
+        if (!settled && left > 0) next();
+      }, RECHECK_EVERY_MS);
+    };
+    next();
   }, [refresh]);
 
   const toggle = useCallback(async (id: ClaudeSwitchId, value: boolean) => {
@@ -119,7 +133,7 @@ export function ClaudeSection() {
     const inputId = `trome-claude-${id}`;
     const descriptionId = `${inputId}-description`;
     return (
-      <div className={styles.row}>
+      <div className={`${styles.row} ${tromeStyles.claudeRow}`}>
         <div>
           <label htmlFor={inputId} className={tromeStyles.label}>
             {t(`trome.claude.${id}.label`)}
@@ -144,7 +158,7 @@ export function ClaudeSection() {
     ? t(`trome.claude.status.${status.kind}`, { port: status.port })
     : t("trome.claude.status.checking");
   const codeCommand = settings
-    ? claudeCodeCommand(settings.denoPath, settings.serverEntry)
+    ? claudeCodeCommand(settings.denoPath, settings.serverEntry, settings.port)
     : "";
 
   return (
@@ -156,7 +170,7 @@ export function ClaudeSection() {
       </CardHeader>
       <CardContent className={tromeStyles.items}>
         {switchRow("osEnabled")}
-        <div className={styles.row}>
+        <div className={`${styles.row} ${tromeStyles.claudeRow}`}>
           <div>
             <span className={tromeStyles.label}>
               {t("trome.claude.status.label")}
@@ -199,7 +213,11 @@ export function ClaudeSection() {
               onClick={() =>
                 settings &&
                 copy(
-                  claudeDesktopConfig(settings.denoPath, settings.serverEntry),
+                  claudeDesktopConfig(
+                    settings.denoPath,
+                    settings.serverEntry,
+                    settings.port,
+                  ),
                   "copiedDesktop",
                 )}
             >
@@ -212,7 +230,7 @@ export function ClaudeSection() {
             )}
           </div>
         </div>
-        <div className={styles.row}>
+        <div className={`${styles.row} ${tromeStyles.claudeRow}`}>
           <div>
             <span className={tromeStyles.label}>
               {t("trome.claude.token.label")}

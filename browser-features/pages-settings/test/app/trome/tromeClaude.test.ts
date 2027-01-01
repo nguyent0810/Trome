@@ -53,8 +53,18 @@ function testClaudeCodeCommand(): void {
       "C:\\deno\\deno.exe",
       "C:\\Floorp\\tools\\trome-mcp\\main.ts",
     ),
-    'claude mcp add --scope user trome -- "C:\\deno\\deno.exe" run -A "C:\\Floorp\\tools\\trome-mcp\\main.ts"',
-    "user-scope command with quoted paths",
+    "claude mcp add --scope user trome -- 'C:\\deno\\deno.exe' run -A 'C:\\Floorp\\tools\\trome-mcp\\main.ts'",
+    "user-scope command, single-quoted for PowerShell and POSIX shells",
+  );
+  assertEquals(
+    claudeCodeCommand("C:\\d.exe", "C:\\m.ts", 5175),
+    "claude mcp add --scope user trome --env TROME_OS_PORT=5175 -- 'C:\\d.exe' run -A 'C:\\m.ts'",
+    "a port other than 58261 goes in as TROME_OS_PORT, after the name",
+  );
+  assertEquals(
+    claudeCodeCommand("C:\\it's\\d.exe", "m.ts"),
+    "claude mcp add --scope user trome -- 'C:\\it''s\\d.exe' run -A 'm.ts'",
+    "a quote in a path is doubled",
   );
   assert(DEFAULT_DENO_PATH.endsWith("\\deno.exe"), "default deno");
   assert(
@@ -75,6 +85,16 @@ function testClaudeDesktopConfig(): void {
     "claude_desktop_config.json block",
   );
   assert(text.includes('"C:\\\\d.exe"'), "backslashes escaped in JSON");
+  assertEquals(
+    JSON.parse(claudeDesktopConfig("d", "m", 5175)).mcpServers.trome.env
+      .TROME_OS_PORT,
+    "5175",
+    "another port goes in env",
+  );
+  assert(
+    !("env" in JSON.parse(text).mcpServers.trome),
+    "no env on the default port",
+  );
 }
 
 function testDefaultsAndToken(): void {

@@ -21,8 +21,10 @@ export interface TromeApp {
   unreadDot: boolean;
   poppedOut: boolean;
   sleeping: boolean;
-  /** Shown in the sidebar now. */
+  /** Shown in the sidebar now (in the user's most recent window). */
   selected: boolean;
+  /** Held awake for an attached OS API instance. */
+  held: boolean;
 }
 
 export type TromeMuteUntil = "hour" | "morning" | "forever" | "off";
@@ -53,6 +55,7 @@ export interface RailEntryDetails {
   mutedUntil: number | null;
   poppedOut: boolean;
   selected: boolean;
+  held?: boolean;
 }
 
 export type RailWindow = Window & {
@@ -76,6 +79,10 @@ export type RailWindow = Window & {
   ) => XULBrowserElement | null;
   floorpPanelSidebarLoad?: (panelId: string) => boolean;
   floorpPanelSidebarSleep?: (panelId: string) => boolean;
+  floorpPanelSidebarHold?: (panelId: string, on: boolean) => boolean;
+  floorpPanelSidebarIsHeld?: (panelId: string) => boolean;
+  /** The window that preloads kept chat apps (panel-sidebar/index.ts). */
+  floorpPanelPreloadOwner?: boolean;
 };
 
 /** Options of `TabManagerServices.attachToBrowser` (agent A1's contract). */
@@ -93,14 +100,23 @@ export interface TabAttacher {
 }
 
 /** Where the routes find windows, services and prefs; tests replace parts. */
+export interface ChromeEvalOptions {
+  /** Wrap the code in an async function: top-level `await`, `return`. */
+  async?: boolean;
+}
+
 export interface TromeRouteDeps {
-  railWindow(): RailWindow | null;
+  /**
+   * Ordinary browser windows with an app bar, the most recently used first:
+   * never the Claude window, a pop-out window or a web panel's own window.
+   */
+  railWindows(): RailWindow[];
   claudeWindowId(): string | null;
   tabManager(): TabAttacher;
   boolPref(name: string, fallback: boolean): boolean;
   intPref(name: string, fallback: number): number;
   /** Runs privileged JavaScript; the route checks the pref first. */
-  chromeEval(code: string): Promise<unknown>;
+  chromeEval(code: string, options?: ChromeEvalOptions): Promise<unknown>;
   /** How long `attach` waits for a sleeping app to load (ms). */
   attachLoadTimeoutMs: number;
 }

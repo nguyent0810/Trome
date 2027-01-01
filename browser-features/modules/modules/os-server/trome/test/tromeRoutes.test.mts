@@ -2,24 +2,41 @@
 // @colocated-env browser
 
 /**
- * The `/trome` routes, called through a real Router. First against a fake
- * app bar (validation, errors, chrome-eval gate), then against this test
- * window's real sidebar with a web panel on a local page: list, open, load
- * out of view and attach (TabManagerServices.attachToBrowser is agent A1's;
- * a shim stands in where the build lacks it), mute, sleep, focus, and the
- * "trome-unread-changed" notification.
+ * The `/trome` routes, called through a real Router. First against fake app
+ * bars (validation, errors, window choice, merge, chrome-eval), then against
+ * this test window's real sidebar with a container web panel on a local
+ * page and auto-unload on: list, load out of view and attach
+ * (TabManagerServices.attachToBrowser is agent A1's; a shim stands in where
+ * the build lacks it), the hold that keeps it awake until the instance
+ * ends, open, mute, focus, sleep, and "trome-unread-changed".
  */
 
 import { createApi, Router } from "../../router.sys.mts";
 import type { Context } from "../../router.sys.mts";
-import { registerTromeRoutes, toTromeApp } from "../routes.sys.mts";
+import {
+  capResult,
+  MAX_EVAL_RESULT_CHARS,
+  mergeApps,
+  registerTromeRoutes,
+  toTromeApp,
+} from "../routes.sys.mts";
 import {
   defaultTromeDeps,
+  describeError,
   evalInChrome,
   findRailWindow,
+  findRailWindows,
+  heldInstances,
   toJsonSafe,
+  windowForApp,
+  wrapAsync,
 } from "../host.sys.mts";
-import { CHROME_EVAL_PREF } from "../defines.ts";
+import {
+  CHROME_EVAL_PREF,
+  CLAUDE_WINDOW_ATTR,
+  OS_INSTANCE_DESTROYED_TOPIC,
+  UNREAD_CHANGED_TOPIC,
+} from "../defines.ts";
 import type {
   AttachOptions,
   RailEntryDetails,
@@ -71,7 +88,12 @@ async function call(
   };
 }
 
-const entry = (id: string, extra: Partial<RailEntryDetails> = {}) => ({
+const json = (value: unknown) => JSON.stringify(value);
+
+const entry = (
+  id: string,
+  extra: Partial<RailEntryDetails> = {},
+): RailEntryDetails => ({
   id,
   url: "https://chat.example/",
   title: "",
@@ -84,11 +106,15 @@ const entry = (id: string, extra: Partial<RailEntryDetails> = {}) => ({
   mutedUntil: null,
   poppedOut: false,
   selected: false,
+  held: false,
   ...extra,
 });
 
 /** A fake app bar that records what the routes ask of it. */
-function fakeRail(apps: RailEntryDetails[]) {
+function fakeRail(
+  apps: RailEntryDetails[],
+  extra: Partial<RailWindow> = {},
+) {
   const calls: string[] = [];
   const rail = {
     floorpPanelSidebarAppDetails: () => apps,
@@ -109,6 +135,12 @@ function fakeRail(apps: RailEntryDetails[]) {
     floorpPanelSidebarStopFocus: () => calls.push("focus:stop"),
     floorpPanelSidebarSleepAll: () => 2,
     floorpPanelSidebarSleepAllChats: () => 5,
+    floorpPanelSidebarContentBrowser: () => null,
+    floorpPanelSidebarLoad: (id: string) => {
+      calls.push(`load:${id}`);
+      return false;
+    },
+    ...extra,
   } as unknown as RailWindow;
   return { rail, calls };
 }
@@ -122,32 +154,106 @@ function testToTromeApp(): void {
   assertEquals(toTromeApp(entry("x")).sleeping, true, "not loaded sleeps");
   assertEquals(
     Object.keys(app).sort().join(),
-    "container,id,keepAlive,loaded,muted,mutedUntil,poppedOut,selected,sleeping,title,unreadCount,unreadDot,url",
-    "contract fields (plus mutedUntil, selected)",
+    "container,held,id,keepAlive,loaded,muted,mutedUntil,poppedOut,selected,sleeping,title,unreadCount,unreadDot,url",
+    "contract fields (plus mutedUntil, selected, held)",
   );
+}
+
+function testMergeApps(): void {
+  const recent = [entry("zalo", { selected: true }), entry("mail")];
+  const owner = [
+    entry("zalo", { loaded: true, unreadCount: 4, title: "(4) Zalo" }),
+    entry("mail", { held: true }),
+  ];
+  const merged = mergeApps([recent, owner]);
+  assertEquals(merged[0].loaded, true, "loaded in any window");
+  assertEquals(merged[0].unreadCount, 4, "count from the loaded window");
+  assertEquals(merged[0].selected, true, "selected in the recent window");
+  assertEquals(merged[1].sleeping, true, "asleep everywhere");
+  assertEquals(merged[1].held, true, "held anywhere");
+  assertEquals(mergeApps([]).length, 0, "no windows");
+}
+
+function testWindowForApp(): void {
+  const browser = {} as XULBrowserElement;
+  const recent = fakeRail([]).rail;
+  const owner = fakeRail([], { floorpPanelPreloadOwner: true }).rail;
+  const loaded = fakeRail([], {
+    floorpPanelSidebarContentBrowser: (id: string) =>
+      id === "zalo" ? browser : null,
+  }).rail;
+  assertEquals(
+    windowForApp([recent, owner, loaded], "zalo"),
+    loaded,
+    "where it is loaded",
+  );
+  assertEquals(
+    windowForApp([recent, owner, loaded], "mail"),
+    owner,
+    "else the preload owner",
+  );
+  assertEquals(windowForApp([recent], "mail"), recent, "else most recent");
+}
+
+function testNeverTheClaudeWindow(): void {
+  const root = document.documentElement!;
+  assert(
+    findRailWindows().includes(window as unknown as RailWindow),
+    "this window has an app bar",
+  );
+  root.setAttribute(CLAUDE_WINDOW_ATTR, "true");
+  try {
+    assert(
+      !findRailWindows().includes(window as unknown as RailWindow),
+      "a Claude window is never driven",
+    );
+  } finally {
+    root.removeAttribute(CLAUDE_WINDOW_ATTR);
+  }
 }
 
 function testToJsonSafe(): void {
   assertEquals(toJsonSafe(undefined), null, "undefined");
-  assertEquals(
-    JSON.stringify(toJsonSafe({ a: [1, "b"] })),
-    '{"a":[1,"b"]}',
-    "plain data",
-  );
+  assertEquals(json(toJsonSafe({ a: [1, "b"] })), '{"a":[1,"b"]}', "data");
   assertEquals(toJsonSafe(10n), "10", "bigint");
   const cyclic: Record<string, unknown> = {};
   cyclic.self = cyclic;
   assertEquals(toJsonSafe(cyclic), "[object Object]", "cycles as text");
+  const err = toJsonSafe(new RangeError("too far")) as Record<string, unknown>;
+  assertEquals(err.name, "RangeError", "error name");
+  assertEquals(err.message, "too far", "error message");
+  const div = document.createElementNS("http://www.w3.org/1999/xhtml", "div");
+  div.textContent = "x".repeat(5000);
+  const node = toJsonSafe(div) as { nodeName: string; outerHTML: string };
+  assertEquals(node.nodeName.toLowerCase(), "div", "node name");
+  assert(node.outerHTML.length <= 2001, "outerHTML truncated");
+  assertEquals(
+    describeError({ name: "TypeError", message: "m", stack: "s" }),
+    "TypeError: m\ns",
+    "error-like from another compartment",
+  );
+  assertEquals(wrapAsync("return 1"), "(async () => {\nreturn 1\n})()", "wrap");
 }
 
-// -- Fake app bar -------------------------------------------------------------
+function testCapResult(): void {
+  assertEquals(json(capResult({ a: 1 })), '{"result":{"a":1}}', "small");
+  const big = capResult("y".repeat(MAX_EVAL_RESULT_CHARS + 10));
+  assertEquals(big.truncated, true, "flagged");
+  assertEquals(
+    (big.result as string).length,
+    MAX_EVAL_RESULT_CHARS,
+    "capped",
+  );
+}
+
+// -- Fake app bars ------------------------------------------------------------
 
 async function testErrorsAndValidation(): Promise<void> {
-  const none = makeRouter({ railWindow: () => null });
+  const none = makeRouter({ railWindows: () => [] });
   assertEquals((await call(none, "GET", "/trome/apps")).status, 503, "no bar");
 
   const { rail, calls } = fakeRail([entry("zalo")]);
-  const router = makeRouter({ railWindow: () => rail });
+  const router = makeRouter({ railWindows: () => [rail] });
   assertEquals(
     (await call(router, "POST", "/trome/apps/nope/open")).status,
     404,
@@ -173,11 +279,12 @@ async function testErrorsAndValidation(): Promise<void> {
     "mute:zalo:hour,unmute:zalo,focus:25,focus:stop",
     "what the bar was asked",
   );
+  const two = makeRouter({ railWindows: () => [rail, fakeRail([]).rail] });
   assertEquals(
-    (await call(router, "POST", "/trome/sleep-all", { includeChats: true }))
+    (await call(two, "POST", "/trome/sleep-all", { includeChats: true }))
       .body.count,
-    5,
-    "includeChats sleeps chat apps too",
+    10,
+    "includeChats, summed over windows",
   );
   assertEquals(
     (await call(router, "POST", "/trome/sleep-all")).body.count,
@@ -186,14 +293,51 @@ async function testErrorsAndValidation(): Promise<void> {
   );
 }
 
-async function testAttachWithoutA1(): Promise<void> {
-  const { rail } = fakeRail([entry("zalo")]);
-  const router = makeRouter({ railWindow: () => rail, tabManager: () => ({}) });
+async function testAttachFailsFast(): Promise<void> {
+  const { rail, calls } = fakeRail([entry("zalo")]);
+  const router = makeRouter({
+    railWindows: () => [rail],
+    tabManager: () => ({ attachToBrowser: () => "never" }),
+    attachLoadTimeoutMs: 20_000,
+  });
+  const started = Date.now();
+  const reply = await call(router, "POST", "/trome/apps/zalo/attach");
+  assertEquals(reply.status, 409, "a load that cannot start is a 409");
+  assert(Date.now() - started < 2000, "without waiting for the timeout");
+  assertEquals(calls.join(), "load:zalo", "asked to load");
+  const noA1 = makeRouter({
+    railWindows: () => [rail],
+    tabManager: () => ({}),
+  });
   assertEquals(
-    (await call(router, "POST", "/trome/apps/zalo/attach")).status,
+    (await call(noA1, "POST", "/trome/apps/zalo/attach")).status,
     501,
     "a build without attachToBrowser says so",
   );
+}
+
+async function testAttachPoppedOut(): Promise<void> {
+  const floating = { id: "floating" } as unknown as XULBrowserElement;
+  const { rail } = fakeRail(
+    [entry("zalo", { poppedOut: true, loaded: true })],
+    {
+      floorpPanelSidebarContentBrowser: () => floating,
+    },
+  );
+  const attached: unknown[] = [];
+  const router = makeRouter({
+    railWindows: () => [rail],
+    tabManager: () => ({
+      attachToBrowser: (browser: XULBrowserElement) => {
+        attached.push(browser);
+        return "pop-1";
+      },
+    }),
+  });
+  const reply = await call(router, "POST", "/trome/apps/zalo/attach");
+  assertEquals(reply.status, 200, "attached");
+  assertEquals(attached[0], floating, "to the floating window's page");
+  assert(!heldInstances().has("pop-1"), "nothing to hold in the sidebar");
 }
 
 async function testChromeEvalGate(): Promise<void> {
@@ -212,24 +356,32 @@ async function testChromeEvalGate(): Promise<void> {
   const chrome = await call(router, "POST", "/trome/chrome-eval", {
     code: "typeof gBrowser + ':' + typeof Services.prefs",
   });
-  assertEquals(
-    chrome.body.result,
-    "object:object",
-    "runs with the browser window as its global",
-  );
-  const asyncResult = await call(router, "POST", "/trome/chrome-eval", {
+  assertEquals(chrome.body.result, "object:object", "browser window global");
+  const promised = await call(router, "POST", "/trome/chrome-eval", {
     code: "(async () => { await null; return { n: 7 }; })()",
   });
-  assertEquals(
-    JSON.stringify(asyncResult.body.result),
-    '{"n":7}',
-    "promises are awaited",
-  );
+  assertEquals(json(promised.body.result), '{"n":7}', "promises are awaited");
+  const awaited = await call(router, "POST", "/trome/chrome-eval", {
+    code: "const v = await Promise.resolve(41);\nreturn v + 1;",
+    async: true,
+  });
+  assertEquals(awaited.body.result, 42, "async: top-level await and return");
   const thrown = await call(router, "POST", "/trome/chrome-eval", {
     code: "throw new TypeError('boom')",
   });
   assertEquals(thrown.status, 500, "a throw is a 500");
-  assert(String(thrown.body.error).includes("boom"), "with the message");
+  assert(
+    String(thrown.body.error).includes("TypeError: boom"),
+    "with name and message across compartments",
+  );
+  const node = await call(router, "POST", "/trome/chrome-eval", {
+    code: "document.documentElement",
+  });
+  assertEquals(
+    typeof (node.body.result as { nodeName?: string }).nodeName,
+    "string",
+    "a DOM node comes back as a summary",
+  );
   assertEquals(
     (await call(router, "POST", "/trome/chrome-eval", {})).status,
     400,
@@ -260,9 +412,11 @@ const PAGE = "data:text/html;charset=utf-8," + encodeURIComponent(
   `<!doctype html><title>Trome test app</title><p id=hello>hello</p>`,
 );
 const PANEL_ID = "trome-routes-test-panel";
+/** Firefox's first default container ("Personal"). */
+const CONTAINER_ID = 1;
 
 async function waitFor(check: () => boolean, label: string): Promise<void> {
-  for (let attempt = 0; attempt < 200; attempt++) {
+  for (let attempt = 0; attempt < 300; attempt++) {
     if (check()) return;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
@@ -272,14 +426,23 @@ async function waitFor(check: () => boolean, label: string): Promise<void> {
 const DATA_PREF = "floorp.panelSidebar.data";
 const CONFIG_PREF = "floorp.panelSidebar.config";
 
+type TitledBrowser = XULBrowserElement & {
+  contentTitle?: string;
+  docShellIsActive?: boolean;
+};
+
 /**
- * Adds a web panel on a local page through the app bar's own prefs (this
- * test is bundled apart from the sidebar's modules, so it drives the window
- * only through its prefs and its published API), then restores both prefs.
+ * Adds a container web panel on a local page through the app bar's own
+ * prefs, with auto-unload on (this test is bundled apart from the sidebar's
+ * modules, so it drives the window only through its prefs and its published
+ * API), then restores both prefs.
  */
 async function withTestPanel(
-  body: (router: Router, rail: RailWindow, attached: XULBrowserElement[]) =>
-    Promise<void>,
+  body: (
+    router: Router,
+    rail: RailWindow,
+    attached: XULBrowserElement[],
+  ) => Promise<void>,
 ): Promise<void> {
   const rail = findRailWindow();
   assert(rail, "the test window publishes the app bar");
@@ -287,6 +450,7 @@ async function withTestPanel(
   const savedConfig = Services.prefs.getStringPref(CONFIG_PREF, "");
   const attached: XULBrowserElement[] = [];
   const router = makeRouter({
+    railWindows: () => [rail],
     tabManager: () => ({
       attachToBrowser: (browser: XULBrowserElement, _o?: AttachOptions) => {
         attached.push(browser);
@@ -298,7 +462,7 @@ async function withTestPanel(
     const config = savedConfig ? JSON.parse(savedConfig) : {};
     Services.prefs.setStringPref(
       CONFIG_PREF,
-      JSON.stringify({ ...config, autoUnload: false }),
+      JSON.stringify({ ...config, autoUnload: true }),
     );
     const data = savedData ? JSON.parse(savedData) : { data: [] };
     Services.prefs.setStringPref(
@@ -311,7 +475,7 @@ async function withTestPanel(
           url: PAGE,
           width: 400,
           userAgent: false,
-          userContextId: 0,
+          userContextId: CONTAINER_ID,
         }],
       }),
     );
@@ -325,6 +489,7 @@ async function withTestPanel(
   } finally {
     rail.floorpPanelSidebarUnmuteApp?.(PANEL_ID);
     rail.floorpPanelSidebarStopFocus?.();
+    rail.floorpPanelSidebarHold?.(PANEL_ID, false);
     rail.floorpPanelSidebarSleep?.(PANEL_ID);
     if (savedData) Services.prefs.setStringPref(DATA_PREF, savedData);
     else Services.prefs.clearUserPref(DATA_PREF);
@@ -337,6 +502,9 @@ const appOf = async (router: Router): Promise<TromeApp | undefined> =>
   ((await call(router, "GET", "/trome/apps")).body as unknown as TromeApp[])
     .find((app) => app.id === PANEL_ID);
 
+const hostOf = (): Element | null =>
+  document.getElementById(`sidebar-panel-${PANEL_ID}`);
+
 async function testLiveAppBar(): Promise<void> {
   await withTestPanel(async (router, rail, attached) => {
     const listed = await appOf(router);
@@ -344,26 +512,45 @@ async function testLiveAppBar(): Promise<void> {
     assertEquals(listed.sleeping, true, "not loaded yet");
     assertEquals(listed.url, PAGE, "its url");
 
-    // Attach loads it out of view, then hands its page browser over.
+    // Attach loads it out of view, then hands over the page's own browser.
     const reply = await call(router, "POST", `/trome/apps/${PANEL_ID}/attach`);
-    assertEquals(reply.status, 200, `attach: ${JSON.stringify(reply.body)}`);
-    assertEquals(reply.body.instanceId, "test-instance-1", "instance id");
+    assertEquals(reply.status, 200, `attach: ${json(reply.body)}`);
+    const instanceId = reply.body.instanceId as string;
+    assertEquals(instanceId, "test-instance-1", "instance id");
+    const browser = attached[0] as TitledBrowser;
+    const published = (hostOf() as unknown as {
+      contentWindow: { floorpWebPanelContentBrowser?: XULBrowserElement };
+    }).contentWindow.floorpWebPanelContentBrowser;
+    assertEquals(browser, published, "the browser the panel published");
     assertEquals(
-      attached[0],
-      rail.floorpPanelSidebarContentBrowser?.(PANEL_ID),
-      "the panel's own content browser",
+      browser.getAttribute("usercontextid"),
+      String(CONTAINER_ID),
+      "in the app's container (not the placeholder tab)",
     );
     await waitFor(
-      () =>
-        (attached[0] as XULBrowserElement & { contentTitle?: string })
-          .contentTitle === "Trome test app",
+      () => browser.contentTitle === "Trome test app",
       "the local page loaded in the attached browser",
     );
-    assertEquals((await appOf(router))?.selected, false, "still out of view");
+    const app = await appOf(router);
+    assertEquals(app?.selected, false, "still out of view");
+    assertEquals(app?.held, true, "held for the instance");
 
-    // Open shows it.
-    const opened = await call(router, "POST", `/trome/apps/${PANEL_ID}/open`);
-    assertEquals(opened.body.ok, true, "open");
+    // Held: active out of view, and nothing puts it to sleep.
+    await waitFor(
+      () => browser.docShellIsActive === true,
+      "a held page stays active out of view",
+    );
+    const slept = await call(router, "POST", "/trome/sleep-all", {
+      includeChats: true,
+    });
+    assertEquals(slept.status, 200, "sleep-all");
+    Services.obs.notifyObservers(
+      null as unknown as nsISupports,
+      "memory-pressure",
+      "low-memory",
+    );
+    assert(hostOf(), "a held panel survives sleep-all and low memory");
+    await call(router, "POST", `/trome/apps/${PANEL_ID}/open`);
     assertEquals((await appOf(router))?.selected, true, "shown");
 
     // Mute and unmute.
@@ -384,28 +571,53 @@ async function testLiveAppBar(): Promise<void> {
     const unfocus = await call(router, "POST", "/trome/focus", { stop: true });
     assertEquals(unfocus.body.focusMode, false, "focus off");
 
+    // The instance ends: the hold is released, sleep-all may unload it.
+    Services.obs.notifyObservers(
+      null as unknown as nsISupports,
+      OS_INSTANCE_DESTROYED_TOPIC,
+      instanceId,
+    );
+    assertEquals(
+      rail.floorpPanelSidebarIsHeld?.(PANEL_ID),
+      false,
+      "released when the instance ends",
+    );
+    assert(!heldInstances().has(instanceId), "instance forgotten");
+
     // Sleep the shown app.
+    const sleepReply = await call(
+      router,
+      "POST",
+      `/trome/apps/${PANEL_ID}/sleep`,
+    );
+    assertEquals(sleepReply.body.ok, true, "sleep");
+    await waitFor(() => !hostOf(), "its browser is gone");
+    assertEquals((await appOf(router))?.selected, false, "closed");
+  });
+}
+
+/** Closing a held, shown app with auto-unload on keeps it; sleep releases. */
+async function testHeldSurvivesClose(): Promise<void> {
+  await withTestPanel(async (router, rail) => {
+    const reply = await call(router, "POST", `/trome/apps/${PANEL_ID}/attach`);
+    assertEquals(reply.status, 200, "attach");
+    await call(router, "POST", `/trome/apps/${PANEL_ID}/open`);
+    assertEquals((await appOf(router))?.selected, true, "shown");
+    // Opening it again toggles nothing; Alt+n style toggle closes it.
+    const details = rail.floorpPanelSidebarAppDetails!();
+    const n = details.findIndex((a) => a.id === PANEL_ID) + 1;
+    (rail as unknown as { floorpPanelSidebarToggleNth: (n: number) => void })
+      .floorpPanelSidebarToggleNth(n);
     await waitFor(
       () =>
-        rail.floorpPanelSidebarAppDetails?.().some((a) =>
-          a.id === PANEL_ID && a.loaded
-        ) ?? false,
-      "live state read",
+        !rail.floorpPanelSidebarAppDetails!().find((a) => a.id === PANEL_ID)
+          ?.selected,
+      "closed",
     );
-    const slept = await call(router, "POST", `/trome/apps/${PANEL_ID}/sleep`);
-    assertEquals(slept.body.ok, true, "sleep");
-    await waitFor(
-      () => rail.floorpPanelSidebarContentBrowser?.(PANEL_ID) == null,
-      "its browser is gone",
-    );
-    const asleep = await appOf(router);
-    assertEquals(asleep?.selected, false, "closed");
-    await waitFor(
-      () =>
-        !(rail.floorpPanelSidebarAppDetails?.().find((a) => a.id === PANEL_ID)
-          ?.loaded ?? true),
-      "listed asleep",
-    );
+    assert(hostOf(), "closed with auto-unload on, still loaded while held");
+    await call(router, "POST", `/trome/apps/${PANEL_ID}/sleep`);
+    assertEquals(rail.floorpPanelSidebarIsHeld?.(PANEL_ID), false, "released");
+    await waitFor(() => !hostOf(), "sleep unloads it");
   });
 }
 
@@ -417,18 +629,18 @@ async function testUnreadNotification(): Promise<void> {
         seen.push(data);
       },
     };
-    Services.obs.addObserver(observer, "trome-unread-changed");
+    Services.obs.addObserver(observer, UNREAD_CHANGED_TOPIC);
     try {
       await call(router, "POST", `/trome/apps/${PANEL_ID}/open`);
       await waitFor(
         () => !!rail.floorpPanelSidebarContentBrowser?.(PANEL_ID),
         "panel loaded",
       );
-      const browser = rail.floorpPanelSidebarContentBrowser!(PANEL_ID)!;
+      const browser = rail.floorpPanelSidebarContentBrowser!(
+        PANEL_ID,
+      )! as TitledBrowser;
       await waitFor(
-        () =>
-          (browser as XULBrowserElement & { contentTitle?: string })
-            .contentTitle === "Trome test app",
+        () => browser.contentTitle === "Trome test app",
         "page loaded",
       );
       browser.loadURI(
@@ -441,39 +653,43 @@ async function testUnreadNotification(): Promise<void> {
             .getSystemPrincipal(),
         },
       );
-      await waitFor(
-        () => seen.some((d) => JSON.parse(d).id === PANEL_ID),
-        "trome-unread-changed fired",
-      );
-      const change = JSON.parse(
-        seen.find((d) => JSON.parse(d).id === PANEL_ID)!,
-      );
+      const mine = () => seen.filter((d) => JSON.parse(d).id === PANEL_ID);
+      await waitFor(() => mine().length > 0, "trome-unread-changed fired");
       assertEquals(
-        JSON.stringify(change),
-        JSON.stringify({ id: PANEL_ID, unreadCount: 3, unreadDot: false }),
+        mine()[0],
+        json({ id: PANEL_ID, unreadCount: 3, unreadDot: false }),
         "JSON data of the change",
       );
-      const app = await appOf(router);
-      assertEquals(app?.unreadCount, 3, "apps list reports the count");
+      assertEquals((await appOf(router))?.unreadCount, 3, "apps list count");
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assertEquals(mine().length, 1, "once, not once per window or read");
+      // Going to sleep is not a change.
+      await call(router, "POST", `/trome/apps/${PANEL_ID}/sleep`);
+      await waitFor(() => !hostOf(), "asleep");
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assertEquals(mine().length, 1, "no notification for going to sleep");
     } finally {
-      Services.obs.removeObserver(observer, "trome-unread-changed");
+      Services.obs.removeObserver(observer, UNREAD_CHANGED_TOPIC);
     }
   });
 }
 
 const tests: TestCase[] = [
   { name: "toTromeApp shape", fn: testToTromeApp },
-  { name: "toJsonSafe", fn: testToJsonSafe },
+  { name: "mergeApps over windows", fn: testMergeApps },
+  { name: "windowForApp", fn: testWindowForApp },
+  { name: "never the Claude window", fn: testNeverTheClaudeWindow },
+  { name: "toJsonSafe / describeError", fn: testToJsonSafe },
+  { name: "capResult", fn: testCapResult },
   { name: "errors and validation", fn: testErrorsAndValidation },
-  { name: "attach without attachToBrowser", fn: testAttachWithoutA1 },
-  { name: "chrome-eval 403 / 200", fn: testChromeEvalGate },
+  { name: "attach fails fast", fn: testAttachFailsFast },
+  { name: "attach a popped-out app", fn: testAttachPoppedOut },
+  { name: "chrome-eval", fn: testChromeEvalGate },
   { name: "status", fn: testStatus },
   { name: "evalInChrome without window", fn: testEvalInChromeDirect },
-  {
-    name: "live app bar: list/attach/open/mute/focus/sleep",
-    fn: testLiveAppBar,
-  },
-  { name: "unread change notification", fn: testUnreadNotification },
+  { name: "live: container app, attach, hold, release", fn: testLiveAppBar },
+  { name: "live: held app survives close", fn: testHeldSurvivesClose },
+  { name: "live: unread notification", fn: testUnreadNotification },
 ];
 
 export async function runAllTests(): Promise<void> {

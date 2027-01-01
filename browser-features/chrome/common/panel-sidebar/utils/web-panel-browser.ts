@@ -85,6 +85,20 @@ export function getWebPanelContentBrowser(
 }
 
 /**
+ * The page's browser once the embedded window has published it, else null.
+ * Unlike getWebPanelContentBrowser there is no fallback: a container panel
+ * replaces its first tab, so `gBrowser.selectedBrowser` read before the
+ * publication is a browser about to go away.
+ */
+export function getPublishedWebPanelContentBrowser(
+  webpanelId: string,
+  parentWindow: Window = globalThis as unknown as Window,
+): WebPanelBrowserElement | null {
+  return getWebPanelChromeWindow(webpanelId, parentWindow)
+    ?.floorpWebPanelContentBrowser ?? null;
+}
+
+/**
  * Mute or unmute a panel's page. `audioMuted` has no setter on current
  * Gecko; tabs go through the media controller as well.
  */

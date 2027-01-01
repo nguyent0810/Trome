@@ -1203,7 +1203,7 @@
             },
             "connect": {
                 "label": "Connect Claude",
-                "description": "Paste this command in a terminal to add Trome to Claude Code, or paste the configuration into Claude Desktop's claude_desktop_config.json and restart Claude.",
+                "description": "Paste this command in PowerShell or a terminal to add Trome to Claude Code. For Claude Desktop: merge the \"trome\" entry into the existing mcpServers block of claude_desktop_config.json (keep your other servers), then restart Claude.",
                 "copyCode": "Copy Claude Code command",
                 "copyDesktop": "Copy Claude Desktop configuration"
             },

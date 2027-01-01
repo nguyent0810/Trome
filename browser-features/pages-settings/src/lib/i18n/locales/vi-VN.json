@@ -1199,7 +1199,7 @@
             },
             "connect": {
                 "label": "Kết nối Claude",
-                "description": "Dán lệnh này vào terminal để thêm Trome vào Claude Code, hoặc dán cấu hình vào claude_desktop_config.json của Claude Desktop rồi khởi động lại Claude.",
+                "description": "Dán lệnh này vào PowerShell hoặc terminal để thêm Trome vào Claude Code. Với Claude Desktop: gộp mục \"trome\" của cấu hình vào khối mcpServers sẵn có trong claude_desktop_config.json (giữ nguyên các server khác), rồi khởi động lại Claude.",
                 "copyCode": "Sao chép lệnh Claude Code",
                 "copyDesktop": "Sao chép cấu hình Claude Desktop"
             },

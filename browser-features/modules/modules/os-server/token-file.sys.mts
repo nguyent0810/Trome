@@ -168,10 +168,19 @@ export const tokenFile = new TokenFileLifecycle({
     }
     guardPath(target);
     await IOUtils.setPermissions(target.path, 0o600);
-    guardPath(target);
-    await IOUtils.write(target.path, new TextEncoder().encode(token), {
+    // Atomic: a reader (the MCP server) never sees a half-written or empty
+    // token. The temporary file is tightened before it holds the secret,
+    // then renamed over the token file.
+    const tmp = `${target.path}.tmp`;
+    await IOUtils.remove(tmp, { ignoreAbsent: true });
+    await IOUtils.write(tmp, new Uint8Array(), { mode: "create" });
+    await IOUtils.setPermissions(tmp, 0o600);
+    await IOUtils.write(tmp, new TextEncoder().encode(token), {
       mode: "overwrite",
     });
+    guardPath(target);
+    await IOUtils.move(tmp, target.path);
+    await IOUtils.setPermissions(target.path, 0o600);
   },
   async secure(target) {
     if (windowsTarget(target)) {

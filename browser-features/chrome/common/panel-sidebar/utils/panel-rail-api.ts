@@ -32,24 +32,29 @@
  *   window.floorpPanelSidebarAppDetails(): PanelRailAppDetails[]
  *     (every count, focus mode or not, with mute, pop-out and selection)
  *   window.floorpPanelSidebarContentBrowser(panelId): XULBrowserElement | null
- *     (the page's browser while the web panel is loaded)
+ *     (the page's browser once the panel published it, or the page of its
+ *     pop-out window; never a placeholder)
  *   window.floorpPanelSidebarLoad(panelId): boolean   (load out of view,
- *     without showing it; only when given `loadPanel`)
+ *     without showing it; true when loaded or loading afterwards)
  *   window.floorpPanelSidebarSleep(panelId): boolean   (unload one web app,
- *     kept or shown ones too; false when it is not loaded)
+ *     kept or shown ones too, and release its hold; false when not loaded)
+ *   window.floorpPanelSidebarHold(panelId, on): boolean   (held for the OS
+ *     API: never slept, page kept active out of view; see held-panels.ts)
+ *   window.floorpPanelSidebarIsHeld(panelId): boolean
  *
- * Whenever an app's unread count or dot changes, the observer topic
- * "trome-unread-changed" fires with JSON data {id, unreadCount, unreadDot}
- * (raw counts: focus mode does not hide them). A panel going to sleep is not
- * a change.
+ * When an app's unread count or dot changes, the observer topic
+ * "trome-unread-changed" fires once (from the preload-owner window) with
+ * JSON data {id, unreadCount, unreadDot}: raw counts, push dots of sleeping
+ * apps included. Going to sleep, and waking with the same count, are not
+ * changes.
  *
  * In focus mode the snapshot reports no unread counts for apps not allowed
  * through, as the rail does.
  */
 
-import { createEffect, on, onCleanup } from "solid-js";
+import { createEffect, onCleanup } from "solid-js";
 import { panelSidebarData, selectedPanelId } from "../data/data.ts";
-import { panelLiveState, panelLiveStates } from "./panel-live-state.ts";
+import { panelLiveState, panelUnread } from "./panel-live-state.ts";
 import { addAccountPanel } from "./social-containers.ts";
 import {
   appMutedUntil,
@@ -66,16 +71,24 @@ import { openFocusPicker } from "../components/focus-mode-button.tsx";
 import { panelRailSnapshot, rawRailSnapshot } from "./rail-snapshot.ts";
 import { latestUnreadPanelId, openInbox, toggleInbox } from "./inbox-state.ts";
 import { isPanelPoppedOut } from "./popped-out-state.ts";
-import { getWebPanelContentBrowser } from "./web-panel-browser.ts";
-import { NO_UNREAD, sameUnread } from "./unread-badge.ts";
+import { poppedOutWindow } from "./popped-out.ts";
+import { getPublishedWebPanelContentBrowser } from "./web-panel-browser.ts";
+import { sameUnread } from "./unread-badge.ts";
+import { isPanelHeld, setPanelHeld } from "./held-panels.ts";
+import {
+  CLAUDE_WINDOW_ATTR,
+  UNREAD_CHANGED_TOPIC,
+} from "#modules/modules/os-server/trome/defines.ts";
 import type {
   MuteDuration,
   Panel,
   PanelRailAppDetails,
   PanelRailEntry,
   PanelUnreadChange,
-  WebPanelLiveState,
+  UnreadState,
 } from "./type.ts";
+
+export { UNREAD_CHANGED_TOPIC };
 
 export { panelRailSnapshot, toRailEntry } from "./rail-snapshot.ts";
 
@@ -90,47 +103,87 @@ export function nthWebPanelId(
 
 /**
  * Loaded panels "Sleep all apps" unloads: hidden, web, not kept running.
- * With `includeKept` ("also chat apps") kept panels sleep as well.
+ * With `includeKept` ("also chat apps") kept panels sleep as well. Panels
+ * held for the OS API (`isHeld`) never do.
  */
 export function panelsToSleep(
   panels: readonly Panel[],
   selectedId: string | null,
   isLoaded: (panelId: string) => boolean,
-  options: { includeKept?: boolean } = {},
+  options: {
+    includeKept?: boolean;
+    isHeld?: (panelId: string) => boolean;
+  } = {},
 ): string[] {
   return panels
     .filter((panel) =>
       mayUnloadInBackground(
         options.includeKept ? { ...panel, keepAlive: false } : panel,
         selectedId,
-      ) && isLoaded(panel.id)
+      ) && isLoaded(panel.id) && !options.isHeld?.(panel.id)
     )
     .map((panel) => panel.id);
 }
 
-/** Observer topic of unread changes (see the module comment). */
-export const UNREAD_CHANGED_TOPIC = "trome-unread-changed";
-
 /**
- * Apps whose unread count or dot differs between two live-state maps. An
- * app missing from `next` went to sleep: not reported. An app new in `next`
- * is reported only when it has something unread.
+ * The unread state to report for each web app, from what is known now
+ * (`current`: loaded apps and sleeping apps with a push dot). A sleeping app
+ * without a dot keeps its last reported state: going to sleep, and waking
+ * with the same count, are not changes.
  */
+export function nextReportedUnread(
+  reported: ReadonlyMap<string, UnreadState>,
+  appIds: readonly string[],
+  current: (panelId: string) => UnreadState | null,
+): Map<string, UnreadState> {
+  const next = new Map<string, UnreadState>();
+  for (const id of appIds) {
+    const now = current(id) ?? reported.get(id);
+    if (now) next.set(id, now);
+  }
+  return next;
+}
+
+/** Apps whose reported unread count or dot changed. */
 export function unreadChanges(
-  previous: ReadonlyMap<string, WebPanelLiveState>,
-  next: ReadonlyMap<string, WebPanelLiveState>,
+  previous: ReadonlyMap<string, UnreadState>,
+  next: ReadonlyMap<string, UnreadState>,
 ): PanelUnreadChange[] {
   const changes: PanelUnreadChange[] = [];
-  for (const [id, state] of next) {
-    const before = previous.get(id)?.unread ?? NO_UNREAD;
-    if (sameUnread(before, state.unread)) continue;
-    changes.push({
-      id,
-      unreadCount: state.unread.count,
-      unreadDot: state.unread.dot,
-    });
+  for (const [id, unread] of next) {
+    const before = previous.get(id) ?? { count: 0, dot: false };
+    if (sameUnread(before, unread)) continue;
+    changes.push({ id, unreadCount: unread.count, unreadDot: unread.dot });
   }
   return changes;
+}
+
+type NotifierWindow = Window & {
+  closed: boolean;
+  floorpPanelPreloadOwner?: boolean;
+  floorpPanelSidebarAppDetails?: unknown;
+};
+
+/**
+ * Only one window reports unread changes: the preload owner (it holds the
+ * kept chat apps); without one, the first ordinary window with an app bar.
+ */
+export function isUnreadNotifier(win: Window): boolean {
+  const windows: NotifierWindow[] = [];
+  for (const w of Services.wm.getEnumerator("navigator:browser")) {
+    const candidate = w as unknown as NotifierWindow;
+    if (
+      !candidate.closed &&
+      !candidate.document?.documentElement?.hasAttribute(CLAUDE_WINDOW_ATTR)
+    ) {
+      windows.push(candidate);
+    }
+  }
+  const owner = windows.find((w) => w.floorpPanelPreloadOwner);
+  if (owner) return owner === win;
+  return windows.find((w) =>
+    typeof w.floorpPanelSidebarAppDetails === "function"
+  ) === win;
 }
 
 const MUTE_DURATIONS: readonly MuteDuration[] = ["hour", "morning", "forever"];
@@ -160,6 +213,8 @@ type RailApiWindow = Window & {
   ) => XULBrowserElement | null;
   floorpPanelSidebarLoad?: (panelId: string) => boolean;
   floorpPanelSidebarSleep?: (panelId: string) => boolean;
+  floorpPanelSidebarHold?: (panelId: string, on: boolean) => boolean;
+  floorpPanelSidebarIsHeld?: (panelId: string) => boolean;
 };
 
 const API_KEYS = [
@@ -185,6 +240,8 @@ const API_KEYS = [
   "floorpPanelSidebarContentBrowser",
   "floorpPanelSidebarLoad",
   "floorpPanelSidebarSleep",
+  "floorpPanelSidebarHold",
+  "floorpPanelSidebarIsHeld",
 ] as const satisfies readonly (keyof RailApiWindow)[];
 
 /**
@@ -269,7 +326,7 @@ export function installPanelRailApi(
         panelSidebarData(),
         selectedPanelId(),
         (id) => panelLiveState(id) !== null,
-        { includeKept },
+        { includeKept, isHeld: isPanelHeld },
       );
       for (const id of ids) unloadPanel(id);
       return ids.length;
@@ -298,48 +355,83 @@ export function installPanelRailApi(
         mutedUntil: mutedUntil ?? null,
         poppedOut: isPanelPoppedOut(entry.id),
         selected: entry.id === selected,
+        held: isPanelHeld(entry.id),
       };
     });
   };
-  win.floorpPanelSidebarContentBrowser = (panelId: string) =>
-    isWebPanel(panelId)
-      ? (getWebPanelContentBrowser(panelId, win) as XULBrowserElement | null)
-      : null;
+  const isLoadedHere = (panelId: string) =>
+    !!document?.getElementById(`sidebar-panel-${panelId}`);
+  // Only the browser the embedded window published (see
+  // getPublishedWebPanelContentBrowser); a popped-out app's is the page of
+  // its floating window.
+  win.floorpPanelSidebarContentBrowser = (panelId: string) => {
+    if (!isWebPanel(panelId)) return null;
+    const floating = poppedOutWindow(panelId) as
+      | (Window & { gBrowser?: { selectedBrowser?: XULBrowserElement } })
+      | null;
+    if (floating) return floating.gBrowser?.selectedBrowser ?? null;
+    return (getPublishedWebPanelContentBrowser(panelId, win) as
+      | XULBrowserElement
+      | null) ?? null;
+  };
   if (loadPanel) {
+    // True when the panel is loaded or loading in this window afterwards.
     win.floorpPanelSidebarLoad = (panelId: string) => {
       if (!isWebPanel(panelId)) return false;
       loadPanel(panelId);
-      return true;
+      return isLoadedHere(panelId);
     };
   }
+  win.floorpPanelSidebarHold = (panelId: string, on: boolean) => {
+    if (on && !isWebPanel(panelId)) return false;
+    setPanelHeld(panelId, on);
+    return true;
+  };
+  win.floorpPanelSidebarIsHeld = isPanelHeld;
   if (unloadPanel) {
     win.floorpPanelSidebarSleep = (panelId: string) => {
-      const loaded = !!document?.getElementById(`sidebar-panel-${panelId}`);
-      if (!isWebPanel(panelId) || !loaded) {
+      if (!isWebPanel(panelId) || !isLoadedHere(panelId)) {
         return false;
       }
+      setPanelHeld(panelId, false);
       // The shown app closes first, as clicking its rail button does.
       if (selectedPanelId() === panelId) togglePanel(panelId);
       unloadPanel(panelId);
       return true;
     };
   }
-  createEffect(
-    on(panelLiveStates, (next, previous) => {
-      if (!previous) return;
-      for (const change of unreadChanges(previous, next)) {
-        try {
-          Services.obs.notifyObservers(
-            null as unknown as nsISupports,
-            UNREAD_CHANGED_TOPIC,
-            JSON.stringify(change),
-          );
-        } catch (error) {
-          console.error("[PanelRailApi] Unread notification failed:", error);
-        }
+  let reported = new Map<string, UnreadState>();
+  let unreadRead = false;
+  createEffect(() => {
+    const ids = panelSidebarData()
+      .filter((panel) => panel.type === "web")
+      .map((panel) => panel.id);
+    const next = nextReportedUnread(
+      reported,
+      ids,
+      (id) =>
+        panelLiveState(id) !== null || panelUnread(id).dot
+          ? panelUnread(id)
+          : null,
+    );
+    const changes = unreadChanges(reported, next);
+    const first = !unreadRead;
+    unreadRead = true;
+    reported = next;
+    // The first read states what is there; it is not a change.
+    if (first || !changes.length || !isUnreadNotifier(win)) return;
+    for (const change of changes) {
+      try {
+        Services.obs.notifyObservers(
+          null as unknown as nsISupports,
+          UNREAD_CHANGED_TOPIC,
+          JSON.stringify(change),
+        );
+      } catch (error) {
+        console.error("[PanelRailApi] Unread notification failed:", error);
       }
-    }),
-  );
+    }
+  });
   onCleanup(() => {
     for (const key of API_KEYS) delete win[key];
   });

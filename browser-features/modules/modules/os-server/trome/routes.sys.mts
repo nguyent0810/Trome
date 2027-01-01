@@ -4,25 +4,32 @@
 
 /**
  * Trome routes of the OS server: the sidebar apps (Zalo, Messenger, Gmail…)
- * and privileged evaluation. They drive the app bar the browser window
- * publishes (panel-sidebar/utils/panel-rail-api.ts); unread data is counts
- * and dots only.
+ * and privileged evaluation. They drive the app bars browser windows
+ * publish (panel-sidebar/utils/panel-rail-api.ts). Each window loads its own
+ * copy of an app: an app is served from the window where it is loaded, else
+ * the preload owner, else the most recent window; never the Claude window.
+ * Unread data is counts and dots only.
  *
  * - GET  /trome/apps                      -> TromeApp[]
- * - POST /trome/apps/:id/open             -> { ok }
+ * - POST /trome/apps/:id/open             -> { ok }  (most recent window)
  * - POST /trome/apps/:id/attach           -> { instanceId }
- *        { overlay?, keepAlive? }  (loads a sleeping app out of view first)
+ *        { overlay?, keepAlive?, hold? }  Loads a sleeping app out of view
+ *        first; a popped-out app is attached in its floating window. The app
+ *        is held awake (hold, default true) until the instance ends
+ *        ("trome-os-instance-destroyed") or the app is put to sleep.
  * - POST /trome/apps/:id/mute             { until: hour|morning|forever|off }
- * - POST /trome/apps/:id/sleep            -> { ok }
+ * - POST /trome/apps/:id/sleep            -> { ok }  (also releases holds)
  * - POST /trome/apps/:id/popout           -> { ok }
  * - POST /trome/apps/:id/add-account      -> { ok }
  * - POST /trome/inbox                     -> { ok }
  * - POST /trome/jump-unread               -> { ok, id? }
  * - POST /trome/focus    { minutes?, stop? } -> { ok, focusMode }
- * - POST /trome/sleep-all { includeChats? }  -> { ok, count }
+ * - POST /trome/sleep-all { includeChats? }  -> { ok, count }  (held apps
+ *        are skipped)
  * - GET  /trome/status                    -> TromeStatus
- * - POST /trome/chrome-eval { code }      -> { result }  (403 unless
- *        trome.mcp.chromeEval.enabled)
+ * - POST /trome/chrome-eval { code, async? } -> { result, truncated? }
+ *        (403 unless trome.mcp.chromeEval.enabled; `async: true` runs the
+ *        code as an async function body, so it may `await` and `return`)
  */
 
 import type {
@@ -45,7 +52,13 @@ import type {
   TromeRouteDeps,
   TromeStatus,
 } from "./types.ts";
-import { toJsonSafe } from "./host.sys.mts";
+import {
+  describeError,
+  holdForInstance,
+  releaseApp,
+  toJsonSafe,
+  windowForApp,
+} from "./host.sys.mts";
 
 type Body = Record<string, unknown>;
 type Result = HttpResult<unknown>;
@@ -58,6 +71,8 @@ const MUTE_UNTIL: readonly TromeMuteUntil[] = [
 ];
 
 const MAX_FOCUS_MINUTES = 24 * 60;
+/** Largest chrome-eval result sent back (characters of JSON). */
+export const MAX_EVAL_RESULT_CHARS = 1_000_000;
 
 export function toTromeApp(entry: RailEntryDetails): TromeApp {
   return {
@@ -74,7 +89,44 @@ export function toTromeApp(entry: RailEntryDetails): TromeApp {
     poppedOut: entry.poppedOut,
     sleeping: !entry.loaded,
     selected: entry.selected,
+    held: entry.held === true,
   };
+}
+
+/**
+ * One list over every window: the order and settings of the user's most
+ * recent window; loaded, title and counts from a window where the app is
+ * loaded; selected from the most recent window; held anywhere.
+ */
+export function mergeApps(
+  perWindow: readonly (readonly RailEntryDetails[])[],
+): TromeApp[] {
+  const [first, ...rest] = perWindow;
+  if (!first) return [];
+  return first.map((entry) => {
+    const all = [
+      entry,
+      ...rest.map((list) => list.find((e) => e.id === entry.id)),
+    ]
+      .filter((e): e is RailEntryDetails => !!e);
+    const live = all.find((e) => e.loaded) ?? entry;
+    return toTromeApp({
+      ...live,
+      selected: entry.selected,
+      held: all.some((e) => e.held === true),
+    });
+  });
+}
+
+/** A result no larger than MAX_EVAL_RESULT_CHARS of JSON. */
+export function capResult(result: unknown): {
+  result: unknown;
+  truncated?: true;
+} {
+  const safe = toJsonSafe(result);
+  const text = JSON.stringify(safe) ?? "null";
+  if (text.length <= MAX_EVAL_RESULT_CHARS) return { result: safe };
+  return { result: text.slice(0, MAX_EVAL_RESULT_CHARS), truncated: true };
 }
 
 const error = (status: number, message: string): Result => ({
@@ -123,27 +175,37 @@ export function registerTromeRoutes(
   api: NamespaceBuilder,
   deps: TromeRouteDeps,
 ): void {
-  /** The rail window and the app, or the error to answer with. */
+  /** The windows, the app's window and the app, or the error to answer. */
   function withApp(
     id: string,
   ):
-    | { ok: true; rail: RailWindow; app: RailEntryDetails }
+    | {
+      ok: true;
+      windows: RailWindow[];
+      rail: RailWindow;
+      recent: RailWindow;
+      app: RailEntryDetails;
+    }
     | { ok: false; result: Result } {
-    const rail = deps.railWindow();
-    const details = rail?.floorpPanelSidebarAppDetails?.();
-    if (!rail || !details) return { ok: false, result: NO_APP_BAR() };
+    const windows = deps.railWindows();
+    const recent = windows[0];
+    const details = recent?.floorpPanelSidebarAppDetails?.();
+    if (!recent || !details) return { ok: false, result: NO_APP_BAR() };
     const app = details.find((entry) => entry.id === id);
     if (!app) return { ok: false, result: unknownApp(id) };
-    return { ok: true, rail, app };
+    const rail = windowForApp(windows, id) ?? recent;
+    return { ok: true, windows, rail, recent, app };
   }
 
   api.namespace("/trome", (t: NamespaceBuilder) => {
     t.get(
       "/apps",
       safeRoute((): Result => {
-        const details = deps.railWindow()?.floorpPanelSidebarAppDetails?.();
-        if (!details) return NO_APP_BAR();
-        return { status: 200, body: details.map(toTromeApp) };
+        const lists = deps.railWindows()
+          .map((win) => win.floorpPanelSidebarAppDetails?.())
+          .filter((list): list is RailEntryDetails[] => !!list);
+        if (!lists.length) return NO_APP_BAR();
+        return { status: 200, body: mergeApps(lists) };
       }),
     );
 
@@ -152,7 +214,7 @@ export function registerTromeRoutes(
       safeRoute((ctx: RouterContext): Result => {
         const found = withApp(ctx.params.id);
         if (!found.ok) return found.result;
-        const ok = found.rail.floorpPanelSidebarOpen?.(found.app.id) ?? false;
+        const ok = found.recent.floorpPanelSidebarOpen?.(found.app.id) ?? false;
         return { status: 200, body: { ok } };
       }),
     );
@@ -170,15 +232,10 @@ export function registerTromeRoutes(
         const body = bodyOf(ctx);
         let browser = rail.floorpPanelSidebarContentBrowser?.(app.id) ?? null;
         if (!browser) {
-          if (app.poppedOut) {
-            return error(
-              409,
-              "The app runs in its pop-out window; open it first",
-            );
-          }
           // Load a sleeping app out of view; without that, show it.
-          const started = rail.floorpPanelSidebarLoad?.(app.id) ??
-            rail.floorpPanelSidebarOpen?.(app.id) ?? false;
+          const started = rail.floorpPanelSidebarLoad
+            ? rail.floorpPanelSidebarLoad(app.id)
+            : rail.floorpPanelSidebarOpen?.(app.id) ?? false;
           if (!started) return error(409, `Could not load app: ${app.id}`);
           browser = await waitForContentBrowser(
             rail,
@@ -197,6 +254,9 @@ export function registerTromeRoutes(
             ? { keepAlive: body.keepAlive }
             : {}),
         });
+        if (body.hold !== false && !app.poppedOut) {
+          holdForInstance(rail, app.id, instanceId);
+        }
         return { status: 200, body: { instanceId } };
       }),
     );
@@ -212,8 +272,8 @@ export function registerTromeRoutes(
         const found = withApp(ctx.params.id);
         if (!found.ok) return found.result;
         const ok = known === "off"
-          ? found.rail.floorpPanelSidebarUnmuteApp?.(found.app.id) ?? false
-          : found.rail.floorpPanelSidebarMuteApp?.(found.app.id, known) ??
+          ? found.recent.floorpPanelSidebarUnmuteApp?.(found.app.id) ?? false
+          : found.recent.floorpPanelSidebarMuteApp?.(found.app.id, known) ??
             false;
         return { status: 200, body: { ok } };
       }),
@@ -224,9 +284,13 @@ export function registerTromeRoutes(
       safeRoute((ctx: RouterContext): Result => {
         const found = withApp(ctx.params.id);
         if (!found.ok) return found.result;
-        const sleepApp = found.rail.floorpPanelSidebarSleep;
-        if (!sleepApp) return error(501, "Sleeping one app is not available");
-        return { status: 200, body: { ok: sleepApp(found.app.id) } };
+        releaseApp(found.app.id);
+        let ok = false;
+        for (const win of found.windows) {
+          if (!win.floorpPanelSidebarSleep) continue;
+          ok = win.floorpPanelSidebarSleep(found.app.id) || ok;
+        }
+        return { status: 200, body: { ok } };
       }),
     );
 
@@ -246,7 +310,7 @@ export function registerTromeRoutes(
       safeRoute((ctx: RouterContext): Result => {
         const found = withApp(ctx.params.id);
         if (!found.ok) return found.result;
-        const ok = found.rail.floorpPanelSidebarAddAccount?.(found.app.id) ??
+        const ok = found.recent.floorpPanelSidebarAddAccount?.(found.app.id) ??
           false;
         return { status: 200, body: { ok } };
       }),
@@ -255,7 +319,7 @@ export function registerTromeRoutes(
     t.post(
       "/inbox",
       safeRoute((): Result => {
-        const rail = deps.railWindow();
+        const rail = deps.railWindows()[0];
         if (!rail?.floorpPanelSidebarOpenInbox) return NO_APP_BAR();
         rail.floorpPanelSidebarOpenInbox();
         return { status: 200, body: { ok: true } };
@@ -265,7 +329,7 @@ export function registerTromeRoutes(
     t.post(
       "/jump-unread",
       safeRoute((): Result => {
-        const rail = deps.railWindow();
+        const rail = deps.railWindows()[0];
         if (!rail?.floorpPanelSidebarJumpToLatestUnread) return NO_APP_BAR();
         const ok = rail.floorpPanelSidebarJumpToLatestUnread();
         const shown = ok
@@ -279,7 +343,7 @@ export function registerTromeRoutes(
     t.post(
       "/focus",
       safeRoute((ctx: RouterContext): Result => {
-        const rail = deps.railWindow();
+        const rail = deps.railWindows()[0];
         if (!rail?.floorpPanelSidebarIsFocusMode) return NO_APP_BAR();
         const body = bodyOf(ctx);
         if (body.stop === true) {
@@ -309,12 +373,20 @@ export function registerTromeRoutes(
     t.post(
       "/sleep-all",
       safeRoute((ctx: RouterContext): Result => {
-        const rail = deps.railWindow();
-        const sleepAll = bodyOf(ctx).includeChats === true
-          ? rail?.floorpPanelSidebarSleepAllChats
-          : rail?.floorpPanelSidebarSleepAll;
-        if (!sleepAll) return NO_APP_BAR();
-        return { status: 200, body: { ok: true, count: sleepAll() } };
+        const windows = deps.railWindows();
+        const chats = bodyOf(ctx).includeChats === true;
+        let count = 0;
+        let any = false;
+        for (const win of windows) {
+          const sleepAll = chats
+            ? win.floorpPanelSidebarSleepAllChats
+            : win.floorpPanelSidebarSleepAll;
+          if (!sleepAll) continue;
+          any = true;
+          count += sleepAll();
+        }
+        if (!any) return NO_APP_BAR();
+        return { status: 200, body: { ok: true, count } };
       }),
     );
 
@@ -329,7 +401,7 @@ export function registerTromeRoutes(
           chromeEval: deps.boolPref(CHROME_EVAL_PREF, false),
           overlay: deps.boolPref(OVERLAY_PREF, false),
           claudeWindow: claudeWindowId ? { windowId: claudeWindowId } : {},
-          appBar: !!deps.railWindow(),
+          appBar: deps.railWindows().length > 0,
         };
         return { status: 200, body: status };
       }),
@@ -344,18 +416,18 @@ export function registerTromeRoutes(
             `chrome-eval is off; turn on "${CHROME_EVAL_PREF}" in Trome settings`,
           );
         }
-        const code = bodyOf(ctx).code;
+        const body = bodyOf(ctx);
+        const code = body.code;
         if (typeof code !== "string" || !code.trim()) {
           return error(400, "code required");
         }
         try {
-          const result = await deps.chromeEval(code);
-          return { status: 200, body: { result: toJsonSafe(result) } };
+          const result = await deps.chromeEval(code, {
+            async: body.async === true,
+          });
+          return { status: 200, body: capResult(result) };
         } catch (e) {
-          const message = e instanceof Error
-            ? `${e.name}: ${e.message}${e.stack ? `\n${e.stack}` : ""}`
-            : String(e);
-          return error(500, `chrome-eval threw: ${message}`);
+          return error(500, `chrome-eval threw: ${describeError(e)}`);
         }
       }),
     );

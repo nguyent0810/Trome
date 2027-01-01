@@ -180,6 +180,8 @@ export type PanelRailAppDetails = PanelRailEntry & {
   poppedOut: boolean;
   /** Shown in the sidebar now. */
   selected: boolean;
+  /** Held awake for the OS API (see held-panels.ts). */
+  held: boolean;
 };
 
 /**
