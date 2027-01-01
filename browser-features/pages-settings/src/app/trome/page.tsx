@@ -5,7 +5,8 @@
 
 /**
  * "Trome": the first settings page. Six groups of switches and shortcuts
- * over the existing settings; the full Floorp pages stay under "Nâng cao".
+ * over the existing settings, then "Claude điều khiển Trome" (claude-section.tsx);
+ * the full Floorp pages stay under "Nâng cao".
  */
 
 import styles from "@/components/common/settings-sections.module.css";
@@ -23,6 +24,7 @@ import {
 import { Switch } from "@/components/common/switch.tsx";
 import { TROME_GROUPS, visibleItems } from "./groups.ts";
 import { TROME_SWITCHES } from "./switches.ts";
+import { ClaudeSection } from "./claude-section.tsx";
 import type { TromeItem, TromeSwitchId } from "./types.ts";
 
 type SwitchValues = ReadonlyMap<TromeSwitchId, boolean | null>;
@@ -161,6 +163,7 @@ export default function Page() {
             </CardContent>
           </Card>
         ))}
+        <ClaudeSection />
       </div>
     </div>
   );

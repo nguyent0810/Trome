@@ -1186,6 +1186,51 @@
         "description": "The settings you change most, in one place. Every switch here drives the same setting as its full page.",
         "open": "Open",
         "saveFailed": "Could not save this setting. Try again.",
+        "claude": {
+            "title": "Claude Controls Trome",
+            "osEnabled": {
+                "label": "Let Claude control Trome",
+                "description": "Turn on the local server (this computer only, with a token) so Claude Code and Claude Desktop control the Trome you are running, with the accounts you are signed in to."
+            },
+            "status": {
+                "label": "Status",
+                "hint": "The server listens on 127.0.0.1 only.",
+                "checking": "Checking…",
+                "off": "Off",
+                "starting": "On, not answering yet · port {{port}}",
+                "running": "Running · port {{port}}",
+                "unknown": "On · port {{port}}"
+            },
+            "connect": {
+                "label": "Connect Claude",
+                "description": "Paste this command in PowerShell or a terminal to add Trome to Claude Code. For Claude Desktop: merge the \"trome\" entry into the existing mcpServers block of claude_desktop_config.json (keep your other servers), then restart Claude.",
+                "copyCode": "Copy Claude Code command",
+                "copyDesktop": "Copy Claude Desktop configuration"
+            },
+            "openWindow": "Open Claude window",
+            "token": {
+                "label": "Token",
+                "description": "Change the token if you think it leaked. Claude reads the new one when it reconnects.",
+                "button": "Change token"
+            },
+            "chromeEval": {
+                "label": "Allow privileged JavaScript",
+                "description": "Claude may run code in the browser interface (change the UI, call internal APIs).",
+                "warning": "Warning: turning this on is the same as allowing any code to run on your computer."
+            },
+            "overlay": {
+                "label": "Overlay while Claude is in control",
+                "description": "Cover the page Claude controls with a light overlay so you do not click by mistake. Off: the page stays usable."
+            },
+            "notice": {
+                "copiedCode": "Claude Code command copied.",
+                "copiedDesktop": "Claude Desktop configuration copied.",
+                "tokenChanged": "Token changed.",
+                "copyFailed": "Could not copy. Please try again.",
+                "saveFailed": "Could not save this setting. Please try again.",
+                "windowFailed": "Could not open the Claude window. Check that the server is on."
+            }
+        },
         "groups": {
             "appearance": {
                 "title": "Appearance"

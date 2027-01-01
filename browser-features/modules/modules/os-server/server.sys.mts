@@ -63,6 +63,8 @@ import { registerTabRoutes } from "./tabs/routes.sys.mts";
 import { registerWorkspaceRoutes } from "./workspaces/routes.sys.mts";
 import { registerWindowRoutes } from "./windows/routes.sys.mts";
 import type { CancelSignal } from "./http/types.ts";
+import { registerTromeRoutes } from "./trome/routes.sys.mts";
+import { defaultTromeDeps } from "./trome/host.sys.mts";
 
 // -- Timer import -------------------------------------------------------------
 
@@ -582,6 +584,7 @@ class LocalHttpServer implements nsIServerSocketListener {
     registerTabRoutes(api);
     registerWorkspaceRoutes(api);
     registerWindowRoutes(api);
+    registerTromeRoutes(api, defaultTromeDeps);
 
     return router;
   }

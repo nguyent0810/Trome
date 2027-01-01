@@ -2,12 +2,15 @@
 // @colocated-env browser
 
 import {
+  nextReportedUnread,
   nthWebPanelId,
   panelsToSleep,
   toRailEntry,
+  unreadChanges,
 } from "../utils/panel-rail-api.ts";
 import type { Panel } from "../utils/type.ts";
 import {
+  assert,
   assertEquals,
   type TestCase,
 } from "../../../test/utils/test_harness.ts";
@@ -126,6 +129,114 @@ function testSleepAllIsWired(): void {
   );
 }
 
+function testUnreadChanges(): void {
+  const u = (count: number, dot = false) => ({ count, dot });
+  const previous = new Map([
+    ["same", u(2)],
+    ["more", u(1)],
+    ["cleared", u(4)],
+  ]);
+  const next = new Map([
+    ["same", u(2)],
+    ["more", u(3)],
+    ["cleared", u(0)],
+    ["new-quiet", u(0)],
+    ["new-dot", u(0, true)],
+  ]);
+  assertEquals(
+    JSON.stringify(unreadChanges(previous, next)),
+    JSON.stringify([
+      { id: "more", unreadCount: 3, unreadDot: false },
+      { id: "cleared", unreadCount: 0, unreadDot: false },
+      { id: "new-dot", unreadCount: 0, unreadDot: true },
+    ]),
+    "changed counts and dots only",
+  );
+}
+
+/** Sleeping keeps the last state; waking with the same count is no change. */
+function testReportedUnreadAcrossSleep(): void {
+  const reported = new Map([["zalo", { count: 3, dot: false }]]);
+  const asleep = nextReportedUnread(reported, ["zalo"], () => null);
+  assertEquals(
+    unreadChanges(reported, asleep).length,
+    0,
+    "going to sleep is not a change",
+  );
+  const awake = nextReportedUnread(
+    asleep,
+    ["zalo"],
+    () => ({ count: 3, dot: false }),
+  );
+  assertEquals(unreadChanges(asleep, awake).length, 0, "same count on wake");
+  const pushed = nextReportedUnread(
+    awake,
+    ["zalo"],
+    () => ({ count: 0, dot: true }),
+  );
+  assertEquals(
+    JSON.stringify(unreadChanges(awake, pushed)),
+    JSON.stringify([{ id: "zalo", unreadCount: 0, unreadDot: true }]),
+    "a push dot while asleep is a change",
+  );
+  assertEquals(
+    nextReportedUnread(reported, [], () => null).size,
+    0,
+    "a removed app is dropped",
+  );
+}
+
+function testSleepSkipsHeld(): void {
+  const panels: Panel[] = [
+    { ...panel, id: "held", keepAlive: false },
+    { ...panel, id: "idle", keepAlive: false },
+  ];
+  assertEquals(
+    panelsToSleep(panels, null, () => true, {
+      isHeld: (id) => id === "held",
+    }).join(),
+    "idle",
+    "a panel held for the OS API never sleeps",
+  );
+}
+
+/** What the local OS API (/trome routes) calls, exercised on this window. */
+function testOsApiFunctionsAreWired(): void {
+  const win = window as unknown as {
+    floorpPanelSidebarAppDetails: () => Array<Record<string, unknown>>;
+    floorpPanelSidebarContentBrowser: (id: string) => unknown;
+    floorpPanelSidebarLoad: (id: string) => boolean;
+    floorpPanelSidebarSleep: (id: string) => boolean;
+    floorpPanelSidebarHold: (id: string, on: boolean) => boolean;
+    floorpPanelSidebarIsHeld: (id: string) => boolean;
+  };
+  const details = win.floorpPanelSidebarAppDetails();
+  assert(Array.isArray(details), "details is a list");
+  for (const entry of details) {
+    for (
+      const key of [
+        "id",
+        "loaded",
+        "unreadCount",
+        "unreadDot",
+        "muted",
+        "mutedUntil",
+        "poppedOut",
+        "selected",
+        "held",
+      ]
+    ) {
+      assert(key in entry, `details entry has ${key}`);
+    }
+  }
+  const missing = "no-such-panel";
+  assertEquals(win.floorpPanelSidebarContentBrowser(missing), null, "browser");
+  assertEquals(win.floorpPanelSidebarLoad(missing), false, "load");
+  assertEquals(win.floorpPanelSidebarSleep(missing), false, "sleep");
+  assertEquals(win.floorpPanelSidebarHold(missing, true), false, "hold");
+  assertEquals(win.floorpPanelSidebarIsHeld(missing), false, "not held");
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "loaded entry", fn: testLoadedEntry },
@@ -134,6 +245,10 @@ export function runAllTests(): void {
     { name: "nth web panel", fn: testNthWebPanel },
     { name: "panels to sleep", fn: testPanelsToSleep },
     { name: "sleep all is wired", fn: testSleepAllIsWired },
+    { name: "unread changes", fn: testUnreadChanges },
+    { name: "reported unread across sleep", fn: testReportedUnreadAcrossSleep },
+    { name: "sleep skips held", fn: testSleepSkipsHeld },
+    { name: "OS API functions are wired", fn: testOsApiFunctionsAreWired },
   ];
   const failures: string[] = [];
   for (const test of tests) {

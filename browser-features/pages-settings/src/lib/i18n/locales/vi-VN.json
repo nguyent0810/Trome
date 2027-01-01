@@ -1182,6 +1182,51 @@
         "description": "Những cài đặt bạn hay đổi nhất, gom một chỗ. Mỗi công tắc ở đây là đúng cài đặt trong trang đầy đủ của nó.",
         "open": "Mở",
         "saveFailed": "Không lưu được cài đặt này. Thử lại nhé.",
+        "claude": {
+            "title": "Claude điều khiển Trome",
+            "osEnabled": {
+                "label": "Cho Claude điều khiển Trome",
+                "description": "Bật máy chủ cục bộ (chỉ máy này nghe được, có token) để Claude Code và Claude Desktop điều khiển đúng Trome đang chạy, với các tài khoản bạn đã đăng nhập."
+            },
+            "status": {
+                "label": "Trạng thái",
+                "hint": "Máy chủ chỉ nghe ở 127.0.0.1.",
+                "checking": "Đang kiểm tra…",
+                "off": "Đang tắt",
+                "starting": "Đã bật, chưa phản hồi · cổng {{port}}",
+                "running": "Đang chạy · cổng {{port}}",
+                "unknown": "Đã bật · cổng {{port}}"
+            },
+            "connect": {
+                "label": "Kết nối Claude",
+                "description": "Dán lệnh này vào PowerShell hoặc terminal để thêm Trome vào Claude Code. Với Claude Desktop: gộp mục \"trome\" của cấu hình vào khối mcpServers sẵn có trong claude_desktop_config.json (giữ nguyên các server khác), rồi khởi động lại Claude.",
+                "copyCode": "Sao chép lệnh Claude Code",
+                "copyDesktop": "Sao chép cấu hình Claude Desktop"
+            },
+            "openWindow": "Mở cửa sổ Claude",
+            "token": {
+                "label": "Token",
+                "description": "Đổi token nếu nghi bị lộ. Claude sẽ tự đọc token mới khi kết nối lại.",
+                "button": "Đổi token"
+            },
+            "chromeEval": {
+                "label": "Cho chạy JavaScript đặc quyền",
+                "description": "Claude được chạy mã trong giao diện trình duyệt (sửa giao diện, gọi API nội bộ).",
+                "warning": "Cảnh báo: bật mục này tương đương cho phép chạy mã bất kỳ trên máy bạn."
+            },
+            "overlay": {
+                "label": "Lớp che khi Claude điều khiển",
+                "description": "Phủ một lớp mờ lên trang Claude đang điều khiển để bạn không bấm nhầm. Tắt thì trang vẫn dùng được bình thường."
+            },
+            "notice": {
+                "copiedCode": "Đã sao chép lệnh Claude Code.",
+                "copiedDesktop": "Đã sao chép cấu hình Claude Desktop.",
+                "tokenChanged": "Đã đổi token.",
+                "copyFailed": "Không sao chép được. Thử lại nhé.",
+                "saveFailed": "Không lưu được cài đặt này. Thử lại nhé.",
+                "windowFailed": "Không mở được cửa sổ Claude. Kiểm tra máy chủ đã bật chưa."
+            }
+        },
         "groups": {
             "appearance": {
                 "title": "Giao diện"

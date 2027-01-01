@@ -853,7 +853,12 @@
       "popOutTab": "Pop Out Tab to a Floating Window",
       "popOutTabDescription": "Move this tab to a small window that stays on top",
       "importData": "Import from Chrome…",
-      "importDataDescription": "Bookmarks, passwords and history from Chrome, Edge, Brave, Opera or Vivaldi"
+      "importDataDescription": "Bookmarks, passwords and history from Chrome, Edge, Brave, Opera or Vivaldi",
+      "claudeToggle": "Toggle Claude Control of Trome",
+      "claudeToggleOn": "On: Claude Code and Claude Desktop can control Trome",
+      "claudeToggleOff": "Off: turn on the local server for Claude",
+      "claudeWindow": "Open Claude Window",
+      "claudeWindowDescription": "Show the window where Claude works, without taking over your screen"
     }
   },
   "commandPaletteReadings": {},
