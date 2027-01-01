@@ -8,7 +8,10 @@
 
 import i18next from "i18next";
 import type { PaletteCommand } from "./types.ts";
-import { OS_ENABLED_PREF } from "#modules/modules/os-server/trome/defines.ts";
+import {
+  MCP_ENABLED_PREF,
+  OS_ENABLED_PREF,
+} from "#modules/modules/os-server/trome/defines.ts";
 
 export const CLAUDE_TOGGLE_COMMAND_ID = "trome-claude-toggle";
 export const CLAUDE_WINDOW_COMMAND_ID = "trome-claude-window";
@@ -19,9 +22,6 @@ const TROME_CONTROL_MODULE =
 const t = (key: string, defaultValue: string): string =>
   i18next.t(`commandPalette.trome.${key}`, { defaultValue });
 
-/** Floorp's older switch; either pref keeps the local server running. */
-const MCP_ENABLED_PREF = "floorp.mcp.enabled";
-
 function isServerOn(): boolean {
   try {
     return Services.prefs.getBoolPref(OS_ENABLED_PREF, false) ||
@@ -31,10 +31,13 @@ function isServerOn(): boolean {
   }
 }
 
-/** On sets `floorp.os.enabled`; off clears both prefs, so off means off. */
+/**
+ * On sets `floorp.mcp.enabled` (not `floorp.os.enabled`, which also fetches
+ * and runs Floorp OS); off clears both prefs, so off means off.
+ */
 function setServerOn(on: boolean): void {
-  Services.prefs.setBoolPref(OS_ENABLED_PREF, on);
-  if (!on) Services.prefs.setBoolPref(MCP_ENABLED_PREF, false);
+  Services.prefs.setBoolPref(MCP_ENABLED_PREF, on);
+  if (!on) Services.prefs.setBoolPref(OS_ENABLED_PREF, false);
 }
 
 const KEYWORDS = [

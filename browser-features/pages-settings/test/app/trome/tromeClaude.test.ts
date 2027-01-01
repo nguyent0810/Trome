@@ -110,7 +110,7 @@ function testDefaultsAndToken(): void {
   assertEquals(
     JSON.stringify(CLAUDE_SWITCH_PREFS),
     JSON.stringify({
-      osEnabled: "floorp.os.enabled",
+      osEnabled: "floorp.mcp.enabled",
       chromeEval: "trome.mcp.chromeEval.enabled",
       overlay: "trome.mcp.overlay.enabled",
     }),
@@ -155,6 +155,20 @@ async function testServerSwitchCoversBothPrefs(): Promise<void> {
       (await readClaudeSettings()).osEnabled,
       true,
       "floorp.mcp.enabled alone shows as on",
+    );
+    Services.prefs.setBoolPref(MCP_ENABLED_PREF, false);
+    await writeClaudeSwitch("osEnabled", true);
+    assertEquals(Services.prefs.getBoolPref(MCP_ENABLED_PREF), true, "on");
+    assertEquals(
+      Services.prefs.getBoolPref(OS),
+      false,
+      "on never sets floorp.os.enabled (it downloads Floorp OS)",
+    );
+    Services.prefs.setBoolPref(OS, true);
+    assertEquals(
+      (await readClaudeSettings()).osEnabled,
+      true,
+      "floorp.os.enabled still shows as on",
     );
     await writeClaudeSwitch("osEnabled", false);
     assertEquals(Services.prefs.getBoolPref(OS), false, "os off");

@@ -26,7 +26,9 @@ bằng bearer token. Mã nguồn một phần port từ
 ## Bật trong Trome
 
 Mở `about:hub#/trome`, mục **Claude điều khiển Trome**, bật công tắc (đặt
-`floorp.os.enabled`). Trome ghi token ra
+`floorp.mcp.enabled`; đừng bật `floorp.os.enabled` trong about:config: đó là
+cờ Floorp OS, nó tải và chạy thêm Sapphillon ~64 MB từ GitHub). Trome ghi
+token ra
 `%USERPROFILE%\.floorp\os-server-token`; server đọc lại file này ở **mỗi** lệnh,
 nên đổi token hay khởi động lại Trome không cần khởi động lại Claude. Tuỳ chọn:
 công tắc chrome-eval (cho `trome_chrome_eval`), lớp che khi tự động hoá.
@@ -180,7 +182,7 @@ stolen; typing uses trusted key events; files (multi-GB videos) are uploaded by
 path. Includes YouTube Data API v3 tools (OAuth loopback + PKCE, resumable
 upload with retry, metadata, scheduling, thumbnail, playlist).
 
-- Enable: `about:hub#/trome` → "Claude điều khiển Trome" (`floorp.os.enabled`).
+- Enable: `about:hub#/trome` → "Claude điều khiển Trome" (`floorp.mcp.enabled`; not `floorp.os.enabled`, which also downloads and runs Floorp OS).
 - Claude Code: `install.ps1`, or
   `claude mcp add --scope user trome -- "<deno.exe>" run -A "<repo>\tools\trome-mcp\main.ts"`;
   allow with `"permissions": {"allow": ["mcp__trome"]}`.
