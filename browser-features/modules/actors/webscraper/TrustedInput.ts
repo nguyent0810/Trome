@@ -266,6 +266,18 @@ function resolveTarget(
 }
 
 /**
+ * Did focus() land on `el`? Also true inside an editing host that took the
+ * focus (a selector pointing into a contenteditable editor). A hidden or
+ * unfocusable element leaves the focus elsewhere, and keys would go there.
+ */
+function focusLanded(el: HTMLElement): boolean {
+  const root = el.getRootNode() as Document | ShadowRoot;
+  const active = root.activeElement as HTMLElement | null;
+  if (active === el) return true;
+  return !!active && active.isContentEditable && active.contains(el);
+}
+
+/**
  * Type `text` into the element. `clear` empties it first (select all, then
  * Backspace, so the page sees a normal delete). `delayMs` waits between keys
  * for editors that debounce. `mode: "ime"` commits the whole text at once
@@ -282,6 +294,15 @@ export async function typeTrusted(
   if (!el) return { ok: false, stage: "no-element" };
   try {
     el.focus();
+    if (selector && !focusLanded(el)) {
+      return {
+        ok: false,
+        stage: "not-focusable",
+        activeIsTarget: false,
+        error:
+          "The element did not take focus (hidden, disabled or not focusable); nothing was typed.",
+      };
+    }
     const presser = new KeyPresser(win, keyboardCtor(win), doc.hasFocus());
     if (!presser.begin()) return { ok: false, stage: "begin-failed" };
     const before = readValue(el) ?? "";
