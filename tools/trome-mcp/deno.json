@@ -1,0 +1,14 @@
+{
+  "license": "MPL-2.0",
+  "nodeModulesDir": "none",
+  "imports": {
+    "@modelcontextprotocol/sdk/": "npm:/@modelcontextprotocol/sdk@1.32.3/",
+    "zod": "npm:zod@4.6.7",
+    "@std/assert": "jsr:@std/assert@1.0.19"
+  },
+  "tasks": {
+    "start": "deno run -A main.ts",
+    "test": "deno test -A"
+  },
+  "workspace": []
+}
