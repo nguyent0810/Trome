@@ -41,8 +41,8 @@ async function testMakesFilesInOrderWithType(): Promise<void> {
   assertEquals(result.ok, true, "both files exist");
   assertEquals(
     created.join(","),
-    "C:\\v\\a.mp4|video/mp4,C:\\v\\b.txt|",
-    "created in order, MIME type from the extension",
+    "C:\\v\\a.mp4|video/mp4,C:\\v\\b.txt|application/octet-stream",
+    "created in order, MIME type from the extension, octet-stream if unknown",
   );
   if (result.ok) {
     assertEquals(result.files[0].name, "a.mp4", "first file name");

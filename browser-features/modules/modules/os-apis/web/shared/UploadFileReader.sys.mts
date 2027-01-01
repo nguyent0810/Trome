@@ -15,6 +15,9 @@
  * (parent) calls this.
  */
 
+/** Type given to a file whose type the MIME service does not know. */
+export const DEFAULT_MIME_TYPE = "application/octet-stream";
+
 export type PreparedUploadFiles =
   | { ok: true; files: File[] }
   | { ok: false; error: string };
@@ -86,7 +89,9 @@ export async function prepareUploadFiles(
   try {
     const files: File[] = [];
     for (const path of paths as string[]) {
-      files.push(await dependencies.create(path, dependencies.mimeType(path)));
+      // Unknown type: application/octet-stream, as the old byte path sent.
+      const type = dependencies.mimeType(path) || DEFAULT_MIME_TYPE;
+      files.push(await dependencies.create(path, type));
     }
     return { ok: true, files };
   } catch (error) {

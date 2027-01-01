@@ -71,6 +71,9 @@ interface TabManager {
     selector: string,
     timeout: number,
   ): Promise<boolean | null>;
+  acceptAlert(id: string): Promise<boolean | null>;
+  focusInstance(id: string): void;
+  focusElement(id: string, selector: string): Promise<boolean | null>;
 }
 
 interface ClaudeWindowApi {
@@ -87,6 +90,8 @@ interface ClaudeWindowApi {
   list(): Array<{ windowId: string; isClaude: boolean; state: string }>;
   minimize(win: Window): void;
   show(win: Window): void;
+  beforeUserWindowCloses(closing: Window): void;
+  dropRestoredClaudeWindows(): void;
 }
 
 const tabs = () =>
@@ -101,7 +106,55 @@ const claude = () =>
     ClaudeWindow: ClaudeWindowApi;
     foregroundWindowAddress(): string;
     CLAUDE_TITLE_PREFIX: string;
+    SESSION_TAG: string;
+    isClaudeWindow(win: Window): boolean;
   };
+
+const tracker = () =>
+  (ChromeUtils.importESModule(
+    "resource:///modules/BrowserWindowTracker.sys.mjs",
+  ) as {
+    BrowserWindowTracker: {
+      getTopWindow(options?: object): Window | null;
+      orderedWindows: Window[];
+      openWindow(options?: object): Window;
+    };
+  }).BrowserWindowTracker;
+
+const sessionStore = () =>
+  (ChromeUtils.importESModule(
+    "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
+  ) as {
+    SessionStore: {
+      setCustomWindowValue(win: Window, key: string, value: string): void;
+      getCustomWindowValue(win: Window, key: string): string;
+    };
+  }).SessionStore;
+
+function loadedWindow(win: Window): Promise<void> {
+  return new Promise((resolve) => {
+    const obs = (subject: unknown) => {
+      if (subject === win) {
+        Services.obs.removeObserver(obs, "browser-delayed-startup-finished");
+        resolve();
+      }
+    };
+    Services.obs.addObserver(obs, "browser-delayed-startup-finished");
+  });
+}
+
+function closedWindow(win: Window): Promise<void> {
+  return new Promise((resolve) => {
+    if (win.closed) return resolve();
+    const obs = (subject: unknown) => {
+      if (subject === win) {
+        Services.obs.removeObserver(obs, "domwindowclosed");
+        resolve();
+      }
+    };
+    Services.obs.addObserver(obs, "domwindowclosed");
+  });
+}
 
 const waitModule = () =>
   ChromeUtils.importESModule(
@@ -219,9 +272,38 @@ async function testClaudeWindowOpensMinimizedWithoutForeground(): Promise<
 > {
   const mod = claude();
   state.foregroundBefore = mod.foregroundWindowAddress();
-  const opened = await mod.ClaudeWindow.ensure();
+  // A brief steal shows up as deactivate/activate on the user's window even
+  // when the foreground is handed back.
+  const userWin = (Services.focus.activeWindow as Window | null) ??
+    Services.wm.getMostRecentWindow("navigator:browser") as Window;
+  const events: string[] = [];
+  const record = (e: Event) => events.push(e.type);
+  userWin.addEventListener("activate", record);
+  userWin.addEventListener("deactivate", record);
+  let opened;
+  try {
+    opened = await mod.ClaudeWindow.ensure();
+    await new Promise((r) => setTimeout(r, 500));
+  } finally {
+    userWin.removeEventListener("activate", record);
+    userWin.removeEventListener("deactivate", record);
+  }
+  assertEquals(events.join(","), "", "user window never lost activation");
   const win = mod.ClaudeWindow.find();
   assert(win, "Claude window exists");
+  // Services.wm.getMostRecentWindow() can still return it until the user
+  // next activates a window: a new window registers with the same
+  // timestamp as the active one, and the call that would bump the user's
+  // window (updateWindowTimeStamp) is not scriptable. Link opening uses
+  // BrowserWindowTracker, checked here.
+  assert(
+    tracker().getTopWindow() !== win,
+    "BrowserWindowTracker.getTopWindow is not the Claude window",
+  );
+  assert(
+    tracker().orderedWindows[0] !== win,
+    "the Claude window is not first in window order",
+  );
   assertEquals(opened.state, "minimized", "opened minimized");
   assertEquals(
     win!.document.documentElement.hasAttribute("trome-claude-window"),
@@ -482,14 +564,190 @@ async function testAttachToBrowser(): Promise<void> {
   loose.setAttribute("remote", "true");
   loose.setAttribute("maychangeremoteness", "true");
   doc.documentElement.appendChild(loose);
+  const destroyed: string[] = [];
+  const onDestroyed = (_s: unknown, _t: string, data: string) =>
+    destroyed.push(data);
+  Services.obs.addObserver(onDestroyed, "trome-os-instance-destroyed");
   try {
     const id = await svc.attachToBrowser(loose, { overlay: false });
     assert(typeof id === "string" && id.length > 0, "instance id returned");
     assertEquals(svc.getBrowser(id), loose, "bound to that browser");
     await svc.destroyInstance(id);
+    assertEquals(destroyed.join(), id, "destroy fires the topic");
+    // Removing the panel's browser ends its instance too.
+    const id2 = await svc.attachToBrowser(loose, { overlay: false });
+    loose.remove();
+    await until(() => destroyed.includes(id2), "removal fires the topic");
+    assertEquals(svc.getBrowser(id2), null, "instance gone with its browser");
   } finally {
+    Services.obs.removeObserver(onDestroyed, "trome-os-instance-destroyed");
     loose.remove();
   }
+}
+
+async function testDialogWait(): Promise<void> {
+  const svc = tabs();
+  const { waitForBrowserEvent } = waitModule();
+  const pending = waitForBrowserEvent(
+    { event: "dialog", instanceId: state.id, timeoutMs: 10000 },
+    svc,
+  );
+  await page("setTimeout(() => alert('r9 hello'), 100); return true");
+  const got = await pending;
+  assertEquals(got.matched, true, "a real alert() is seen");
+  assertEquals(got.event?.text, "r9 hello", "alert text");
+  // Already open: matched at once.
+  const again = await waitForBrowserEvent(
+    { event: "dialog", instanceId: state.id, timeoutMs: 1000 },
+    svc,
+  );
+  assertEquals(again.event?.alreadyOpen, true, "open alert matches at once");
+  assertEquals(await svc.acceptAlert(state.id), true, "alert accepted");
+  await until(
+    async () =>
+      (await waitForBrowserEvent(
+        { event: "dialog", instanceId: state.id, timeoutMs: 0 },
+        svc,
+      )).matched === false,
+    "alert gone",
+  );
+}
+
+async function testWaitSeesNewWindows(): Promise<void> {
+  const { waitForBrowserEvent } = waitModule();
+  const marker = `r9late${Date.now()}`;
+  const pending = waitForBrowserEvent(
+    { event: "url", pattern: marker, timeoutMs: 15000 },
+    tabs(),
+  );
+  const args = Cc["@mozilla.org/supports-string;1"].createInstance(
+    Ci.nsISupportsString,
+  );
+  args.data = `${state.pageUrl}#${marker}`;
+  const win = tracker().openWindow({ args });
+  const loaded = loadedWindow(win);
+  try {
+    const got = await pending;
+    assertEquals(got.matched, true, "tab in a window opened later matched");
+  } finally {
+    await Promise.race([loaded, new Promise((r) => setTimeout(r, 10000))]);
+    const closed = closedWindow(win);
+    win.close();
+    await closed;
+  }
+}
+
+async function testOpenFailureSettles(): Promise<void> {
+  const mod = claude();
+  mod.ClaudeWindow.find()?.close();
+  await until(() => !mod.ClaudeWindow.find(), "Claude window closed");
+  // Close the next window as soon as it opens.
+  const killer = (subject: unknown) => {
+    Services.obs.removeObserver(killer, "domwindowopened");
+    setTimeout(() => (subject as Window).close(), 0);
+  };
+  Services.obs.addObserver(killer, "domwindowopened");
+  let error = "";
+  try {
+    await mod.ClaudeWindow.ensure();
+  } catch (e) {
+    error = String(e);
+  }
+  assert(/closed while opening/.test(error), `open failed cleanly: ${error}`);
+  // Not stuck: the next call opens a window.
+  const next = await mod.ClaudeWindow.ensure();
+  assertEquals(next.created, true, "a later call opens a new window");
+}
+
+async function testParallelCreatesGetDistinctTabs(): Promise<void> {
+  const mod = claude();
+  mod.ClaudeWindow.find()?.close();
+  await until(() => !mod.ClaudeWindow.find(), "Claude window closed");
+  const svc = tabs();
+  const [a, b] = await Promise.all([
+    svc.createInstance(`${state.pageUrl}#a`, { windowId: "claude" }),
+    svc.createInstance(`${state.pageUrl}#b`, { windowId: "claude" }),
+  ]);
+  const ba = svc.getBrowser(a)!;
+  const bb = svc.getBrowser(b)!;
+  assert(ba !== bb, "two creates got two tabs");
+  assert(
+    ba.currentURI.spec.endsWith("#a"),
+    `first loaded ${ba.currentURI.spec}`,
+  );
+  assert(
+    bb.currentURI.spec.endsWith("#b"),
+    `second loaded ${bb.currentURI.spec}`,
+  );
+  await svc.closeTab(a);
+  await svc.closeTab(b);
+}
+
+async function testSessionAndLastWindow(): Promise<void> {
+  const mod = claude();
+  await mod.ClaudeWindow.ensure();
+  const claudeWin = mod.ClaudeWindow.find()!;
+  const store = sessionStore();
+  assertEquals(
+    store.getCustomWindowValue(claudeWin, mod.SESSION_TAG),
+    "1",
+    "Claude window tagged for the session",
+  );
+  // A window restored from a Claude window of the last session: tagged,
+  // unmarked. The user has a window, so it is closed; the live Claude
+  // window is kept.
+  const restored = tracker().openWindow();
+  await loadedWindow(restored);
+  store.setCustomWindowValue(restored, mod.SESSION_TAG, "1");
+  const gone = closedWindow(restored);
+  mod.ClaudeWindow.dropRestoredClaudeWindows();
+  await gone;
+  assert(!claudeWin.closed, "the live Claude window stays");
+  // A user window closes while another one stays: nothing happens.
+  const extra = tracker().openWindow();
+  await loadedWindow(extra);
+  mod.ClaudeWindow.beforeUserWindowCloses(extra);
+  await new Promise((r) => setTimeout(r, 300));
+  assert(!claudeWin.closed, "Claude window stays while the user has windows");
+  const extraGone = closedWindow(extra);
+  extra.close();
+  await extraGone;
+  // The user's last window closes: the Claude window goes first.
+  const userWindows = [...Services.wm.getEnumerator("navigator:browser")]
+    .map((w) => w as unknown as Window)
+    .filter((w) => !w.closed && !mod.isClaudeWindow(w));
+  if (userWindows.length === 1) {
+    const closing = closedWindow(claudeWin);
+    mod.ClaudeWindow.beforeUserWindowCloses(userWindows[0]);
+    await closing;
+    assert(claudeWin.closed, "Claude window closed with the last user window");
+  } else {
+    console.warn(
+      `[r9 test] ${userWindows.length} user windows open; last-window case skipped`,
+    );
+  }
+}
+
+async function testLegacyCallersStillFocus(): Promise<void> {
+  const svc = tabs();
+  const calls: string[] = [];
+  const original = svc.focusInstance;
+  svc.focusInstance = (id: string) => {
+    calls.push(id);
+  };
+  let legacy = "";
+  try {
+    legacy = await svc.createInstance(state.pageUrl, {
+      inBackground: true,
+      waitForLoad: true,
+    });
+    await svc.focusElement(legacy, "#txt");
+    await svc.focusElement(state.id, "#txt");
+  } finally {
+    svc.focusInstance = original;
+    if (legacy) await svc.closeTab(legacy);
+  }
+  assertEquals(calls.join(), legacy, "only the legacy instance focuses");
 }
 
 function testForegroundUnchangedAtEnd(): void {
@@ -533,7 +791,16 @@ export async function runAllTests(): Promise<void> {
     { name: "keep-alive toggle", fn: testKeepAliveToggle },
     { name: "waits", fn: testWaits },
     { name: "attachToBrowser", fn: testAttachToBrowser },
+    { name: "dialog wait with a real alert", fn: testDialogWait },
+    { name: "wait sees windows opened later", fn: testWaitSeesNewWindows },
     { name: "foreground unchanged at end", fn: testForegroundUnchangedAtEnd },
+    { name: "legacy callers still focus", fn: testLegacyCallersStillFocus },
+    { name: "open failure settles", fn: testOpenFailureSettles },
+    {
+      name: "parallel creates get distinct tabs",
+      fn: testParallelCreatesGetDistinctTabs,
+    },
+    { name: "session tag and last window", fn: testSessionAndLastWindow },
   ];
   await setup();
   try {

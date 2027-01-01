@@ -1,7 +1,7 @@
 ---
 title: "Common Chrome Feature Categories"
 sidebar_label: "Common Categories"
-floorp_commit: "799245d6a21df5bbb40b99e2fc359a32b2fe3f62"
+floorp_commit: "426e6ba60facdc70e05095d2bd7300ddc8000978"
 generated: true
 ---
 # Common Chrome Feature Categories
@@ -24,7 +24,7 @@ This nested catalog is generated from `browser-features/chrome/common`. It group
 
 | Feature | Source | Entrypoints | Description |
 |---|---|---|---|
-| claude-window | `browser-features/chrome/common/claude-window/index.ts` | `default class ClaudeWindowLook`, `init` | Look of the Claude window (the window the OS API / Trome MCP works in): style.css frames it in amber when the root carries `trome-claude-window`, which ClaudeWindow.sys.mts sets. Cost in every other window: one stylesheet whose rules match nothing. No listeners, no timers. |
+| claude-window | `browser-features/chrome/common/claude-window/index.ts` | `default class ClaudeWindowLook`, `init` | Look of the Claude window (the window the OS API / Trome MCP works in): style.css frames it in amber when the root carries `trome-claude-window`, which ClaudeWindow.sys.mts sets. The first window also asks that module to close, after session restore, Claude windows left from the last session. Cost in every other window: one stylesheet whose rules match nothing. No listeners, no timers. |
 | firefox-sidebar | `browser-features/chrome/common/firefox-sidebar/index.ts` | `default class FirefoxSidebar`, `init` | Owns the firefox sidebar feature through the FirefoxSidebar chrome component and wires `overlay`. |
 | idle-memory-reclaim | `browser-features/chrome/common/idle-memory-reclaim/index.ts` | `default class IdleMemoryReclaim`, `init` | Owns the idle memory reclaim feature through the IdleMemoryReclaim chrome component and wires `media-activity`. |
 | peek | `browser-features/chrome/common/peek/index.ts` | `default class Peek`, `init` | Owns the peek feature through the Peek chrome component and wires `api`. |

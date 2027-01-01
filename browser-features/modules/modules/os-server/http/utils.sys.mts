@@ -115,6 +115,8 @@ export function statusText(code: number): string {
       return "Method Not Allowed";
     case 413:
       return "Payload Too Large";
+    case 429:
+      return "Too Many Requests";
     case 500:
       return "Internal Server Error";
     default:
@@ -183,8 +185,10 @@ export function serverError(msg = "internal error"): string {
 
 /**
  * Answer to an OPTIONS request. No Access-Control-* headers: the OS API is
- * for local clients (the Trome MCP server, scripts), never for web pages, so
- * a page's CORS preflight fails and its request is never sent.
+ * for local clients (the Trome MCP server, scripts), not for web pages. A
+ * page cannot read any response, and its requests carrying the
+ * Authorization header every API call needs fail the preflight. (A page can
+ * still fire simple requests; the token check rejects them.)
  */
 export function corsPreflight(): string {
   const headers: HeadersMap = {

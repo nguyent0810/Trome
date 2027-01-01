@@ -14,3 +14,13 @@ export interface HttpRequest {
   headers: HeadersMap;
   body: Uint8Array;
 }
+
+/**
+ * Set when the client closed its connection, so a long-poll (GET
+ * /browser/wait) can stop waiting and drop its listeners.
+ */
+export interface CancelSignal {
+  readonly aborted: boolean;
+  /** Run `fn` once when the client goes away; returns an unsubscribe. */
+  onAbort(fn: () => void): () => void;
+}

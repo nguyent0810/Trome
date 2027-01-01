@@ -6,7 +6,9 @@
 /**
  * Look of the Claude window (the window the OS API / Trome MCP works in):
  * style.css frames it in amber when the root carries `trome-claude-window`,
- * which ClaudeWindow.sys.mts sets.
+ * which ClaudeWindow.sys.mts sets. The first window also asks that module
+ * to close, after session restore, Claude windows left from the last
+ * session.
  *
  * Cost in every other window: one stylesheet whose rules match nothing.
  * No listeners, no timers.
@@ -21,6 +23,14 @@ const STYLE_ID = "trome-claude-window-style";
 @noraComponent(import.meta.hot)
 export default class ClaudeWindowLook extends NoraComponentBase {
   init() {
+    try {
+      const { watchSessionRestore } = ChromeUtils.importESModule(
+        "resource://noraneko/modules/os-apis/web/ClaudeWindow.sys.mjs",
+      ) as { watchSessionRestore(): void };
+      watchSessionRestore();
+    } catch (e) {
+      console.warn("[claude-window] session cleanup unavailable", e);
+    }
     if (document.getElementById(STYLE_ID)) return;
     const el = document.createElement("style");
     el.id = STYLE_ID;

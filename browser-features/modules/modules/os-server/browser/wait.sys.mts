@@ -21,6 +21,7 @@
  */
 
 import { PROGRESS_LISTENERS } from "../../os-apis/web/shared/ProgressListeners.sys.mts";
+import type { CancelSignal } from "../http/types.ts";
 
 const { setTimeout, clearTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs",
@@ -52,7 +53,25 @@ export interface WaitRequest {
 
 export interface WaitResult {
   matched: boolean;
+  /** The client closed the connection before anything happened. */
+  aborted?: boolean;
   event?: Record<string, unknown>;
+}
+
+/** At most this many waits at once; more get 429. */
+export const MAX_CONCURRENT_WAITS = 16;
+let activeWaits = 0;
+
+export function activeWaitCount(): number {
+  return activeWaits;
+}
+
+/** Thrown when MAX_CONCURRENT_WAITS waits are already running. */
+export class TooManyWaitsError extends Error {
+  constructor() {
+    super(`Too many concurrent waits (max ${MAX_CONCURRENT_WAITS})`);
+    this.name = "TooManyWaitsError";
+  }
 }
 
 /** Validate query parameters; an error string for a 400. */
@@ -132,14 +151,17 @@ type Cleanup = () => void;
 function race(
   timeoutMs: number,
   subscribe: (settle: Settle) => Cleanup,
+  signal?: CancelSignal,
 ): Promise<WaitResult> {
   return new Promise((resolve) => {
     let done = false;
     let cleanup: Cleanup = () => {};
+    let unAbort: () => void = () => {};
     const finish = (result: WaitResult) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
+      unAbort();
       try {
         cleanup();
       } catch {
@@ -148,6 +170,11 @@ function race(
       resolve(result);
     };
     const timer = setTimeout(() => finish({ matched: false }), timeoutMs);
+    // The client hung up: stop now and drop the listeners.
+    if (signal) {
+      unAbort = signal.onAbort(() => finish({ matched: false, aborted: true }));
+    }
+    if (done) return;
     cleanup = subscribe((event) => finish({ matched: true, event }));
     if (done) {
       try {
@@ -259,9 +286,28 @@ function watchProgress(
       if (progress.isTopLevel) onLocation(b, location.spec);
     },
   };
-  const wins = browserWindows();
-  for (const win of wins) win.gBrowser!.addTabsProgressListener(listener);
+  const wins = new Set<BrowserWindow>();
+  const add = (win: BrowserWindow, late: boolean) => {
+    if (wins.has(win) || !win.gBrowser) return;
+    wins.add(win);
+    win.gBrowser.addTabsProgressListener(listener);
+    // A window opened during the wait may have navigated before it loaded.
+    if (late) {
+      for (const b of win.gBrowser.browsers) {
+        const url = b.currentURI?.spec;
+        if (url) onLocation(b, url);
+      }
+    }
+  };
+  for (const win of browserWindows()) add(win, false);
+  // Windows opened while waiting count too.
+  const onOpened = (subject: unknown) => {
+    const win = subject as BrowserWindow;
+    win.addEventListener("load", () => add(win, true), { once: true });
+  };
+  Services.obs.addObserver(onOpened, "domwindowopened");
   return () => {
+    Services.obs.removeObserver(onOpened, "domwindowopened");
     for (const win of wins) {
       try {
         win.gBrowser!.removeTabsProgressListener(listener);
@@ -336,10 +382,13 @@ function parseData(data: string | null): unknown {
 }
 
 /** Run one wait. Throws "Instance not found" for an unknown instanceId. */
-export async function waitForBrowserEvent(
+async function waitInner(
   req: WaitRequest,
   deps: WaitDeps,
+  signal?: CancelSignal,
 ): Promise<WaitResult> {
+  const until = (subscribe: (settle: Settle) => Cleanup) =>
+    race(req.timeoutMs, subscribe, signal);
   let browser: XULBrowserElement | null = null;
   if (req.instanceId) {
     browser = deps.getBrowser(req.instanceId);
@@ -348,12 +397,13 @@ export async function waitForBrowserEvent(
 
   switch (req.event) {
     case "load":
-      return await race(req.timeoutMs, (settle) =>
+      return await until((settle) =>
         watchProgress(
           browser,
           (b) => settle({ type: "load", ...browserInfo(b) }),
           () => {},
-        ));
+        )
+      );
 
     case "url": {
       const matches = urlMatcher(req.pattern!);
@@ -374,8 +424,7 @@ export async function waitForBrowserEvent(
           };
         }
       }
-      return await race(
-        req.timeoutMs,
+      return await until(
         (settle) =>
           watchProgress(browser, () => {}, (b, url) => {
             if (matches(url)) settle({ type: "url", ...browserInfo(b), url });
@@ -385,12 +434,19 @@ export async function waitForBrowserEvent(
 
     case "element": {
       const started = Date.now();
-      const found = await deps.waitForElement(
-        req.instanceId!,
-        req.selector!,
-        req.timeoutMs,
-      );
-      return found
+      // The page-side wait cannot be cancelled; a hung-up client only stops
+      // waiting for its answer.
+      const found = await until((settle) => {
+        let live = true;
+        deps.waitForElement(req.instanceId!, req.selector!, req.timeoutMs)
+          .then((ok) => {
+            if (live && ok) settle({});
+          }, () => {});
+        return () => {
+          live = false;
+        };
+      });
+      return found.matched
         ? {
           matched: true,
           event: {
@@ -399,7 +455,7 @@ export async function waitForBrowserEvent(
             waitedMs: Date.now() - started,
           },
         }
-        : { matched: false };
+        : found;
     }
 
     case "dialog": {
@@ -412,7 +468,7 @@ export async function waitForBrowserEvent(
           return { matched: true, event: { ...open, ...browserInfo(b) } };
         }
       }
-      return await race(req.timeoutMs, (settle) => {
+      return await until((settle) => {
         const observer = (subject: unknown) => {
           const args = (subject as { args?: DialogArgs } | null)?.args;
           const owner = args?.owningBrowsingContext?.top?.embedderElement ??
@@ -437,7 +493,7 @@ export async function waitForBrowserEvent(
       );
       const list = await Downloads.getList(Downloads.ALL);
       const matches = req.pattern ? urlMatcher(req.pattern) : () => true;
-      return await race(req.timeoutMs, (settle) => {
+      return await until((settle) => {
         const view = {
           onDownloadChanged(d: {
             succeeded: boolean;
@@ -464,7 +520,7 @@ export async function waitForBrowserEvent(
     }
 
     case "unread-change":
-      return await race(req.timeoutMs, (settle) => {
+      return await until((settle) => {
         const observer = (_s: unknown, _t: string, data: string | null) => {
           settle({ type: "unread-change", data: parseData(data) });
         };
@@ -472,5 +528,24 @@ export async function waitForBrowserEvent(
         return () =>
           Services.obs.removeObserver(observer, UNREAD_CHANGED_TOPIC);
       });
+  }
+}
+
+/**
+ * Run one wait. Throws "Instance not found" for an unknown instanceId and
+ * TooManyWaitsError past MAX_CONCURRENT_WAITS. `signal` ends the wait
+ * early when the HTTP client goes away.
+ */
+export async function waitForBrowserEvent(
+  req: WaitRequest,
+  deps: WaitDeps,
+  signal?: CancelSignal,
+): Promise<WaitResult> {
+  if (activeWaits >= MAX_CONCURRENT_WAITS) throw new TooManyWaitsError();
+  activeWaits++;
+  try {
+    return await waitInner(req, deps, signal);
+  } finally {
+    activeWaits--;
   }
 }

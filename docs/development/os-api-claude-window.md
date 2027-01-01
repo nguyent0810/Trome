@@ -13,9 +13,12 @@ take and return JSON and need `Authorization: Bearer <token>`. Errors are
 without taking the OS foreground, or returns the open one. `show: true`
 restores it without activating it. The window has `trome-claude-window` on
 its root, a `Claude · ` title prefix and an amber frame. Its tabs never sleep
-and the tray never shows or hides it. The mark is not kept across a
-restart: a Claude window restored from the last session is an ordinary
-window, and the next call opens a new Claude window.
+and the tray never shows or hides it. The user's window keeps its place in
+the window order, so links from other apps never land in the Claude window.
+The Claude window is not kept for the next session: at startup, windows
+restored from it are closed when the user has a window of their own. When
+the user closes their last window (and the tray does not keep it), the
+Claude window closes first, so the user's window is the one restored.
 
 `GET /windows` returns `[{ "windowId", "isClaude", "state", "tabCount",
 "focused" }]`.
@@ -28,10 +31,12 @@ opens in the user's window with the control overlay, as before. `POST
 
 ## Focus
 
-No write route focuses the window any more: focusing took the foreground
-from the user, and the native click and trusted input paths do not need it.
-Every `POST /tabs/instances/:id/*` route accepts `"focus": true` to focus the
-instance first.
+Instances created with `windowId` (or attached with options) are never
+focused: focusing took the foreground from the user, and the native click
+and trusted input paths do not need it. Every `POST /tabs/instances/:id/*`
+route accepts `"focus": true` to focus the instance first. Instances created
+the old way (no `windowId`, or `/tabs/attach` without options) still focus
+before each write action, as before.
 
 ## Trusted input
 
@@ -52,7 +57,8 @@ Unknown key names return 400.
 "paths": string[] }` returns `{ "ok", "stage", "files": [{ "name", "size",
 "type" }] }`. The parent creates each file with `File.createFromFileName`, so
 only a blob reference crosses IPC: a 1 GB file attaches in milliseconds.
-Paths must be absolute files. The target may be a file input, an element
+Paths must be absolute files. A file of unknown type gets
+`application/octet-stream`. The target may be a file input, an element
 containing one, or nothing (the first file input). `uploadFile` uses the same
 path internally and keeps its API.
 
@@ -73,7 +79,8 @@ IntersectionObserver still stop while the window is minimized.
 
 `GET /browser/wait?event=<load|url|element|dialog|download-complete|unread-change>&instanceId=&pattern=&selector=&timeoutMs=`
 returns `{ "matched": true, "event": {...} }` or `{ "matched": false }` at the
-timeout (default 30 s, at most 120 s).
+timeout (default 30 s, at most 120 s). If the client closes the connection
+the wait stops at once. At most 16 waits run at a time; more get 429.
 
 - `load` waits for the next top-level load to finish.
 - `url` matches `pattern` now or at the next location change. `/re/flags` is
@@ -90,3 +97,7 @@ timeout (default 30 s, at most 120 s).
 `TabManagerServices.attachToBrowser(browser, { overlay?, keepAlive? })`
 returns an instanceId for any content `<browser>`, including one in a web
 panel window. All per-instance routes then work on it.
+
+Whenever an instance ends (destroyed, closed, its tab closed, or its
+browser removed), the observer topic `trome-os-instance-destroyed` fires
+with the instanceId as data.

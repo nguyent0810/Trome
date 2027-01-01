@@ -42,8 +42,16 @@ type KeyboardEventCtor = new (
   init: Record<string, unknown>,
 ) => KeyboardEvent;
 
+type TipFlags = Record<string, number | undefined>;
+const TIP_FLAGS = (): TipFlags =>
+  (Ci as unknown as Record<string, TipFlags>).nsITextInputProcessor ?? {};
+
 /** nsITextInputProcessor flag: `key` holds a key name, not text. */
-const KEY_NON_PRINTABLE_KEY = 0x02;
+const KEY_NON_PRINTABLE_KEY = (): number =>
+  TIP_FLAGS().KEY_NON_PRINTABLE_KEY ?? 0x02;
+/** Change the modifier state without dispatching its keydown/keyup. */
+const KEY_DONT_DISPATCH_MODIFIER_KEY_EVENT = (): number =>
+  TIP_FLAGS().KEY_DONT_DISPATCH_MODIFIER_KEY_EVENT ?? 0x20;
 
 export interface TrustedInputDeps {
   win: Window;
@@ -164,41 +172,71 @@ class KeyPresser {
     return new this.KE("", { key, code, keyCode });
   }
 
-  private pressOnce(chord: KeyChord): boolean {
+  /**
+   * Press one chord. `silentModifiers` modifiers at the start already went
+   * down in a transaction Gecko ended: they are held again without a second
+   * keydown. Held modifiers are always released, even when a press throws.
+   */
+  private pressOnce(
+    chord: KeyChord,
+    progress: { modifiersDown: number },
+    silentModifiers: number,
+  ): boolean {
     const tip = this.tip!;
+    const nonPrintable = KEY_NON_PRINTABLE_KEY();
     const modifierKeys = chord.modifiers.map((m) => parseKeySequence(m)[0]);
-    for (const mod of modifierKeys) {
-      tip.keydown(
-        this.event(mod.key, mod.code, mod.keyCode),
-        KEY_NON_PRINTABLE_KEY,
+    const held: KeyChord[] = [];
+    try {
+      for (const [i, mod] of modifierKeys.entries()) {
+        const silent = i < silentModifiers
+          ? KEY_DONT_DISPATCH_MODIFIER_KEY_EVENT()
+          : 0;
+        tip.keydown(
+          this.event(mod.key, mod.code, mod.keyCode),
+          nonPrintable | silent,
+        );
+        held.push(mod);
+        progress.modifiersDown = Math.max(progress.modifiersDown, i + 1);
+      }
+      // A key name ("Enter", "ArrowUp") rather than one character of text.
+      const flags = Array.from(chord.key).length > 1 ? nonPrintable : 0;
+      const result = tip.keydown(
+        this.event(chord.key, chord.code, chord.keyCode),
+        flags,
       );
+      tip.keyup(this.event(chord.key, chord.code, chord.keyCode), flags);
+      // KEYDOWN_IS_CONSUMED (bit 0): the page called preventDefault().
+      return (result & 0x01) === 0;
+    } finally {
+      for (const mod of held.reverse()) {
+        try {
+          tip.keyup(this.event(mod.key, mod.code, mod.keyCode), nonPrintable);
+        } catch {
+          // The transaction is gone; its modifier state went with it.
+        }
+      }
     }
-    // A key name ("Enter", "ArrowUp") rather than one character of text.
-    const flags = Array.from(chord.key).length > 1 ? KEY_NON_PRINTABLE_KEY : 0;
-    const result = tip.keydown(
-      this.event(chord.key, chord.code, chord.keyCode),
-      flags,
-    );
-    tip.keyup(this.event(chord.key, chord.code, chord.keyCode), flags);
-    for (const mod of modifierKeys.reverse()) {
-      tip.keyup(
-        this.event(mod.key, mod.code, mod.keyCode),
-        KEY_NON_PRINTABLE_KEY,
-      );
-    }
-    // KEYDOWN_IS_CONSUMED (bit 0): the page called preventDefault().
-    return (result & 0x01) === 0;
   }
 
-  /** Press one chord; true when the page did not cancel its keydown. */
+  /**
+   * Press one chord; true when the page did not cancel its keydown. If
+   * Gecko ends a normal transaction mid-press, the chord is pressed again in
+   * a test transaction: modifiers already down are not dispatched twice,
+   * the main key is (its first keydown inserted nothing).
+   */
   press(chord: KeyChord): boolean {
+    const progress = { modifiersDown: 0 };
     try {
-      return this.pressOnce(chord);
+      return this.pressOnce(chord, progress, 0);
     } catch (e) {
       if (this.transaction !== "native" || !isNotAvailable(e)) throw e;
       this.transaction = "tests";
       if (!this.begin()) throw e;
-      return this.pressOnce(chord);
+      return this.pressOnce(
+        chord,
+        { modifiersDown: 0 },
+        progress.modifiersDown,
+      );
     }
   }
 

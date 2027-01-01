@@ -22,9 +22,11 @@ import type { BrowserInfoAPI, DownloadData, HistoryData } from "./types.ts";
 import { clampInt } from "../http/utils.sys.mts";
 import {
   parseWaitRequest,
+  TooManyWaitsError,
   type WaitDeps,
   waitForBrowserEvent,
 } from "./wait.sys.mts";
+import type { CancelSignal } from "../http/types.ts";
 
 // Lazy import of TabManager module
 const TabManagerModule = () =>
@@ -117,9 +119,23 @@ export function registerBrowserRoutes(api: NamespaceBuilder): void {
       }
       try {
         const { TabManagerServices } = TabManagerModule();
-        const result = await waitForBrowserEvent(req, TabManagerServices);
+        // The server adds a signal that fires when the client hangs up.
+        const signal = (ctx as RouterContext<undefined> & {
+          signal?: CancelSignal;
+        }).signal;
+        const result = await waitForBrowserEvent(
+          req,
+          TabManagerServices,
+          signal,
+        );
         return { status: 200, body: result };
       } catch (e) {
+        if (
+          e instanceof TooManyWaitsError ||
+          (e as Error)?.name === "TooManyWaitsError"
+        ) {
+          return { status: 429, body: { error: (e as Error).message } };
+        }
         const msg = e instanceof Error ? e.message : String(e);
         const status = /instance\s+not\s+found/i.test(msg) ? 404 : 500;
         return { status, body: { error: msg } };
