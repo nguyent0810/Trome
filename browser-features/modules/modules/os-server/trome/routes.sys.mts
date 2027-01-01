@@ -171,6 +171,30 @@ async function waitForContentBrowser(
   }
 }
 
+/**
+ * After a fresh load the panel's browser exists before its page does: it
+ * still shows about:blank. Tools used right after attach (wait for an
+ * element, type) would act on that blank document, so wait (bounded) for
+ * the first real document. Objects without webProgress/currentURI (tests)
+ * count as loaded.
+ */
+async function waitForFirstDocument(
+  browser: XULBrowserElement,
+  deadline: number,
+): Promise<void> {
+  const b = browser as XULBrowserElement & {
+    webProgress?: { isLoadingDocument: boolean } | null;
+    currentURI?: { spec: string } | null;
+  };
+  for (;;) {
+    const loading = b.webProgress?.isLoadingDocument ?? false;
+    const blank = b.currentURI?.spec === "about:blank";
+    if (!loading && !blank) return;
+    if (Date.now() >= deadline) return;
+    await sleep(100);
+  }
+}
+
 export function registerTromeRoutes(
   api: NamespaceBuilder,
   deps: TromeRouteDeps,
@@ -237,6 +261,7 @@ export function registerTromeRoutes(
             ? rail.floorpPanelSidebarLoad(app.id)
             : rail.floorpPanelSidebarOpen?.(app.id) ?? false;
           if (!started) return error(409, `Could not load app: ${app.id}`);
+          const deadline = Date.now() + deps.attachLoadTimeoutMs;
           browser = await waitForContentBrowser(
             rail,
             app.id,
@@ -245,6 +270,7 @@ export function registerTromeRoutes(
           if (!browser) {
             return error(504, `App did not load in time: ${app.id}`);
           }
+          await waitForFirstDocument(browser, deadline);
         }
         const instanceId = await attacher.attachToBrowser(browser, {
           overlay: typeof body.overlay === "boolean"
