@@ -853,7 +853,12 @@
       "popOutTab": "Tách thẻ ra cửa sổ nổi",
       "popOutTabDescription": "Đưa thẻ này ra một cửa sổ nhỏ luôn nổi trên cùng",
       "importData": "Nhập từ Chrome…",
-      "importDataDescription": "Dấu trang, mật khẩu, lịch sử từ Chrome, Edge, Brave, Opera hay Vivaldi"
+      "importDataDescription": "Dấu trang, mật khẩu, lịch sử từ Chrome, Edge, Brave, Opera hay Vivaldi",
+      "claudeToggle": "Bật/tắt Claude điều khiển Trome",
+      "claudeToggleOn": "Đang bật: Claude Code và Claude Desktop điều khiển được Trome",
+      "claudeToggleOff": "Đang tắt: bật máy chủ cục bộ cho Claude",
+      "claudeWindow": "Mở cửa sổ Claude",
+      "claudeWindowDescription": "Hiện cửa sổ Claude đang làm việc, không chiếm màn hình của bạn"
     }
   },
   "commandPaletteReadings": {},

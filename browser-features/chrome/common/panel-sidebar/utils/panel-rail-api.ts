@@ -29,16 +29,30 @@
  *   window.floorpPanelSidebarPopOut(panelId): Promise<boolean>
  *     ("Tách ra cửa sổ nổi": the web app in a small always-on-top window, in
  *     its container; false for unknown or non-web panels)
+ *   window.floorpPanelSidebarAppDetails(): PanelRailAppDetails[]
+ *     (every count, focus mode or not, with mute, pop-out and selection)
+ *   window.floorpPanelSidebarContentBrowser(panelId): XULBrowserElement | null
+ *     (the page's browser while the web panel is loaded)
+ *   window.floorpPanelSidebarLoad(panelId): boolean   (load out of view,
+ *     without showing it; only when given `loadPanel`)
+ *   window.floorpPanelSidebarSleep(panelId): boolean   (unload one web app,
+ *     kept or shown ones too; false when it is not loaded)
+ *
+ * Whenever an app's unread count or dot changes, the observer topic
+ * "trome-unread-changed" fires with JSON data {id, unreadCount, unreadDot}
+ * (raw counts: focus mode does not hide them). A panel going to sleep is not
+ * a change.
  *
  * In focus mode the snapshot reports no unread counts for apps not allowed
  * through, as the rail does.
  */
 
-import { onCleanup } from "solid-js";
+import { createEffect, on, onCleanup } from "solid-js";
 import { panelSidebarData, selectedPanelId } from "../data/data.ts";
-import { panelLiveState } from "./panel-live-state.ts";
+import { panelLiveState, panelLiveStates } from "./panel-live-state.ts";
 import { addAccountPanel } from "./social-containers.ts";
 import {
+  appMutedUntil,
   isFocusMode,
   muteApp,
   startFocusFor,
@@ -49,9 +63,19 @@ import {
 import { mayUnloadInBackground } from "./panel-lifecycle.ts";
 import { showServiceCatalog } from "../components/service-catalog.tsx";
 import { openFocusPicker } from "../components/focus-mode-button.tsx";
-import { panelRailSnapshot } from "./rail-snapshot.ts";
+import { panelRailSnapshot, rawRailSnapshot } from "./rail-snapshot.ts";
 import { latestUnreadPanelId, openInbox, toggleInbox } from "./inbox-state.ts";
-import type { MuteDuration, Panel, PanelRailEntry } from "./type.ts";
+import { isPanelPoppedOut } from "./popped-out-state.ts";
+import { getWebPanelContentBrowser } from "./web-panel-browser.ts";
+import { NO_UNREAD, sameUnread } from "./unread-badge.ts";
+import type {
+  MuteDuration,
+  Panel,
+  PanelRailAppDetails,
+  PanelRailEntry,
+  PanelUnreadChange,
+  WebPanelLiveState,
+} from "./type.ts";
 
 export { panelRailSnapshot, toRailEntry } from "./rail-snapshot.ts";
 
@@ -84,6 +108,31 @@ export function panelsToSleep(
     .map((panel) => panel.id);
 }
 
+/** Observer topic of unread changes (see the module comment). */
+export const UNREAD_CHANGED_TOPIC = "trome-unread-changed";
+
+/**
+ * Apps whose unread count or dot differs between two live-state maps. An
+ * app missing from `next` went to sleep: not reported. An app new in `next`
+ * is reported only when it has something unread.
+ */
+export function unreadChanges(
+  previous: ReadonlyMap<string, WebPanelLiveState>,
+  next: ReadonlyMap<string, WebPanelLiveState>,
+): PanelUnreadChange[] {
+  const changes: PanelUnreadChange[] = [];
+  for (const [id, state] of next) {
+    const before = previous.get(id)?.unread ?? NO_UNREAD;
+    if (sameUnread(before, state.unread)) continue;
+    changes.push({
+      id,
+      unreadCount: state.unread.count,
+      unreadDot: state.unread.dot,
+    });
+  }
+  return changes;
+}
+
 const MUTE_DURATIONS: readonly MuteDuration[] = ["hour", "morning", "forever"];
 
 type RailApiWindow = Window & {
@@ -105,6 +154,12 @@ type RailApiWindow = Window & {
   floorpPanelSidebarSleepAll?: () => number;
   floorpPanelSidebarSleepAllChats?: () => number;
   floorpPanelSidebarPopOut?: (panelId: string) => Promise<boolean>;
+  floorpPanelSidebarAppDetails?: () => PanelRailAppDetails[];
+  floorpPanelSidebarContentBrowser?: (
+    panelId: string,
+  ) => XULBrowserElement | null;
+  floorpPanelSidebarLoad?: (panelId: string) => boolean;
+  floorpPanelSidebarSleep?: (panelId: string) => boolean;
 };
 
 const API_KEYS = [
@@ -126,19 +181,25 @@ const API_KEYS = [
   "floorpPanelSidebarSleepAll",
   "floorpPanelSidebarSleepAllChats",
   "floorpPanelSidebarPopOut",
+  "floorpPanelSidebarAppDetails",
+  "floorpPanelSidebarContentBrowser",
+  "floorpPanelSidebarLoad",
+  "floorpPanelSidebarSleep",
 ] as const satisfies readonly (keyof RailApiWindow)[];
 
 /**
  * Publish the API on this window until the owning root is disposed.
  * `unloadPanel` removes a hidden panel's browser; without it there is no
  * "sleep all". `popOutPanel` opens a web app in a floating window; without
- * it there is no pop-out.
+ * it there is no pop-out. `loadPanel` loads a panel out of view; without it
+ * there is no background load.
  */
 export function installPanelRailApi(
   openPanel: (panelId: string) => void,
   togglePanel: (panelId: string) => void,
   unloadPanel?: (panelId: string) => void,
   popOutPanel?: (panelId: string) => Promise<unknown>,
+  loadPanel?: (panelId: string) => void,
 ): void {
   const win = window as RailApiWindow;
   const isWebPanel = (panelId: string) =>
@@ -227,6 +288,58 @@ export function installPanelRailApi(
       }
     };
   }
+  win.floorpPanelSidebarAppDetails = () => {
+    const selected = selectedPanelId();
+    return rawRailSnapshot().map((entry) => {
+      const mutedUntil = appMutedUntil(entry.id);
+      return {
+        ...entry,
+        muted: mutedUntil !== undefined,
+        mutedUntil: mutedUntil ?? null,
+        poppedOut: isPanelPoppedOut(entry.id),
+        selected: entry.id === selected,
+      };
+    });
+  };
+  win.floorpPanelSidebarContentBrowser = (panelId: string) =>
+    isWebPanel(panelId)
+      ? (getWebPanelContentBrowser(panelId, win) as XULBrowserElement | null)
+      : null;
+  if (loadPanel) {
+    win.floorpPanelSidebarLoad = (panelId: string) => {
+      if (!isWebPanel(panelId)) return false;
+      loadPanel(panelId);
+      return true;
+    };
+  }
+  if (unloadPanel) {
+    win.floorpPanelSidebarSleep = (panelId: string) => {
+      const loaded = !!document?.getElementById(`sidebar-panel-${panelId}`);
+      if (!isWebPanel(panelId) || !loaded) {
+        return false;
+      }
+      // The shown app closes first, as clicking its rail button does.
+      if (selectedPanelId() === panelId) togglePanel(panelId);
+      unloadPanel(panelId);
+      return true;
+    };
+  }
+  createEffect(
+    on(panelLiveStates, (next, previous) => {
+      if (!previous) return;
+      for (const change of unreadChanges(previous, next)) {
+        try {
+          Services.obs.notifyObservers(
+            null as unknown as nsISupports,
+            UNREAD_CHANGED_TOPIC,
+            JSON.stringify(change),
+          );
+        } catch (error) {
+          console.error("[PanelRailApi] Unread notification failed:", error);
+        }
+      }
+    }),
+  );
   onCleanup(() => {
     for (const key of API_KEYS) delete win[key];
   });

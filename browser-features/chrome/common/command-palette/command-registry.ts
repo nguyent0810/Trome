@@ -38,6 +38,7 @@ import { getSocialCommands } from "./social/window-api.ts";
 import { isAppCommand, SOCIAL_CATEGORY } from "./social/social-apps.ts";
 import { getPageToolCommands } from "./page-tools/window-api.ts";
 import { importBrowserDataCommand } from "./import-command.ts";
+import { claudeCommands } from "./claude-commands.ts";
 import type {
   CommandStepChoice,
   StepChoicesResult,
@@ -376,6 +377,7 @@ export function getPaletteCommands(win?: Window): PaletteCommand[] {
     ...gestureCommands,
     ...getPageToolCommands(win),
     importBrowserDataCommand(),
+    ...claudeCommands(),
     ...stepCommands,
     ...social.actions,
     ...social.apps,

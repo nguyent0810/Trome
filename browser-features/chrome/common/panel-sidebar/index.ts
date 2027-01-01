@@ -98,6 +98,10 @@ export default class PanelSidebar extends NoraComponentBase {
       (panelId) => ctx.changePanel(panelId),
       (panelId) => ctx.unloadBackgroundPanel(panelId),
       (panelId) => ctx.popOutPanel(panelId),
+      (panelId) => {
+        const panel = ctx.getPanelData(panelId);
+        if (panel) ctx.preloadPanel(panel);
+      },
     );
 
     // Kept chat panels load in one ordinary window per session: more windows

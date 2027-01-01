@@ -52,3 +52,27 @@ export interface TromeSwitchAdapter {
   read(): Promise<boolean | null>;
   write(value: boolean): Promise<void>;
 }
+
+/** "Claude điều khiển Trome": what the section reads from prefs. */
+export interface ClaudeSettings {
+  /** `floorp.os.enabled`: the local OS API server. */
+  osEnabled: boolean;
+  chromeEval: boolean;
+  overlay: boolean;
+  /** Resolved paths (pref, else the default). */
+  denoPath: string;
+  serverEntry: string;
+  port: number;
+}
+
+/**
+ * The local server as the section shows it: "running" answered `/health`;
+ * "starting" is on but not answering yet; "unknown" where the page cannot
+ * ask (not privileged).
+ */
+export interface ClaudeServerStatus {
+  kind: "off" | "starting" | "running" | "unknown";
+  port: number;
+  /** The build can open a Claude window (`POST /windows/claude`). */
+  claudeWindow: boolean;
+}

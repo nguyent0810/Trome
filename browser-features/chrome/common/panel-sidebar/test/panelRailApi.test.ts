@@ -5,6 +5,7 @@ import {
   nthWebPanelId,
   panelsToSleep,
   toRailEntry,
+  unreadChanges,
 } from "../utils/panel-rail-api.ts";
 import type { Panel } from "../utils/type.ts";
 import {
@@ -126,6 +127,50 @@ function testSleepAllIsWired(): void {
   );
 }
 
+function testUnreadChanges(): void {
+  const live = (count: number, dot = false) => ({
+    title: "",
+    unread: { count, dot },
+  });
+  const previous = new Map([
+    ["same", live(2)],
+    ["more", live(1)],
+    ["cleared", live(4)],
+    ["asleep", live(5)],
+  ]);
+  const next = new Map([
+    ["same", live(2)],
+    ["more", live(3)],
+    ["cleared", live(0)],
+    ["new-quiet", live(0)],
+    ["new-dot", live(0, true)],
+  ]);
+  assertEquals(
+    JSON.stringify(unreadChanges(previous, next)),
+    JSON.stringify([
+      { id: "more", unreadCount: 3, unreadDot: false },
+      { id: "cleared", unreadCount: 0, unreadDot: false },
+      { id: "new-dot", unreadCount: 0, unreadDot: true },
+    ]),
+    "changed counts and dots; a sleeping app or a quiet new one is not",
+  );
+}
+
+/** The functions the local OS API (/trome routes) needs are published. */
+function testOsApiFunctionsAreWired(): void {
+  const win = window as unknown as Record<string, unknown>;
+  for (
+    const name of [
+      "floorpPanelSidebarAppDetails",
+      "floorpPanelSidebarContentBrowser",
+      "floorpPanelSidebarLoad",
+      "floorpPanelSidebarSleep",
+    ]
+  ) {
+    assertEquals(typeof win[name], "function", `${name} is published`);
+  }
+}
+
 export function runAllTests(): void {
   const tests: TestCase[] = [
     { name: "loaded entry", fn: testLoadedEntry },
@@ -134,6 +179,8 @@ export function runAllTests(): void {
     { name: "nth web panel", fn: testNthWebPanel },
     { name: "panels to sleep", fn: testPanelsToSleep },
     { name: "sleep all is wired", fn: testSleepAllIsWired },
+    { name: "unread changes", fn: testUnreadChanges },
+    { name: "OS API functions are wired", fn: testOsApiFunctionsAreWired },
   ];
   const failures: string[] = [];
   for (const test of tests) {

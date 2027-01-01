@@ -171,6 +171,27 @@ export type PanelRailEntry = {
   unreadDot: boolean;
 };
 
+/** A rail entry with its quiet and window state (for the local OS API). */
+export type PanelRailAppDetails = PanelRailEntry & {
+  /** Muted by the user (not by focus mode). */
+  muted: boolean;
+  /** When the mute ends (epoch ms); null until unmuted, or not muted. */
+  mutedUntil: number | null;
+  poppedOut: boolean;
+  /** Shown in the sidebar now. */
+  selected: boolean;
+};
+
+/**
+ * One app's unread count or dot changed. Sent as JSON with the observer
+ * topic "trome-unread-changed" (raw counts: focus mode does not hide them).
+ */
+export type PanelUnreadChange = {
+  id: string;
+  unreadCount: number;
+  unreadDot: boolean;
+};
+
 /** Weekly hours during which focus mode turns on by itself. */
 export type FocusSchedule = {
   enabled: boolean;

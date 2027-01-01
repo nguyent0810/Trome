@@ -57,3 +57,42 @@
     transition: none;
   }
 }
+
+/* "Claude điều khiển Trome" */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 10px;
+}
+
+.command {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid var(--floorp-line);
+  border-radius: 8px;
+  background: var(--floorp-subtle, transparent);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.status {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--floorp-muted);
+}
+
+.status[data-kind="running"] {
+  color: var(--floorp-success, var(--floorp-action));
+}
+
+.warning {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--floorp-warning, var(--floorp-danger));
+}
