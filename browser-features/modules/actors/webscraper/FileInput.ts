@@ -90,6 +90,9 @@ export function setFiles(
  * who added them, and a page only sees files added with its own principal:
  * added from this (system) actor, `dataTransfer.files` is empty in the
  * page's drop handler. A sandbox also avoids the page's CSP.
+ * The sandbox is never nuked: the File objects the page gets from
+ * `dataTransfer.files` belong to it, and uploaders keep them to read later
+ * (XHR/fetch, chunked upload). Nuking turned them into dead objects.
  */
 const DROP_SOURCE = `(function (target, files, x, y) {
   const dt = new DataTransfer();
@@ -134,30 +137,26 @@ export function dropFiles(
       wantXrays: false,
       sandboxName: "Trome drop-files",
     });
-    try {
-      const run = Cu.evalInSandbox(DROP_SOURCE, sandbox) as (
-        target: Element,
-        files: File[],
-        x: number,
-        y: number,
-      ) => string;
-      const out = JSON.parse(
-        run(
-          target,
-          Cu.cloneInto(files, sandbox, { wrapReflectors: true }) as File[],
-          x,
-          y,
-        ),
-      ) as { accepted: boolean; files: UploadedFileInfo[] };
-      return {
-        ok: out.files.length === files.length,
-        stage: "done",
-        accepted: out.accepted,
-        files: out.files,
-      };
-    } finally {
-      Cu.nukeSandbox(sandbox);
-    }
+    const run = Cu.evalInSandbox(DROP_SOURCE, sandbox) as (
+      target: Element,
+      files: File[],
+      x: number,
+      y: number,
+    ) => string;
+    const out = JSON.parse(
+      run(
+        target,
+        Cu.cloneInto(files, sandbox, { wrapReflectors: true }) as File[],
+        x,
+        y,
+      ),
+    ) as { accepted: boolean; files: UploadedFileInfo[] };
+    return {
+      ok: out.files.length === files.length,
+      stage: "done",
+      accepted: out.accepted,
+      files: out.files,
+    };
   } catch (e) {
     return { ok: false, stage: "threw", error: String(e), files: [] };
   }

@@ -193,6 +193,7 @@ zone.addEventListener("drop", (e) => {
   e.preventDefault();
   window.__dropped = [...e.dataTransfer.files].map((f) =>
     ({ name: f.name, size: f.size }));
+  window.__droppedFiles = [...e.dataTransfer.files];
 });
 document.getElementById("file").addEventListener("change", (e) => {
   window.__changed = [...e.target.files].map((f) =>
@@ -454,6 +455,14 @@ async function testDropFiles(): Promise<void> {
     { name: string; size: number }
   >;
   assertEquals(seen?.[0]?.size, GB, "drop handler got the real 1 GB file");
+  // Uploaders keep the File and read it later (chunked upload): it must
+  // still be usable after the drop call returned.
+  const later = await page(
+    "const f = window.__droppedFiles[0]; " +
+      "return { size: f.size, head: (await f.slice(0, 4).arrayBuffer()).byteLength };",
+  ) as { size: number; head: number } | null;
+  assertEquals(later?.size, GB, "the dropped File is still alive afterwards");
+  assertEquals(later?.head, 4, "and its bytes can be read");
 }
 
 async function testKeepAliveToggle(): Promise<void> {
