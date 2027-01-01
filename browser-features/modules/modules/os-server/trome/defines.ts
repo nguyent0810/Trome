@@ -30,9 +30,8 @@ export const DEFAULT_SERVER_ENTRY =
  * Observer topic: an app's unread count or dot changed. Data: JSON
  * `{id, unreadCount, unreadDot}`. Fired once per change by the app bar of
  * the preload-owner window.
- * Integration note: core (os-server/browser/wait.sys.mts, windows/
- * ClaudeWindow.sys.mts on trome-r9-core) should import this and
- * CLAUDE_WINDOW_ATTR from here instead of repeating the strings.
+ * Core (os-server/browser/wait.sys.mts, os-apis/web/ClaudeWindow.sys.mts,
+ * tray/WindowsTray.sys.mts) imports this and CLAUDE_WINDOW_ATTR from here.
  */
 export const UNREAD_CHANGED_TOPIC = "trome-unread-changed";
 /** Attribute on the Claude window's root element. Shared with core. */

@@ -21,6 +21,7 @@ import {
 } from "./tray-policy.ts";
 import { TrayIcon } from "./TrayIcon.sys.mts";
 import type { TrayMenuItem } from "./types.ts";
+import { CLAUDE_WINDOW_ATTR } from "../os-server/trome/defines.ts";
 
 const { ctypes } = ChromeUtils.importESModule(
   "resource://gre/modules/ctypes.sys.mjs",
@@ -33,11 +34,10 @@ const { I18nUtils } = ChromeUtils.importESModule(
 );
 
 /**
- * Set on the Claude window (os-apis/web/ClaudeWindow.sys.mts). The tray
- * never shows it and never hides it: closing it really closes it.
+ * The Claude window (os-apis/web/ClaudeWindow.sys.mts) carries
+ * CLAUDE_WINDOW_ATTR. The tray never shows it and never hides it: closing
+ * it really closes it.
  */
-const CLAUDE_WINDOW_ATTR = "trome-claude-window";
-
 function isClaudeWindow(win: Window): boolean {
   return !!win.document?.documentElement?.hasAttribute(CLAUDE_WINDOW_ATTR);
 }
