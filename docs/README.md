@@ -18,4 +18,5 @@ The [docs pipeline](../.github/workflows/docs_pipeline.yml) collects source inve
 - [Floorp Notes Sync contract](development/floorp-notes-sync/ADR-001-floorp-notes-sync-contract.md)
 - [macOS web app shim](macos-web-app-shim.md) and [privileged helper signing](development/macos-helper-trust.md)
 - [Floorp OS native click contract](development/native-click-contract.md)
+- [Floorp OS API: Claude window, trusted input and uploads by path](development/os-api-claude-window.md)
 - [Firefox product test cohort](development/firefox-product-cohort.md)

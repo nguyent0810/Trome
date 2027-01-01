@@ -20,6 +20,50 @@ export interface TabInfo {
   url: string;
   selected: boolean;
   pinned: boolean;
+  /** The tab is in the Claude window. */
+  claudeWindow?: boolean;
+}
+
+/** One file as the page sees it after an upload or drop. */
+export interface UploadedFile {
+  name: string;
+  size: number;
+  type: string;
+}
+
+export interface FileInputResult {
+  ok: boolean;
+  stage: string;
+  files: UploadedFile[];
+  accepted?: boolean;
+  error?: string;
+}
+
+export interface TrustedInputResult {
+  ok: boolean;
+  stage: string;
+  keys?: number;
+  notPrevented?: number;
+  value?: string | null;
+  activeIsTarget?: boolean;
+  transaction?: "native" | "tests";
+  error?: string;
+}
+
+export type TypeMode = "trusted" | "ime" | "dom";
+
+export interface CreateInstanceOptions {
+  inBackground?: boolean;
+  waitForLoad?: boolean;
+  /** "claude", "user", or a windowId from GET /windows. */
+  windowId?: string;
+  keepAlive?: boolean;
+  overlay?: boolean;
+}
+
+export interface AttachOptions {
+  overlay?: boolean;
+  keepAlive?: boolean;
 }
 
 /**
@@ -30,9 +74,37 @@ export interface TabManagerAPI extends BrowserAutomationService {
   // Instance management (tab-specific)
   createInstance(
     url: string,
-    options?: { inBackground?: boolean; waitForLoad?: boolean },
+    options?: CreateInstanceOptions,
   ): Promise<string>;
-  attachToTab(browserId: string): Promise<string | null>;
+  attachToTab(
+    browserId: string,
+    options?: AttachOptions,
+  ): Promise<string | null>;
+  focusInstance(instanceId: string): void;
+  hasInstance(instanceId: string): boolean;
+  setKeepAlive(instanceId: string, enabled: boolean): boolean;
+  isKeepAlive(instanceId: string): boolean;
+  uploadFiles(
+    instanceId: string,
+    selector: string | undefined,
+    paths: string[],
+  ): Promise<FileInputResult>;
+  dropFiles(
+    instanceId: string,
+    selector: string | undefined,
+    paths: string[],
+  ): Promise<FileInputResult>;
+  typeText(
+    instanceId: string,
+    selector: string | undefined,
+    text: string,
+    options?: { mode?: TypeMode; delayMs?: number; clear?: boolean },
+  ): Promise<TrustedInputResult & { mode: TypeMode }>;
+  pressKeys(
+    instanceId: string,
+    keys: string,
+    options?: { selector?: string; delayMs?: number },
+  ): Promise<TrustedInputResult>;
   listTabs(): Promise<TabInfo[]>;
   getInstanceInfo(instanceId: string): Promise<unknown | null>;
   destroyInstance(instanceId: string): Promise<void>;

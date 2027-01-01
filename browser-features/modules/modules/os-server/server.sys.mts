@@ -61,6 +61,7 @@ import { registerBrowserRoutes } from "./browser/routes.sys.mts";
 import { registerScraperRoutes } from "./scraper/routes.sys.mts";
 import { registerTabRoutes } from "./tabs/routes.sys.mts";
 import { registerWorkspaceRoutes } from "./workspaces/routes.sys.mts";
+import { registerWindowRoutes } from "./windows/routes.sys.mts";
 
 // -- Timer import -------------------------------------------------------------
 
@@ -522,6 +523,7 @@ class LocalHttpServer implements nsIServerSocketListener {
     registerScraperRoutes(api);
     registerTabRoutes(api);
     registerWorkspaceRoutes(api);
+    registerWindowRoutes(api);
 
     return router;
   }
@@ -580,7 +582,6 @@ class LocalHttpServer implements nsIServerSocketListener {
           "Content-Type: text/event-stream\r\n" +
           "Cache-Control: no-cache\r\n" +
           "Connection: keep-alive\r\n" +
-          "Access-Control-Allow-Origin: *\r\n" +
           "\r\n";
         writeUtf8(output, headers);
 

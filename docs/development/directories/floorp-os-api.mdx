@@ -1,7 +1,7 @@
 ---
 title: "Floorp OS API Layer"
 sidebar_label: "Floorp OS API"
-floorp_commit: "d63287a47fedee13db50dd4da56798400da392c6"
+floorp_commit: "3ff1429cff358f7ed503adfb6f49445872dfd1f2"
 generated: true
 ---
 # Floorp OS API Layer
@@ -32,7 +32,7 @@ Source-backed implementation boundaries:
 
 ## Route Namespaces
 
-The generated inventory currently lists 120 concrete route rows across 7 route namespaces. Counts by namespace: server: 1, browser: 5, tabs: 7, scraper: 3, workspaces: 5, tabs shared automation: 50, scraper shared automation: 49.
+The generated inventory currently lists 125 concrete route rows across 7 route namespaces. Counts by namespace: server: 1, browser: 6, tabs: 11, scraper: 3, workspaces: 5, tabs shared automation: 50, scraper shared automation: 49.
 
 ### server
 
@@ -53,6 +53,7 @@ Source: `browser-features/modules/modules/os-server/browser/routes.sys.mts`
 | GET | `/browser/events` | Streams browser-side events such as workspace changes. |
 | GET | `/browser/history` | Reads browser tabs, history, downloads, or browser event state. |
 | GET | `/browser/tabs` | Reads browser tabs, history, downloads, or browser event state. |
+| GET | `/browser/wait` | Reads browser tabs, history, downloads, or browser event state. |
 
 ### tabs
 
@@ -65,8 +66,12 @@ Source: `browser-features/modules/modules/os-server/tabs/routes.sys.mts`
 | DELETE | `/tabs/instances/:id` | Controls visible tab automation instances. |
 | GET | `/tabs/instances/:id` | Controls visible tab automation instances. |
 | POST | `/tabs/instances/:id/close` | Mutates or drives a managed browser automation instance. |
-| GET | `/tabs/instances/:id/exists` | Controls visible tab automation instances. |
-| GET | `/tabs/list` | Controls visible tab automation instances. |
+| POST | `/tabs/instances/:id/drop-files` | Mutates or drives a managed browser automation instance. |
+| GET | `/tabs/instances/:id/keep-alive` | Controls visible tab automation instances. |
+| POST | `/tabs/instances/:id/keep-alive` | Mutates or drives a managed browser automation instance. |
+| POST | `/tabs/instances/:id/press` | Mutates or drives a managed browser automation instance. |
+| POST | `/tabs/instances/:id/type` | Mutates or drives a managed browser automation instance. |
+| POST | `/tabs/instances/:id/upload-path` | Mutates or drives a managed browser automation instance. |
 
 ### scraper
 

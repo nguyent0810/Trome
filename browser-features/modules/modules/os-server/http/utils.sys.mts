@@ -133,9 +133,6 @@ export function jsonResponse(
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": String(bytes.length),
     Connection: "close",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     ...extraHeaders,
   };
   const head =
@@ -184,11 +181,13 @@ export function serverError(msg = "internal error"): string {
   return jsonResponse(500, { error: msg });
 }
 
+/**
+ * Answer to an OPTIONS request. No Access-Control-* headers: the OS API is
+ * for local clients (the Trome MCP server, scripts), never for web pages, so
+ * a page's CORS preflight fails and its request is never sent.
+ */
 export function corsPreflight(): string {
   const headers: HeadersMap = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Content-Length": "0",
     Connection: "close",
   };

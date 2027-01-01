@@ -3,6 +3,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { ownerWindow } from "../modules/os-apis/web/shared/OwnerWindow.sys.mts";
+
 export class NRWebScraperParent extends JSWindowActorParent {
   private contextMenuBlocked = false;
   private contextMenuHandler: ((e: Event) => void) | null = null;
@@ -34,7 +36,7 @@ export class NRWebScraperParent extends JSWindowActorParent {
     const browser = this.browsingContext?.top?.embedderElement;
     if (!browser) return;
 
-    const win = browser.ownerGlobal;
+    const win = ownerWindow(browser);
     if (!win?.document) return;
 
     const contextMenu = win.document.getElementById("contentAreaContextMenu");
@@ -57,7 +59,7 @@ export class NRWebScraperParent extends JSWindowActorParent {
     const browser = this.browsingContext?.top?.embedderElement;
     if (!browser) return;
 
-    const win = browser.ownerGlobal;
+    const win = ownerWindow(browser);
     if (!win?.document) return;
 
     const contextMenu = win.document.getElementById("contentAreaContextMenu");

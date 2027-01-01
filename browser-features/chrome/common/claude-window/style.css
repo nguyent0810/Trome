@@ -1,0 +1,40 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The Claude window (OS API / Trome MCP) looks different at a glance: an
+ * amber frame around the whole window and a thin amber line under the
+ * toolbars, so the user never mistakes it for their own window. No
+ * animation, no blur: a fixed, click-through frame above the content and a
+ * border, painted once. Only the Claude window carries the attribute. */
+
+:root[trome-claude-window] {
+  --trome-claude-accent: #d97706;
+
+  & body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    border: 3px solid var(--trome-claude-accent);
+    pointer-events: none;
+    z-index: 2147483647;
+  }
+
+  & #navigator-toolbox {
+    border-block-end: 2px solid var(--trome-claude-accent) !important;
+  }
+
+  & #TabsToolbar,
+  & #nav-bar {
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--trome-claude-accent) 10%, transparent),
+      color-mix(in srgb, var(--trome-claude-accent) 10%, transparent)
+    );
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[trome-claude-window] {
+    --trome-claude-accent: #f59e0b;
+  }
+}
