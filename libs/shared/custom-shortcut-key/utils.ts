@@ -192,7 +192,17 @@ const { ShortcutUtils } = ChromeUtils.importESModule(
 
 export function checkIsSystemShortcut(ev: Event): boolean {
   const shortcutString = getShortcutForEvent(ev);
-  //@ts-expect-error - windowRoot is available in chrome privileged contexts
-  const chromeWindow = globalThis.windowRoot.ownerGlobal;
+  // Runtime 162 renamed ownerGlobal to documentGlobal, and WindowRoot has
+  // neither any more: fall back to this chrome window, then the most recent
+  // browser window.
+  const root = (globalThis as unknown as {
+    windowRoot?: { ownerGlobal?: Window; documentGlobal?: Window };
+  }).windowRoot;
+  const self = globalThis as unknown as Window;
+  const chromeWindow = root?.ownerGlobal ?? root?.documentGlobal ??
+    (self.document?.querySelector?.("key")
+      ? self
+      : Services.wm.getMostRecentWindow("navigator:browser"));
+  if (!chromeWindow) return false;
   return ShortcutUtils.isSystem(chromeWindow, shortcutString) ?? false;
 }

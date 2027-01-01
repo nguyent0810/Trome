@@ -20,12 +20,19 @@ import type {
 } from "../_os-plugin/api-spec/types.ts";
 import type { BrowserInfoAPI, DownloadData, HistoryData } from "./types.ts";
 import { clampInt } from "../http/utils.sys.mts";
+import {
+  parseWaitRequest,
+  TooManyWaitsError,
+  type WaitDeps,
+  waitForBrowserEvent,
+} from "./wait.sys.mts";
+import type { CancelSignal } from "../http/types.ts";
 
 // Lazy import of TabManager module
-const _TabManagerModule = () =>
+const TabManagerModule = () =>
   ChromeUtils.importESModule(
     "resource://noraneko/modules/os-apis/web/TabManagerServices.sys.mjs",
-  ) as { TabManagerServices: unknown };
+  ) as { TabManagerServices: WaitDeps };
 
 // Lazy import of BrowserInfo module
 const BrowserInfoModule = () =>
@@ -101,6 +108,38 @@ export function registerBrowserRoutes(api: NamespaceBuilder): void {
         downloads: mapDownloads(out.downloads),
       };
       return { status: 200, body: mapped };
+    });
+
+    // Long-poll: load | url | element | dialog | download-complete |
+    // unread-change, with instanceId, pattern, selector, timeoutMs (<= 120 s).
+    b.get<undefined, unknown>("/wait", async (ctx: RouterContext<undefined>) => {
+      const req = parseWaitRequest(ctx.searchParams);
+      if ("error" in req) {
+        return { status: 400, body: { error: req.error } };
+      }
+      try {
+        const { TabManagerServices } = TabManagerModule();
+        // The server adds a signal that fires when the client hangs up.
+        const signal = (ctx as RouterContext<undefined> & {
+          signal?: CancelSignal;
+        }).signal;
+        const result = await waitForBrowserEvent(
+          req,
+          TabManagerServices,
+          signal,
+        );
+        return { status: 200, body: result };
+      } catch (e) {
+        if (
+          e instanceof TooManyWaitsError ||
+          (e as Error)?.name === "TooManyWaitsError"
+        ) {
+          return { status: 429, body: { error: (e as Error).message } };
+        }
+        const msg = e instanceof Error ? e.message : String(e);
+        const status = /instance\s+not\s+found/i.test(msg) ? 404 : 500;
+        return { status, body: { error: msg } };
+      }
     });
 
     // Event stream endpoint

@@ -22,7 +22,7 @@ import { PROGRESS_LISTENERS } from "./shared/ProgressListeners.sys.mts";
 import { waitForActor } from "./shared/waitForActor.sys.mts";
 import { CookieHelper } from "./shared/CookieHelper.sys.mts";
 import { NetworkIdleHelper } from "./shared/NetworkIdleHelper.sys.mts";
-import { prepareUploadFile } from "./shared/UploadFileReader.sys.mts";
+import { prepareUploadFiles } from "./shared/UploadFileReader.sys.mts";
 
 const { HiddenFrame } = ChromeUtils.importESModule(
   "resource://gre/modules/HiddenFrame.sys.mjs",
@@ -790,16 +790,18 @@ class webScraper {
     selector: string,
     filePath: string,
   ): Promise<boolean> {
-    const upload = await prepareUploadFile(filePath);
-    if (!upload) {
+    // Path-backed File: a blob reference crosses IPC, not the bytes.
+    const upload = await prepareUploadFiles([filePath]);
+    if (!upload.ok) {
       return false;
     }
-    return this.withActor(
+    const result = await this.withActor(
       instanceId,
-      "WebScraper:UploadFile",
-      { selector, ...upload },
-      false,
-    ) as Promise<boolean>;
+      "WebScraper:SetFiles",
+      { selector, files: upload.files },
+      null,
+    ) as { ok?: boolean } | null;
+    return result?.ok === true;
   }
 
   /**

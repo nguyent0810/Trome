@@ -3,6 +3,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { ownerWindow } from "../modules/os-apis/web/shared/OwnerWindow.sys.mts";
+
 /**
  * NRPluginStoreParent - Parent process actor for Floorp OS Plugin Store integration
  *
@@ -53,7 +55,8 @@ export class NRPluginStoreParent extends JSWindowActorParent {
    */
   private getBrowserWindow(): BrowserWindow | null {
     const browser = this.browsingContext?.top?.embedderElement;
-    return (browser?.ownerGlobal as BrowserWindow) ?? null;
+    // Runtime 162 renamed Node.ownerGlobal to documentGlobal.
+    return (ownerWindow(browser) as BrowserWindow | null) ?? null;
   }
 
   receiveMessage(message: {

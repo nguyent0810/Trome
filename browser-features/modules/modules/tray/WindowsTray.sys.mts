@@ -32,6 +32,16 @@ const { I18nUtils } = ChromeUtils.importESModule(
   "resource://noraneko/modules/i18n/I18n-Utils.sys.mjs",
 );
 
+/**
+ * Set on the Claude window (os-apis/web/ClaudeWindow.sys.mts). The tray
+ * never shows it and never hides it: closing it really closes it.
+ */
+const CLAUDE_WINDOW_ATTR = "trome-claude-window";
+
+function isClaudeWindow(win: Window): boolean {
+  return !!win.document?.documentElement?.hasAttribute(CLAUDE_WINDOW_ATTR);
+}
+
 export const TRAY_ENABLED_PREF = "floorp.tray.enabled";
 export const CLOSE_TO_TRAY_PREF = "floorp.tray.closeToTray";
 
@@ -239,7 +249,7 @@ class WindowsTrayService {
   }
 
   private isOrdinary(win: BrowserWindow): boolean {
-    return win.toolbar.visible &&
+    return win.toolbar.visible && !isClaudeWindow(win) &&
       !win.document?.documentElement?.hasAttribute("floorp-ssb-window") &&
       !PrivateBrowsingUtils.isWindowPrivate(win);
   }
@@ -365,7 +375,25 @@ class WindowsTrayService {
 
   hiddenWindow(): BrowserWindow | null {
     if (!this.active) return null;
-    return this.browserWindows().find((win) => !this.isShown(win)) ?? null;
+    return this.browserWindows().find((win) =>
+      !isClaudeWindow(win) && !this.isShown(win)
+    ) ?? null;
+  }
+
+  /**
+   * A second launch or a link from another app while only the Claude window
+   * is open would land in that minimized window: open a window for the user
+   * first, so the launch is handled there. A bare launch then needs nothing
+   * more.
+   */
+  ensureUserWindow(cmdLine: nsICommandLine): void {
+    const wins = this.browserWindows();
+    if (wins.length === 0 || wins.some((win) => !isClaudeWindow(win))) return;
+    const { BrowserWindowTracker } = ChromeUtils.importESModule(
+      "resource:///modules/BrowserWindowTracker.sys.mjs",
+    );
+    BrowserWindowTracker.openWindow();
+    if (cmdLine.length === 0) cmdLine.preventDefault = true;
   }
 
   /** Show the hidden window, else focus the latest one. */
@@ -378,13 +406,23 @@ class WindowsTrayService {
       hidden.focus();
       return;
     }
-    const recent = Services.wm.getMostRecentWindow("navigator:browser") as
+    let recent = Services.wm.getMostRecentWindow("navigator:browser") as
       | BrowserWindow
       | null;
+    if (recent && isClaudeWindow(recent)) {
+      recent = this.browserWindows().find((win) => !isClaudeWindow(win)) ??
+        null;
+    }
     if (recent) {
       if (recent.windowState === recent.STATE_MINIMIZED) recent.restore();
       recent.focus();
+      return;
     }
+    // Only the Claude window is open: give the user a window of their own.
+    const { BrowserWindowTracker } = ChromeUtils.importESModule(
+      "resource:///modules/BrowserWindowTracker.sys.mjs",
+    );
+    BrowserWindowTracker.openWindow();
   }
 }
 
@@ -398,6 +436,9 @@ export class TrayCommandLineHandler {
   handle(cmdLine: nsICommandLine): void {
     const remote = cmdLine.state !==
       (Ci.nsICommandLine.STATE_INITIAL_LAUNCH as number);
+    if (remote && cmdLine.findFlag("start-ssb", false) === -1) {
+      WindowsTray.ensureUserWindow(cmdLine);
+    }
     const hidden = WindowsTray.hiddenWindow() !== null;
     if (!remote || !hidden || cmdLine.findFlag("start-ssb", false) !== -1) {
       return;

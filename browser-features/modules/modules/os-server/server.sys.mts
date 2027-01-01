@@ -61,6 +61,8 @@ import { registerBrowserRoutes } from "./browser/routes.sys.mts";
 import { registerScraperRoutes } from "./scraper/routes.sys.mts";
 import { registerTabRoutes } from "./tabs/routes.sys.mts";
 import { registerWorkspaceRoutes } from "./workspaces/routes.sys.mts";
+import { registerWindowRoutes } from "./windows/routes.sys.mts";
+import type { CancelSignal } from "./http/types.ts";
 
 // -- Timer import -------------------------------------------------------------
 
@@ -166,6 +168,63 @@ class LocalHttpServer implements nsIServerSocketListener {
         }
       }, timeoutMs);
     });
+  }
+
+  /**
+   * A signal that aborts when the client closes the connection. The request
+   * has been read completely, so the next input-ready notification means
+   * end of stream (or a stray extra byte, which is ignored). No polling: one
+   * native asyncWait per request.
+   */
+  static watchClientClose(inputStream: nsIInputStream): CancelSignal {
+    let aborted = false;
+    const listeners = new Set<() => void>();
+    const signal: CancelSignal = {
+      get aborted() {
+        return aborted;
+      },
+      onAbort(fn: () => void) {
+        if (aborted) {
+          fn();
+          return () => {};
+        }
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    };
+    const abort = () => {
+      if (aborted) return;
+      aborted = true;
+      for (const fn of listeners) {
+        try {
+          fn();
+        } catch {
+          /* ignore */
+        }
+      }
+      listeners.clear();
+    };
+    try {
+      (inputStream as unknown as nsIAsyncInputStream).asyncWait(
+        {
+          QueryInterface: ChromeUtils.generateQI(["nsIInputStreamCallback"]),
+          onInputStreamReady(stream: nsIAsyncInputStream) {
+            try {
+              if (stream.available() > 0) return; // extra data, not a close
+            } catch {
+              // Closed or reset: the client is gone.
+            }
+            abort();
+          },
+        } as nsIInputStreamCallback,
+        0,
+        0,
+        Services.tm.mainThread,
+      );
+    } catch {
+      // Stream already closed.
+    }
+    return signal;
   }
 
   start(port: number, token: string) {
@@ -522,6 +581,7 @@ class LocalHttpServer implements nsIServerSocketListener {
     registerScraperRoutes(api);
     registerTabRoutes(api);
     registerWorkspaceRoutes(api);
+    registerWindowRoutes(api);
 
     return router;
   }
@@ -558,7 +618,7 @@ class LocalHttpServer implements nsIServerSocketListener {
 
     try {
       const jsonFn = (() => getJSON(req)) as unknown as RouterContext["json"];
-      const ctx: RouterContext = {
+      const ctx: RouterContext & { signal: CancelSignal } = {
         method: asHttpMethod(method),
         pathname,
         searchParams,
@@ -566,6 +626,7 @@ class LocalHttpServer implements nsIServerSocketListener {
         body: req.body,
         params: match.params,
         json: jsonFn,
+        signal: LocalHttpServer.watchClientClose(input),
       };
       const _t0 = Date.now();
       const result = await match.handler(ctx);
@@ -580,7 +641,6 @@ class LocalHttpServer implements nsIServerSocketListener {
           "Content-Type: text/event-stream\r\n" +
           "Cache-Control: no-cache\r\n" +
           "Connection: keep-alive\r\n" +
-          "Access-Control-Allow-Origin: *\r\n" +
           "\r\n";
         writeUtf8(output, headers);
 

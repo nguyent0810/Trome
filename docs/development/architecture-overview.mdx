@@ -1,7 +1,7 @@
 ---
 title: "Architecture Overview"
 sidebar_label: "Architecture"
-floorp_commit: "3687b3f1edc32cd508cfe21df026e6d3e9d0becd"
+floorp_commit: "3ff1429cff358f7ed503adfb6f49445872dfd1f2"
 generated: true
 ---
 # Architecture Overview
@@ -61,12 +61,13 @@ Window Actors are registered from `browser-features/modules/modules/BrowserGlue.
 
 ## Chrome UI Features
 
-Common chrome features are discovered from `browser-features/chrome/common/mod.ts:4` with the glob pattern `./*/index.ts`. The current inventory lists 37 common features:
+Common chrome features are discovered from `browser-features/chrome/common/mod.ts:4` with the glob pattern `./*/index.ts`. The current inventory lists 38 common features:
 
 - `addons`
 - `browser-share-mode`
 - `browser-tab-color`
 - `chrome-css`
+- `claude-window`
 - `command-palette`
 - `context-menu`
 - `designs`
@@ -113,13 +114,13 @@ The settings app is represented by `browser-features/pages-settings/src/App.tsx`
 
 ## Floorp OS API
 
-The Floorp OS API route inventory is rooted at `browser-features/modules/modules/os-server/server.sys.mts` and `browser-features/modules/modules/os-server/router.sys.mts`. The current inventory lists 120 concrete route rows across 7 route namespaces.
+The Floorp OS API route inventory is rooted at `browser-features/modules/modules/os-server/server.sys.mts` and `browser-features/modules/modules/os-server/router.sys.mts`. The current inventory lists 125 concrete route rows across 7 route namespaces.
 
 | Namespace | Routes | Source |
 |---|---:|---|
 | server | 1 | `browser-features/modules/modules/os-server/server.sys.mts` |
-| browser | 5 | `browser-features/modules/modules/os-server/browser/routes.sys.mts` |
-| tabs | 7 | `browser-features/modules/modules/os-server/tabs/routes.sys.mts` |
+| browser | 6 | `browser-features/modules/modules/os-server/browser/routes.sys.mts` |
+| tabs | 11 | `browser-features/modules/modules/os-server/tabs/routes.sys.mts` |
 | scraper | 3 | `browser-features/modules/modules/os-server/scraper/routes.sys.mts` |
 | workspaces | 5 | `browser-features/modules/modules/os-server/workspaces/routes.sys.mts` |
 | tabs shared automation | 50 | `browser-features/modules/modules/os-server/shared/routes.sys.mts` |

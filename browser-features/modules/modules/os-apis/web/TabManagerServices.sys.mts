@@ -16,7 +16,17 @@ import { PROGRESS_LISTENERS } from "./shared/ProgressListeners.sys.mts";
 import { waitForActor } from "./shared/waitForActor.sys.mts";
 import { CookieHelper } from "./shared/CookieHelper.sys.mts";
 import { NetworkIdleHelper } from "./shared/NetworkIdleHelper.sys.mts";
-import { prepareUploadFile } from "./shared/UploadFileReader.sys.mts";
+import { prepareUploadFiles } from "./shared/UploadFileReader.sys.mts";
+import { KeepAlive } from "./shared/KeepAlive.sys.mts";
+import { ownerWindow } from "./shared/OwnerWindow.sys.mts";
+import {
+  ClaudeWindow,
+  isClaudeWindow,
+} from "./ClaudeWindow.sys.mts";
+import type {
+  FileInputResult,
+  TrustedInputResult,
+} from "../../../actors/webscraper/types.ts";
 
 const { setTimeout, clearTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs",
@@ -71,6 +81,33 @@ interface TabListEntry {
   url: string;
   selected: boolean;
   pinned: boolean;
+  /** The tab is in the Claude window. */
+  claudeWindow: boolean;
+}
+
+export interface CreateInstanceOptions {
+  inBackground?: boolean;
+  waitForLoad?: boolean;
+  /** "claude", "user", or a windowId. Left out: user window, legacy overlay. */
+  windowId?: string;
+  keepAlive?: boolean;
+  overlay?: boolean;
+}
+
+export interface TypeTextOptions {
+  /** "trusted" (default), "ime" (one composition commit) or "dom". */
+  mode?: "trusted" | "ime" | "dom";
+  delayMs?: number;
+  clear?: boolean;
+}
+
+export type TypeTextResult = TrustedInputResult & {
+  mode: "trusted" | "ime" | "dom";
+};
+
+export interface AttachOptions {
+  overlay?: boolean;
+  keepAlive?: boolean;
 }
 
 interface TabInstanceInfo {
@@ -83,6 +120,25 @@ interface TabInstanceInfo {
   isLoading: boolean;
   html: string | null;
   screenshot: string | null;
+}
+
+/**
+ * Observer topic fired with the instanceId as `data` whenever an instance
+ * ends: destroyed, its tab closed, or its browser gone (also for
+ * attachToBrowser instances whose web panel browser is removed).
+ */
+export const INSTANCE_DESTROYED_TOPIC = "trome-os-instance-destroyed";
+
+function notifyInstanceDestroyed(instanceId: string): void {
+  try {
+    Services.obs.notifyObservers(
+      null as unknown as nsISupports,
+      INSTANCE_DESTROYED_TOPIC,
+      instanceId,
+    );
+  } catch (e) {
+    console.warn("TabManager: instance-destroyed observer failed:", e);
+  }
 }
 
 // Global sets to prevent garbage collection of active components
@@ -158,6 +214,27 @@ function getWindowId(win: Window): string {
 }
 
 /**
+ * A tab-shaped wrapper for a <browser> that is not a tab (a web panel's).
+ * Instance bookkeeping only needs these members.
+ */
+function browserShim(browser: XULBrowserElement): BrowserTab {
+  return {
+    get linkedBrowser() {
+      return browser as XULBrowserElement & { browserId: number };
+    },
+    get isConnected() {
+      return browser.isConnected;
+    },
+    get label() {
+      return (browser as XULBrowserElement & { contentTitle?: string })
+        .contentTitle ?? "";
+    },
+    selected: false,
+    pinned: false,
+  };
+}
+
+/**
  * TabManager class that manages browser tabs for automation and interaction.
  */
 class TabManager {
@@ -169,6 +246,18 @@ class TabManager {
 
   // Reverse index: tab → instanceId for O(1) lookup in listTabs()
   private _tabToInstanceId: Map<BrowserTab, string> = new Map();
+
+  // Whether each instance shows the control overlay (re-shown on navigate)
+  private _overlay: Map<string, boolean> = new Map();
+
+  // Instances made the pre-round-9 way (createInstance without windowId,
+  // attachToTab without options). Their write actions still focus the
+  // window first, as old clients (floorp-mcp-server, scripts) expect.
+  private _legacy: Set<string> = new Set();
+
+  // Blank tabs already taken by a createInstance still loading, so two
+  // parallel creates in a fresh Claude window do not share its first tab.
+  private _claimedBlankTabs: WeakSet<BrowserTab> = new WeakSet();
 
   // Set of instance IDs currently being destroyed (TOCTOU guard)
   private _destroying: Set<string> = new Set();
@@ -259,8 +348,12 @@ class TabManager {
         }
         this._browserInstances.delete(instanceId);
         this._tabToInstanceId.delete(tab);
+        this._overlay.delete(instanceId);
+        this._legacy.delete(instanceId);
         TAB_MANAGER_ACTOR_SETS.delete(entry.browser);
         this._destroying.delete(instanceId);
+        this._stopWatchingRemoval(instanceId);
+        notifyInstanceDestroyed(instanceId);
         if (tab.removeAttribute) {
           tab.removeAttribute("data-floorp-os-automated");
           tab.removeAttribute("data-floorp-os-instance-id");
@@ -314,7 +407,7 @@ class TabManager {
 
     if (entry) {
       // Verify tab is still alive.
-      // NOTE: a null `ownerGlobal` is NOT treated as "tab closed" — on
+      // NOTE: a null owner window is NOT treated as "tab closed" — on
       // Gecko 153 it can transiently be null (e.g. during process swaps or
       // for panel windows), and deleting the instance here would permanently
       // orphan it, breaking every subsequent per-instance operation
@@ -322,17 +415,8 @@ class TabManager {
       // closed tab is removed from the tab strip, so `tab.isConnected` is the
       // reliable liveness signal.
       const browser = entry.tab.linkedBrowser;
-      if (!browser || !entry.tab.isConnected) {
-        this._browserInstances.delete(instanceId);
-        this._tabToInstanceId.delete(entry.tab);
-        TAB_MANAGER_ACTOR_SETS.delete(entry.browser);
-        return null;
-      }
-      const ownerWin = browser.ownerGlobal;
-      if (ownerWin?.closed) {
-        this._browserInstances.delete(instanceId);
-        this._tabToInstanceId.delete(entry.tab);
-        TAB_MANAGER_ACTOR_SETS.delete(entry.browser);
+      if (!browser || !entry.tab.isConnected || ownerWindow(browser)?.closed) {
+        this._prune(instanceId, entry);
         return null;
       }
       // Always use the latest linkedBrowser in case it changed (e.g. remoteness change)
@@ -366,7 +450,61 @@ class TabManager {
     };
   }
 
-  private _focusInstance(instanceId: string): void {
+  /** Forget an instance whose tab or browser is gone, and say so. */
+  private _prune(
+    instanceId: string,
+    entry: { tab: BrowserTab; browser: XULBrowserElement },
+  ): void {
+    this._browserInstances.delete(instanceId);
+    this._tabToInstanceId.delete(entry.tab);
+    this._overlay.delete(instanceId);
+    this._legacy.delete(instanceId);
+    TAB_MANAGER_ACTOR_SETS.delete(entry.browser);
+    this._stopWatchingRemoval(instanceId);
+    notifyInstanceDestroyed(instanceId);
+  }
+
+  // attachToBrowser instances on a non-tab <browser>: no TabClose event
+  // tells us it went away, so watch its document for its removal.
+  private _removalWatchers: Map<string, MutationObserver> = new Map();
+
+  private _watchRemoval(instanceId: string, browser: XULBrowserElement): void {
+    const doc = browser.ownerDocument;
+    const win = doc?.defaultView as (Window & typeof globalThis) | null;
+    if (!doc || !win) return;
+    const observer = new win.MutationObserver(() => {
+      if (browser.isConnected) return;
+      const entry = this._browserInstances.get(instanceId);
+      if (entry) this._prune(instanceId, entry);
+      else this._stopWatchingRemoval(instanceId);
+    });
+    observer.observe(doc.documentElement, { childList: true, subtree: true });
+    this._removalWatchers.set(instanceId, observer);
+    // A closed window takes the browser with it.
+    win.addEventListener("unload", () => {
+      const entry = this._browserInstances.get(instanceId);
+      if (entry) this._prune(instanceId, entry);
+    }, { once: true });
+  }
+
+  private _stopWatchingRemoval(instanceId: string): void {
+    this._removalWatchers.get(instanceId)?.disconnect();
+    this._removalWatchers.delete(instanceId);
+  }
+
+  /** Focus before a write action, for legacy instances only. */
+  private _legacyFocus(instanceId: string): void {
+    if (this._legacy.has(instanceId)) this.focusInstance(instanceId);
+  }
+
+  /**
+   * Bring the instance's window and tab to the front and focus the page.
+   * Write actions no longer do this by default: it takes the OS foreground
+   * from whatever the user is doing (TROME-MINIMIZE-RESEARCH.md §2), and the
+   * native click and trusted typing paths work without it. Routes call it
+   * only when a request passes `focus: true`.
+   */
+  public focusInstance(instanceId: string): void {
     try {
       const entry = this._getEntry(instanceId);
       if (!entry) {
@@ -374,7 +512,7 @@ class TabManager {
         return;
       }
 
-      const win = (entry.browser.ownerGlobal as
+      const win = (ownerWindow(entry.browser) as
         | (Window & { gBrowser: GBrowser })
         | null) ?? (getBrowserWindow() as Window & { gBrowser: GBrowser });
       if (win.closed) {
@@ -389,7 +527,10 @@ class TabManager {
         }
       }
 
-      if (win.gBrowser.selectedTab !== entry.tab) {
+      if (
+        win.gBrowser?.tabs?.includes(entry.tab) &&
+        win.gBrowser.selectedTab !== entry.tab
+      ) {
         try {
           win.gBrowser.selectedTab = entry.tab;
         } catch {
@@ -569,20 +710,47 @@ class TabManager {
 
   // --- Public API Methods ---
 
+  /**
+   * Open `url` in a new automated tab.
+   *
+   * `windowId`: "claude" (the Claude window, opened minimized on demand),
+   * "user" (the user's most recent window) or a windowId from GET /windows.
+   * Left out, the tab opens in the user's window with the control overlay,
+   * exactly as before round 9, so existing callers see no change; the Trome
+   * MCP server always passes it.
+   *
+   * `keepAlive` defaults to true in the Claude window, `overlay` to false
+   * whenever `windowId` is given.
+   */
   public async createInstance(
     url: string,
-    options?: { inBackground?: boolean; waitForLoad?: boolean },
+    options?: CreateInstanceOptions,
   ): Promise<string> {
-    const win = getBrowserWindow() as Window & { gBrowser: GBrowser };
-    const gBrowser = win.gBrowser;
+    const legacy = options?.windowId === undefined;
+    const win = await ClaudeWindow.resolve(options?.windowId);
+    const inClaude = isClaudeWindow(win);
+    const gBrowser = win.gBrowser as unknown as GBrowser;
 
-    const tab = await gBrowser.addTab(url, {
-      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-      skipAnimation: true,
-      inBackground: options?.inBackground ?? false,
-    });
+    let tab = inClaude ? this._reusableBlankTab(gBrowser) : null;
+    if (tab) {
+      tab.linkedBrowser.loadURI(Services.io.newURI(url), {
+        triggeringPrincipal: Services.scriptSecurityManager
+          .getSystemPrincipal(),
+      });
+    } else {
+      tab = await gBrowser.addTab(url, {
+        triggeringPrincipal: Services.scriptSecurityManager
+          .getSystemPrincipal(),
+        skipAnimation: true,
+        // In the Claude window the newest tab is the one shown when the user
+        // opens it; selecting a tab there takes no focus.
+        inBackground: options?.inBackground ?? !inClaude,
+      });
+    }
 
     const browser = tab.linkedBrowser;
+    const keepAlive = options?.keepAlive ?? inClaude;
+    if (keepAlive) KeepAlive.enable(browser);
 
     if (options?.waitForLoad !== false) {
       await this._waitForLoad(browser, url);
@@ -593,14 +761,53 @@ class TabManager {
     if (
       !currentBrowser ||
       !tab.isConnected ||
-      (currentBrowser.ownerGlobal as Window | null)?.closed
+      ownerWindow(currentBrowser)?.closed
     ) {
       throw new Error("Tab was closed during load");
     }
+    // A process swap during load gives the tab a new browser element.
+    if (keepAlive && currentBrowser !== browser) {
+      KeepAlive.enable(currentBrowser);
+    }
 
+    const overlay = options?.overlay ?? legacy;
+    return await this._register(tab, currentBrowser, {
+      overlay,
+      waitForOverlay: options?.waitForLoad !== false,
+      legacy,
+    });
+  }
+
+  /** The untouched about:blank tab a fresh Claude window opens with. */
+  private _reusableBlankTab(gBrowser: GBrowser): BrowserTab | null {
+    if (gBrowser.tabs.length !== 1) return null;
+    const tab = gBrowser.tabs[0];
+    const browser = tab.linkedBrowser;
+    if (
+      this._claimedBlankTabs.has(tab) ||
+      this._tabToInstanceId.has(tab) ||
+      browser.currentURI?.spec !== "about:blank" ||
+      browser.webProgress?.isLoadingDocument
+    ) {
+      return null;
+    }
+    // Claimed now, synchronously: the instance is registered only after the
+    // page loads, and a second create must not take the same tab meanwhile.
+    this._claimedBlankTabs.add(tab);
+    return tab;
+  }
+
+  /** Track `tab` as a new instance; shows the overlay when asked. */
+  private async _register(
+    tab: BrowserTab,
+    browser: XULBrowserElement,
+    opts: { overlay: boolean; waitForOverlay?: boolean; legacy?: boolean },
+  ): Promise<string> {
     const instanceId = crypto.randomUUID();
     this._browserInstances.set(instanceId, { tab, browser });
     this._tabToInstanceId.set(tab, instanceId);
+    this._overlay.set(instanceId, opts.overlay);
+    if (opts.legacy) this._legacy.add(instanceId);
     TAB_MANAGER_ACTOR_SETS.add(browser);
 
     // Mark tab as automated
@@ -609,20 +816,28 @@ class TabManager {
       tab.setAttribute("data-floorp-os-instance-id", instanceId);
     }
 
-    // Show control overlay to block user interaction
-    if (options?.waitForLoad !== false) {
-      await this._queryActor(instanceId, "WebScraper:ShowControlOverlay");
-    } else {
-      // Fire and forget — actor may not be ready yet
-      this._queryActor(instanceId, "WebScraper:ShowControlOverlay").catch(
-        () => {},
-      );
+    if (opts.overlay) {
+      // Control overlay blocks user interaction with the automated page.
+      if (opts.waitForOverlay !== false) {
+        await this._queryActor(instanceId, "WebScraper:ShowControlOverlay");
+      } else {
+        // Fire and forget — actor may not be ready yet
+        this._queryActor(instanceId, "WebScraper:ShowControlOverlay").catch(
+          () => {},
+        );
+      }
     }
-
     return instanceId;
   }
 
-  public async attachToTab(browserId: string): Promise<string | null> {
+  /**
+   * Attach to an open tab by browserId. Without options it shows the
+   * control overlay as before; `overlay: false` leaves the page as is.
+   */
+  public async attachToTab(
+    browserId: string,
+    options?: AttachOptions,
+  ): Promise<string | null> {
     let targetTab: BrowserTab | undefined;
     for (const win of getBrowserWindows()) {
       targetTab = win.gBrowser.tabs.find(
@@ -637,21 +852,61 @@ class TabManager {
     }
 
     const browser = targetTab.linkedBrowser;
-    const instanceId = crypto.randomUUID();
-    this._browserInstances.set(instanceId, { tab: targetTab, browser });
-    this._tabToInstanceId.set(targetTab, instanceId);
-    TAB_MANAGER_ACTOR_SETS.add(browser);
+    if (options?.keepAlive) KeepAlive.enable(browser);
+    return await this._register(targetTab, browser, {
+      overlay: options?.overlay ?? options === undefined,
+      legacy: options === undefined,
+    });
+  }
 
-    // Mark tab as automated
-    if (targetTab.setAttribute) {
-      targetTab.setAttribute("data-floorp-os-automated", "true");
-      targetTab.setAttribute("data-floorp-os-instance-id", instanceId);
+  /**
+   * Attach to any content <browser>, including one inside a web panel
+   * window, which attachToTab's window filter skips. Returns the instanceId
+   * for every per-instance route. No overlay and no keep-alive unless asked:
+   * panels manage their own activity.
+   */
+  public async attachToBrowser(
+    browser: XULBrowserElement,
+    options?: AttachOptions,
+  ): Promise<string> {
+    const existing = this._instanceForBrowser(browser);
+    if (existing) return existing;
+    const owner = ownerWindow(browser) as
+      | (Window & { gBrowser?: { getTabForBrowser?(b: Element): unknown } })
+      | null;
+    let tab: BrowserTab | null = null;
+    try {
+      tab = (owner?.gBrowser?.getTabForBrowser?.(browser) as BrowserTab) ??
+        null;
+    } catch {
+      tab = null;
     }
+    if (options?.keepAlive) KeepAlive.enable(browser);
+    const id = await this._register(tab ?? browserShim(browser), browser, {
+      overlay: options?.overlay ?? false,
+    });
+    if (!tab) this._watchRemoval(id, browser);
+    return id;
+  }
 
-    // Show control overlay to block user interaction
-    await this._queryActor(instanceId, "WebScraper:ShowControlOverlay");
+  private _instanceForBrowser(browser: XULBrowserElement): string | null {
+    for (const [id, entry] of this._browserInstances) {
+      if (entry.browser === browser && this._getEntry(id)) return id;
+    }
+    return null;
+  }
 
-    return instanceId;
+  /** Turn per-tab keep-alive on or off for an instance. */
+  public setKeepAlive(instanceId: string, enabled: boolean): boolean {
+    const { browser } = this._getInstance(instanceId);
+    if (enabled) KeepAlive.enable(browser);
+    else KeepAlive.disable(browser);
+    return KeepAlive.isEnabled(browser);
+  }
+
+  public isKeepAlive(instanceId: string): boolean {
+    const entry = this._getEntry(instanceId);
+    return !!entry && KeepAlive.isEnabled(entry.browser);
   }
 
   public listTabs(): Promise<TabListEntry[]> {
@@ -659,6 +914,7 @@ class TabManager {
     for (const win of getBrowserWindows()) {
       const gBrowser = win.gBrowser;
       const wid = getWindowId(win);
+      const claudeWindow = isClaudeWindow(win);
       for (const tab of gBrowser.tabs) {
         const browserId = tab.linkedBrowser.browserId.toString();
         // O(1) reverse index lookup instead of linear scan
@@ -672,10 +928,16 @@ class TabManager {
           url: tab.linkedBrowser.currentURI.spec,
           selected: tab.selected,
           pinned: tab.pinned,
+          claudeWindow,
         });
       }
     }
     return Promise.resolve(results);
+  }
+
+  /** The instance's current <browser>, or null when it is gone. */
+  public getBrowser(instanceId: string): XULBrowserElement | null {
+    return this._getEntry(instanceId)?.tab.linkedBrowser ?? null;
   }
 
   public hasInstance(instanceId: string): boolean {
@@ -691,7 +953,7 @@ class TabManager {
     instanceId: string,
   ): Promise<TabInstanceInfo | null> {
     const { tab, browser } = this._getInstance(instanceId);
-    const win = (browser.ownerGlobal as Window & { gBrowser: GBrowser }) ??
+    const win = (ownerWindow(browser) as Window & { gBrowser: GBrowser }) ??
       (getBrowserWindow() as Window & { gBrowser: GBrowser });
     const gBrowser = win?.gBrowser;
     if (!gBrowser) {
@@ -710,7 +972,7 @@ class TabManager {
       url: browser.currentURI.spec,
       title: (browser as XULBrowserElement & { contentTitle: string })
         .contentTitle,
-      favIconUrl: gBrowser.getIcon(tab),
+      favIconUrl: gBrowser.tabs?.includes(tab) ? gBrowser.getIcon(tab) : null,
       isActive: tab.selected,
       isPinned: tab.pinned,
       isLoading: browser.webProgress.isLoadingDocument,
@@ -737,9 +999,19 @@ class TabManager {
         tab.removeAttribute("data-floorp-os-automated");
         tab.removeAttribute("data-floorp-os-instance-id");
       }
+      // A tab left open in the Claude window keeps running: it is still the
+      // page Claude was working in. Elsewhere keep-alive ends with the
+      // instance.
+      if (!isClaudeWindow(ownerWindow(browser))) {
+        KeepAlive.disable(browser);
+      }
       this._browserInstances.delete(instanceId);
+      this._overlay.delete(instanceId);
+      this._legacy.delete(instanceId);
       if (tab) this._tabToInstanceId.delete(tab);
       TAB_MANAGER_ACTOR_SETS.delete(browser);
+      this._stopWatchingRemoval(instanceId);
+      notifyInstanceDestroyed(instanceId);
     } finally {
       this._destroying.delete(instanceId);
     }
@@ -771,8 +1043,12 @@ class TabManager {
 
       // Remove from tracking
       this._browserInstances.delete(instanceId);
+      this._overlay.delete(instanceId);
+      this._legacy.delete(instanceId);
       if (tab) this._tabToInstanceId.delete(tab);
       TAB_MANAGER_ACTOR_SETS.delete(browser);
+      this._stopWatchingRemoval(instanceId);
+      notifyInstanceDestroyed(instanceId);
 
       // Remove automated attributes
       if (tab && tab.removeAttribute) {
@@ -780,10 +1056,10 @@ class TabManager {
         tab.removeAttribute("data-floorp-os-instance-id");
       }
 
-      // Actually close the tab
+      // Actually close the tab (a web panel's browser is only detached)
       try {
-        const win = browser.ownerGlobal as Window & { gBrowser: GBrowser };
-        if (win && !win.closed && win.gBrowser) {
+        const win = ownerWindow(browser) as Window & { gBrowser: GBrowser };
+        if (win && !win.closed && win.gBrowser?.tabs?.includes(tab)) {
           win.gBrowser.removeTab(tab);
         }
       } catch (e) {
@@ -816,6 +1092,7 @@ class TabManager {
     await this._waitForLoad(loadBrowser, url);
 
     // Re-show control overlay after navigation (new document, new actor)
+    if (this._overlay.get(instanceId) === false) return;
     const overlayResult = await this._queryActor(
       instanceId,
       "WebScraper:ShowControlOverlay",
@@ -941,7 +1218,7 @@ class TabManager {
     selector: string,
     options: ClickElementOptions = {},
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:ClickElement",
@@ -959,7 +1236,7 @@ class TabManager {
     selector: string,
     options: ClickElementOptions = {},
   ): Promise<ClickElementResult | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     return await this._queryActor<ClickElementResult>(
       instanceId,
       "WebScraper:ClickElementWithResult",
@@ -1027,7 +1304,7 @@ class TabManager {
     formData: Record<string, string>,
     options: { typingMode?: boolean; typingDelayMs?: number } = {},
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:FillForm",
@@ -1050,7 +1327,7 @@ class TabManager {
     value: string,
     options: { typingMode?: boolean; typingDelayMs?: number } = {},
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:InputElement",
@@ -1071,7 +1348,7 @@ class TabManager {
     instanceId: string,
     key: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:PressKey",
@@ -1083,27 +1360,135 @@ class TabManager {
   }
 
   /**
-   * Upload a file through input[type=file]
+   * Upload a file through input[type=file]. Path-backed since round 9: the
+   * File crosses IPC as a blob reference, so size no longer matters.
    */
   public async uploadFile(
     instanceId: string,
     selector: string,
     filePath: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
-    const upload = await prepareUploadFile(filePath);
-    if (!upload) {
-      return false;
+    this._legacyFocus(instanceId);
+    const result = await this.uploadFiles(instanceId, selector, [filePath]);
+    return result.ok;
+  }
+
+  /**
+   * Attach files from disk to a file input (the selector's element, a file
+   * input inside it, or the page's first file input when no selector), then
+   * fire input and change.
+   */
+  public async uploadFiles(
+    instanceId: string,
+    selector: string | undefined,
+    paths: string[],
+  ): Promise<FileInputResult> {
+    return await this._sendFiles(instanceId, "WebScraper:SetFiles", {
+      selector,
+      paths,
+    });
+  }
+
+  /**
+   * Drop files from disk on an element (dragenter, dragover, drop with a
+   * DataTransfer holding the real files), for drop zones with no input.
+   */
+  public async dropFiles(
+    instanceId: string,
+    selector: string | undefined,
+    paths: string[],
+  ): Promise<FileInputResult> {
+    return await this._sendFiles(instanceId, "WebScraper:DropFiles", {
+      selector,
+      paths,
+    });
+  }
+
+  private async _sendFiles(
+    instanceId: string,
+    query: string,
+    request: { selector?: string; paths: string[] },
+  ): Promise<FileInputResult> {
+    this._getInstance(instanceId);
+    const prepared = await prepareUploadFiles(request.paths);
+    if (!prepared.ok) {
+      return { ok: false, stage: "bad-paths", error: prepared.error, files: [] };
     }
-    const result = await this._queryActor<boolean>(
+    const result = await this._queryActor<FileInputResult>(instanceId, query, {
+      selector: request.selector,
+      files: prepared.files,
+    });
+    return result ?? { ok: false, stage: "no-actor", files: [] };
+  }
+
+  /**
+   * Type text with trusted key events (nsITextInputProcessor): isTrusted is
+   * true and the page's editor inserts the text, so React-controlled inputs
+   * and contenteditable composers update. Works while the window is
+   * minimized. `mode: "dom"` uses the old synthetic path instead; "trusted"
+   * falls back to it when no input transaction can start.
+   */
+  public async typeText(
+    instanceId: string,
+    selector: string | undefined,
+    text: string,
+    options: TypeTextOptions = {},
+  ): Promise<TypeTextResult> {
+    const mode = options.mode ?? "trusted";
+    if (mode === "trusted" || mode === "ime") {
+      const result = await this._queryActor<TrustedInputResult>(
+        instanceId,
+        "WebScraper:TypeTrusted",
+        {
+          selector,
+          text,
+          delayMs: options.delayMs,
+          clear: options.clear,
+          ime: mode === "ime",
+        },
+      );
+      if (result?.ok) return { ...result, mode };
+      if (result && result.stage !== "begin-failed") {
+        return { ...result, mode };
+      }
+    }
+    if (!selector) {
+      return { ok: false, stage: "selector-required", mode: "dom" };
+    }
+    if (options.clear) {
+      await this._queryActor<boolean>(instanceId, "WebScraper:ClearInput", {
+        selector,
+      });
+    }
+    const ok = await this._queryActor<boolean>(
       instanceId,
-      "WebScraper:UploadFile",
+      "WebScraper:InputElement",
       {
         selector,
-        ...upload,
+        value: text,
+        typingMode: true,
+        typingDelayMs: options.delayMs,
       },
     );
-    return result;
+    return { ok: !!ok, stage: "done", mode: "dom" };
+  }
+
+  /**
+   * Press keys with trusted events: one chord ("Control+A", "Shift+Tab",
+   * "Enter") or several separated by spaces ("Control+A Backspace"). Goes to
+   * the focused element, or to `selector` after focusing it.
+   */
+  public async pressKeys(
+    instanceId: string,
+    keys: string,
+    options: { selector?: string; delayMs?: number } = {},
+  ): Promise<TrustedInputResult> {
+    const result = await this._queryActor<TrustedInputResult>(
+      instanceId,
+      "WebScraper:PressTrusted",
+      { keys, selector: options.selector, delayMs: options.delayMs },
+    );
+    return result ?? { ok: false, stage: "no-actor" };
   }
 
   public getValue(
@@ -1154,7 +1539,7 @@ class TabManager {
     instanceId: string,
     selector: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:ClearInput",
@@ -1167,7 +1552,7 @@ class TabManager {
     instanceId: string,
     selector: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:Submit",
@@ -1187,7 +1572,7 @@ class TabManager {
     selector: string,
     value: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:SelectOption",
@@ -1207,7 +1592,7 @@ class TabManager {
     selector: string,
     checked: boolean,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:SetChecked",
@@ -1226,7 +1611,7 @@ class TabManager {
     instanceId: string,
     selector: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:HoverElement",
@@ -1242,7 +1627,7 @@ class TabManager {
     instanceId: string,
     selector: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:ScrollToElement",
@@ -1265,7 +1650,7 @@ class TabManager {
     instanceId: string,
     selector: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:DoubleClick",
@@ -1281,7 +1666,7 @@ class TabManager {
     instanceId: string,
     selector: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:RightClick",
@@ -1297,7 +1682,7 @@ class TabManager {
     instanceId: string,
     selector: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:Focus",
@@ -1314,7 +1699,7 @@ class TabManager {
     sourceSelector: string,
     targetSelector: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:DragAndDrop",
@@ -1395,115 +1780,57 @@ class TabManager {
   }
 
   /**
-   * Accepts (clicks OK on) an alert dialog
-   * Note: Full dialog handling requires access to gBrowser which is not stored.
-   * This is a simplified implementation that attempts to find dialogs via the window.
+   * Answer the alert/confirm/prompt open over the instance's page: OK with
+   * `accept`, Cancel otherwise. Looks at both the content-prompt manager
+   * (alert() from the page) and the tab-modal manager; the old code only
+   * looked at the latter and never found page alerts.
    */
-  public acceptAlert(instanceId: string): Promise<boolean | null> {
+  private _answerDialog(instanceId: string, accept: boolean): boolean | null {
     const entry = this._getEntry(instanceId);
-    if (!entry) return Promise.resolve(null);
-
-    try {
-      // Try to find gBrowser from the browser's ownerGlobal
-      const win = entry.browser.ownerGlobal as Window & {
-        gBrowser?: GBrowser & {
-          getTabDialogBox?: (tab: BrowserTab) => {
-            getTabDialogManager?: () => {
-              dialogs?: Array<{ frameContentWindow?: Window }>;
-            };
-          };
-        };
+    if (!entry) return null;
+    type DialogEl = Element & {
+      acceptDialog?(): void;
+      cancelDialog?(): void;
+    };
+    type Manager = { dialogs?: Array<{ frameContentWindow?: Window }> };
+    const box = (entry.browser as XULBrowserElement & {
+      tabDialogBox?: {
+        getContentDialogManager?(): Manager;
+        getTabDialogManager?(): Manager;
       };
-      const gBrowser = win?.gBrowser;
-      if (gBrowser?.getTabDialogBox) {
-        try {
-          const tabDialogBox = gBrowser.getTabDialogBox(entry.tab);
-          const dialogs = tabDialogBox?.getTabDialogManager?.()?.dialogs ?? [];
-          for (const dialog of dialogs) {
-            const dialogElement = dialog.frameContentWindow?.document
-              ?.querySelector(
-                "dialog",
-              ) as HTMLDialogElement | null;
-            if (dialogElement) {
-              const acceptButton = dialogElement.querySelector(
-                '[dlgtype="accept"]',
-              ) as HTMLButtonElement | null;
-              if (acceptButton) {
-                acceptButton.click();
-                return Promise.resolve(true);
-              }
-            }
-          }
-        } catch (e) {
-          // TabDialogBox failures are expected in some headless/test scenarios
-          console.warn("TabManager: Failed to access TabDialogBox:", e);
-          return Promise.resolve(false);
+    }).tabDialogBox;
+    if (!box) return false;
+    try {
+      for (
+        const manager of [
+          box.getContentDialogManager?.(),
+          box.getTabDialogManager?.(),
+        ]
+      ) {
+        for (const dialog of manager?.dialogs ?? []) {
+          const el = dialog.frameContentWindow?.document?.querySelector(
+            "dialog",
+          ) as DialogEl | null;
+          if (!el) continue;
+          if (accept) el.acceptDialog?.();
+          else el.cancelDialog?.();
+          return true;
         }
       }
-      return Promise.resolve(false);
     } catch (e) {
-      console.warn(
-        "TabManager: TabDialogBox unavailable for accepting alert (headless mode?):",
-        e,
-      );
-      return Promise.resolve(false);
+      console.warn("TabManager: could not answer dialog:", e);
     }
+    return false;
   }
 
-  /**
-   * Dismisses (clicks Cancel on) an alert dialog
-   * Note: Full dialog handling requires access to gBrowser which is not stored.
-   * This is a simplified implementation that attempts to find dialogs via the window.
-   */
-  public dismissAlert(instanceId: string): Promise<boolean | null> {
-    const entry = this._getEntry(instanceId);
-    if (!entry) return Promise.resolve(null);
+  /** Accepts (clicks OK on) the dialog open over the page. */
+  public acceptAlert(instanceId: string): Promise<boolean | null> {
+    return Promise.resolve(this._answerDialog(instanceId, true));
+  }
 
-    try {
-      // Try to find gBrowser from the browser's ownerGlobal
-      const win = entry.browser.ownerGlobal as Window & {
-        gBrowser?: GBrowser & {
-          getTabDialogBox?: (tab: BrowserTab) => {
-            getTabDialogManager?: () => {
-              dialogs?: Array<{ frameContentWindow?: Window }>;
-            };
-          };
-        };
-      };
-      const gBrowser = win?.gBrowser;
-      if (gBrowser?.getTabDialogBox) {
-        try {
-          const tabDialogBox = gBrowser.getTabDialogBox(entry.tab);
-          const dialogs = tabDialogBox?.getTabDialogManager?.()?.dialogs ?? [];
-          for (const dialog of dialogs) {
-            const dialogElement = dialog.frameContentWindow?.document
-              ?.querySelector(
-                "dialog",
-              ) as HTMLDialogElement | null;
-            if (dialogElement) {
-              const cancelButton = dialogElement.querySelector(
-                '[dlgtype="cancel"]',
-              ) as HTMLButtonElement | null;
-              if (cancelButton) {
-                cancelButton.click();
-                return Promise.resolve(true);
-              }
-            }
-          }
-        } catch (e) {
-          // TabDialogBox failures are expected in some headless/test scenarios
-          console.warn("TabManager: Failed to access TabDialogBox:", e);
-          return Promise.resolve(false);
-        }
-      }
-      return Promise.resolve(false);
-    } catch (e) {
-      console.warn(
-        "TabManager: TabDialogBox unavailable for dismissing alert (headless mode?):",
-        e,
-      );
-      return Promise.resolve(false);
-    }
+  /** Dismisses (clicks Cancel on) the dialog open over the page. */
+  public dismissAlert(instanceId: string): Promise<boolean | null> {
+    return Promise.resolve(this._answerDialog(instanceId, false));
   }
 
   /**
@@ -1666,7 +1993,7 @@ class TabManager {
     selector: string,
     html: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:SetInnerHTML",
@@ -1683,7 +2010,7 @@ class TabManager {
     selector: string,
     text: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:SetTextContent",
@@ -1701,7 +2028,7 @@ class TabManager {
     eventType: string,
     options?: { bubbles?: boolean; cancelable?: boolean },
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:DispatchEvent",
@@ -1725,7 +2052,7 @@ class TabManager {
     selector: string,
     text: string,
   ): Promise<boolean | null> {
-    this._focusInstance(instanceId);
+    this._legacyFocus(instanceId);
     const result = await this._queryActor<boolean>(
       instanceId,
       "WebScraper:DispatchTextInput",

@@ -24,6 +24,16 @@ import type {
 import { DOMOperations } from "./webscraper/DOMOperations.ts";
 import { FormOperations } from "./webscraper/FormOperations.ts";
 import { ScreenshotOperations } from "./webscraper/ScreenshotOperations.ts";
+import {
+  pressTrusted,
+  type TrustedInputDeps,
+  typeTrusted,
+} from "./webscraper/TrustedInput.ts";
+import { dropFiles, setFiles } from "./webscraper/FileInput.ts";
+
+const { setTimeout: chromeSetTimeout } = ChromeUtils.importESModule(
+  "resource://gre/modules/Timer.sys.mjs",
+);
 
 /**
  * Error objects thrown by page realm code are not instances of this actor
@@ -478,6 +488,41 @@ export class NRWebScraperChild extends JSWindowActorChild {
           return domOps.resolveFingerprint(message.data.fingerprint);
         }
         break;
+      case "WebScraper:TypeTrusted": {
+        const deps = this._trustedDeps();
+        const d = message.data;
+        if (!deps || typeof d?.text !== "string") break;
+        return typeTrusted(deps, d.selector, d.text, {
+          delayMs: d.delayMs,
+          clear: d.clear,
+          ime: d.ime,
+        });
+      }
+      case "WebScraper:PressTrusted": {
+        const deps = this._trustedDeps();
+        const d = message.data;
+        if (!deps || typeof d?.keys !== "string") break;
+        return pressTrusted(deps, d.keys, d.selector, d.delayMs ?? 0);
+      }
+      case "WebScraper:SetFiles": {
+        const d = message.data;
+        if (!this.contentWindow || !this.document || !Array.isArray(d?.files)) {
+          break;
+        }
+        return setFiles(this.contentWindow, this.document, d.selector, d.files);
+      }
+      case "WebScraper:DropFiles": {
+        const d = message.data;
+        if (!this.contentWindow || !this.document || !Array.isArray(d?.files)) {
+          break;
+        }
+        return dropFiles(
+          this.contentWindow,
+          this.document,
+          d.selector,
+          d.files,
+        );
+      }
       case "WebScraper:Evaluate":
         if (typeof message.data?.script === "string") {
           return this._evaluateScript(message.data.script);
@@ -485,6 +530,23 @@ export class NRWebScraperChild extends JSWindowActorChild {
         break;
     }
     return null;
+  }
+
+  /**
+   * Window, document and an unthrottled timer for trusted input. The chrome
+   * timer keeps `delayMs` exact while the page is hidden (a content timer is
+   * clamped to 1 s there).
+   */
+  private _trustedDeps(): TrustedInputDeps | null {
+    const win = this.contentWindow;
+    const doc = this.document;
+    if (!win || !doc) return null;
+    return {
+      win,
+      doc,
+      sleep: (ms: number) =>
+        new Promise<void>((resolve) => chromeSetTimeout(resolve, ms)),
+    };
   }
 
   /**

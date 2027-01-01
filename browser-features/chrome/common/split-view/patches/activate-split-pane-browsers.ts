@@ -34,9 +34,15 @@ type LinkedBrowserLike = {
 };
 
 function tabOwnerDocumentHidden(tab: SplitViewTab): boolean {
-  const og = (tab as unknown as { ownerGlobal?: { document?: Document } })
-    .ownerGlobal;
-  return Boolean(og?.document?.hidden);
+  // Runtime 162 renamed Node.ownerGlobal to documentGlobal; read both.
+  const node = tab as unknown as {
+    documentGlobal?: { document?: Document };
+    ownerGlobal?: { document?: Document };
+    ownerDocument?: Document | null;
+  };
+  const doc = (node.documentGlobal ?? node.ownerGlobal)?.document ??
+    node.ownerDocument;
+  return Boolean(doc?.hidden);
 }
 
 const findTabForPanelId = findTabByPanelId;

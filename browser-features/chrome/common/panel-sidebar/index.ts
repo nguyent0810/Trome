@@ -126,6 +126,15 @@ function claimPreloadWindow(): boolean {
   if (PrivateBrowsingUtils.isWindowPrivate(window)) {
     return false;
   }
+  // The Claude window (OS API automation) never hosts the chat panels.
+  try {
+    const { isClaudeWindow } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/os-apis/web/ClaudeWindow.sys.mjs",
+    ) as { isClaudeWindow(win: Window): boolean };
+    if (isClaudeWindow(window)) return false;
+  } catch {
+    // Module unavailable: treat as an ordinary window.
+  }
   for (const other of Services.wm.getEnumerator("navigator:browser")) {
     const marked = other as unknown as PreloadMarkedWindow;
     if (marked !== window && !marked.closed && marked.floorpPanelPreloadOwner) {

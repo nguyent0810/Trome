@@ -53,6 +53,46 @@ export interface NRWebScraperMessageData {
   idleDuration?: number;
   ignorePatterns?: string[];
   state?: "attached" | "visible" | "hidden" | "detached";
+  // Trusted input (nsITextInputProcessor) and path-backed files
+  text?: string;
+  keys?: string;
+  delayMs?: number;
+  clear?: boolean;
+  ime?: boolean;
+  files?: File[];
+}
+
+/** Result of trusted typing or key presses (TrustedInput.ts). */
+export interface TrustedInputResult {
+  ok: boolean;
+  stage: string;
+  /** Key presses sent. */
+  keys?: number;
+  /** Presses the page did not cancel with preventDefault(). */
+  notPrevented?: number;
+  /** Value (or text) of the target afterwards. */
+  value?: string | null;
+  activeIsTarget?: boolean;
+  /** Input transaction used: "native", or "tests" when Gecko refused it. */
+  transaction?: "native" | "tests";
+  error?: string;
+}
+
+/** One file as the page sees it. */
+export interface UploadedFileInfo {
+  name: string;
+  size: number;
+  type: string;
+}
+
+/** Result of attaching or dropping files (FileInput.ts). */
+export interface FileInputResult {
+  ok: boolean;
+  stage: string;
+  files: UploadedFileInfo[];
+  /** Drop only: the target cancelled dragover, i.e. accepts drops. */
+  accepted?: boolean;
+  error?: string;
 }
 
 export interface NormalizedHighlightOptions {
