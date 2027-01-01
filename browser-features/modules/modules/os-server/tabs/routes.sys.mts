@@ -46,7 +46,10 @@ export function withFocusOption(
   focus: (instanceId: string) => void,
 ): NamespaceBuilder {
   const wrapped = Object.create(ns) as NamespaceBuilder;
-  wrapped.post = <Req, Res>(seg: string, handler: Handler<Req, Res>) => {
+  wrapped.post = function <Req, Res>(
+    seg: string,
+    handler: Handler<Req, Res>,
+  ) {
     ns.post<Req, Res>(seg, (ctx: RouterContext<Req>) => {
       const id = ctx.params.id;
       if (id && (ctx.json() as Body)?.focus === true) {

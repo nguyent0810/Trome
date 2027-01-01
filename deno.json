@@ -54,7 +54,9 @@
     "static/installers/**/*",
     "static/gecko/branding/*/pref/**/*",
     "logs/**/*",
-    "node_modules/**/*"
+    "node_modules/**/*",
+    "tools/trome-mcp/**/*",
+    "tools/r9-e2e/**/*"
   ],
   "tasks": {
     "feles-build": "deno run -A tools/feles-build.ts",
