@@ -97,9 +97,22 @@ function unreadOf(
   );
 }
 
+/**
+ * The user's front window. The minimized Claude window (attribute
+ * "trome-claude-window") can be the window mediator's most recent window
+ * until the user activates another one, so it is skipped here.
+ */
 function isWindowInFront(): boolean {
   try {
-    return Services.wm.getMostRecentWindow("navigator:browser") === window;
+    const isClaude = (w: Window) =>
+      w.document?.documentElement?.hasAttribute("trome-claude-window");
+    const recent = Services.wm.getMostRecentWindow("navigator:browser");
+    if (recent && !isClaude(recent)) return recent === window;
+    let newest: Window | null = null;
+    for (const w of Services.wm.getEnumerator("navigator:browser")) {
+      if (!w.closed && !isClaude(w)) newest = w;
+    }
+    return newest === window;
   } catch {
     return false;
   }
